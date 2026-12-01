@@ -8,6 +8,7 @@ import { pickOption } from "./helpers/ui";
  * URL 可分享、三态空态、窄屏折叠。
  *
  * fixture 直写业务库(自建父子分类 + 商品),不依赖存量迁移数据 ⇒ 任何 schema 都能跑。
+ * 商店完全会员化(2026-12-01):分面用例一律登录态访问 /shop(beforeEach 统一登录)。
  */
 const prisma = new PrismaClient();
 const RUN = Date.now().toString(36);
@@ -69,6 +70,14 @@ test.afterAll(async () => {
 });
 
 test.describe("商城分面筛选", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("用户名").fill("legacyuser");
+    await page.getByLabel("密码", { exact: true }).fill("oldpass123");
+    await page.getByRole("button", { name: "登录" }).click();
+    await expect(page).toHaveURL(/\/account\/overview$/);
+  });
+
   test("E1 父分类可展开、子分类带计数、点子分类返回对应商品", async ({ page }) => {
     await page.goto("/shop");
     const parentLink = page.getByRole("link", { name: PARENT.name, exact: true });

@@ -145,6 +145,7 @@ test.describe("商品常见问题(#159)", () => {
   });
 
   test("商城详情页展示常见问题", async ({ page }) => {
+    await login(page);
     await page.goto(`/shop/${SLUG_PREFIX}main`);
     const faq = page.getByTestId("product-faq");
     await expect(faq).toBeVisible();
