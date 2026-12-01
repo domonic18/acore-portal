@@ -11,27 +11,30 @@ import {
   listThreadPosts,
 } from "@/server/services/forum/browse";
 import {
+  deletePost,
   deleteThread,
   featureThread,
   labelThread,
   updateThreadTitle,
   ForumModerateError,
 } from "@/server/services/forum/moderate";
-import { createReply } from "@/server/services/forum/write";
+import { createReply, createThread } from "@/server/services/forum/write";
 import { getSiteUsername } from "@/server/services/shared/site-identity";
 
 import { defineTool, parseId, type McpToolContext, type McpToolDef } from "./shared";
 
 /**
- * 论坛运营工具分册(7 个;M6 增补,2026-11-24 增补状态流转/加精)
+ * 论坛运营工具分册(9 个;M6 增补,2026-11-24 增补状态流转/加精,
+ * 2026-12-01 增补官方开新主题/单条楼层软删)
  *
  * 服务 AI 巡检(灌水识别)与客服(账号申诉跟进)。写入一律走 services/forum
- * 同一入口(createReply / updateThreadTitle / labelThread / featureThread /
- * deleteThread),closed 闸与软删闸照旧——不因调用方是 AI 而放松校验。
+ * 同一入口(createThread / createReply / updateThreadTitle / labelThread /
+ * featureThread / deleteThread / deletePost),closed 闸与软删闸照旧——
+ * 不因调用方是 AI 而放松校验。
  *
- * 「下架」= deleteThread 软删:前台不可见、内容保留、后台可恢复(可逆,
- * 故可暴露);恢复(undelete)与单删楼层不暴露,留在后台人工处理。
- * 回帖作者 = 令牌绑定的管理员(实名可追责);MCP 通道自带 QPS/日配额,
+ * 「下架」= deleteThread 软删、「删楼层」= deletePost 软删:前台不可见、
+ * 内容保留在库,均为可逆形态故可暴露;恢复(undelete)不暴露,留后台人工。
+ * 写操作作者 = 令牌绑定的管理员(实名可追责);MCP 通道自带 QPS/日配额,
  * 不套用论坛路由层的用户级频控。
  */
 
@@ -60,6 +63,26 @@ const replyThreadSchema = z.object({
     .min(2, "回复至少 2 个字符")
     .max(20_000)
     .describe("回复正文(Markdown,2–20000 字符)"),
+});
+
+const createThreadSchema = z.object({
+  boardSlug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]{1,64}$/, "版块不合法")
+    .describe("目标版块 slug(须已存在,如 share 攻略交流)"),
+  title: z.string().trim().min(1, "标题必填").max(64).describe("主题标题(1–64 字符,与前台发帖同口径)"),
+  content: z
+    .string()
+    .trim()
+    .min(2, "正文至少 2 个字符")
+    .max(20_000)
+    .describe("主题正文(Markdown,2–20000 字符)"),
+});
+
+const deletePostSchema = z.object({
+  postId: z.string().describe("楼层 id(get_forum_thread 返回的楼层 id)"),
+  threadId: z.string().describe("所属主题 id(用于校验楼层归属,防跨主题误删)"),
 });
 
 const updateTitleSchema = z.object({
@@ -250,6 +273,56 @@ export const FORUM_TOOLS: McpToolDef[] = [
   }),
 
   defineTool({
+    name: MCP_TOOL.CREATE_FORUM_THREAD,
+    title: "发布论坛新主题",
+    description:
+      "以令牌绑定的管理员身份在指定版块发布新主题(官方发帖,作者实名落库)," +
+      "用于公告/测试计划类内容。版块须已存在;返回新主题 id 与首楼楼层 id。",
+    scope: MCP_SCOPE.WRITE,
+    schema: createThreadSchema,
+    run: async (args, ctx) => {
+      const actor = requireActor(ctx);
+      if (!actor.ok) return actor;
+      const board = await getForumBoardBySlug(args.boardSlug);
+      if (!board) {
+        return {
+          ok: false,
+          code: "NOT_FOUND",
+          message: `版块 ${args.boardSlug} 不存在。`,
+          field: "boardSlug",
+        };
+      }
+      const authorName = await getSiteUsername(actor.actorUserId);
+      if (!authorName) {
+        return {
+          ok: false,
+          code: "VALIDATION_FAILED",
+          message: "令牌绑定的管理员账号不存在,无法发帖。",
+          field: "author",
+        };
+      }
+      const result = await createThread({
+        boardId: board.id,
+        author: { id: actor.actorUserId, name: authorName },
+        title: args.title,
+        content: args.content,
+      });
+      return {
+        ok: true,
+        data: {
+          created: true,
+          threadId: result.threadId.toString(),
+          postId: result.postId.toString(),
+          boardSlug: board.slug,
+          title: args.title,
+          authorName,
+        },
+        targetId: result.threadId.toString(),
+      };
+    },
+  }),
+
+  defineTool({
     name: MCP_TOOL.UPDATE_FORUM_THREAD_TITLE,
     title: "修改论坛主题标题",
     description:
@@ -328,6 +401,57 @@ export const FORUM_TOOLS: McpToolDef[] = [
       } catch (err) {
         if (err instanceof ForumModerateError && err.code === "THREAD_NOT_FOUND") {
           return { ok: false, code: "NOT_FOUND", message: "主题不存在。", field: "id" };
+        }
+        throw err;
+      }
+    },
+  }),
+
+  defineTool({
+    name: MCP_TOOL.DELETE_FORUM_POST,
+    title: "删除论坛楼层",
+    description:
+      "删除主题中的单条回复楼层(软删,内容保留在库):用于撤回官方误发/重复的回复。" +
+      "入参须同时给 postId 与所属 threadId,防跨主题误删;主贴(floor=1)不能用本工具," +
+      "需改用 delete_forum_thread 下架整主题。重复删除同一楼层第二次报 NOT_FOUND。",
+    scope: MCP_SCOPE.WRITE,
+    schema: deletePostSchema,
+    run: async (args, ctx) => {
+      const actor = requireActor(ctx);
+      if (!actor.ok) return actor;
+      const postId = parseId(args.postId, "postId");
+      if (!postId.ok) return postId;
+      const threadId = parseId(args.threadId, "threadId");
+      if (!threadId.ok) return threadId;
+      try {
+        await deletePost({
+          threadId: threadId.id,
+          postId: postId.id,
+          actor: { id: actor.actorUserId },
+        });
+        return {
+          ok: true,
+          data: {
+            deleted: true,
+            threadId: threadId.id.toString(),
+            postId: postId.id.toString(),
+            recoverable: true,
+          },
+          targetId: postId.id.toString(),
+        };
+      } catch (err) {
+        if (err instanceof ForumModerateError) {
+          if (err.code === "THREAD_NOT_FOUND") {
+            return { ok: false, code: "NOT_FOUND", message: "楼层不存在。", field: "postId" };
+          }
+          if (err.code === "INVALID_FLOOR") {
+            return {
+              ok: false,
+              code: "INVALID_FLOOR",
+              message: err.message,
+              field: "postId",
+            };
+          }
         }
         throw err;
       }

@@ -41,7 +41,7 @@ afterAll(async () => {
 
 describe("论坛写路径 forum/write(#34)", () => {
   it("createThread:主题+主贴同建,审计正文不落", async () => {
-    const { threadId } = await createThread({
+    const { threadId, postId } = await createThread({
       boardId: (await prisma.forumBoard.findFirstOrThrow({ select: { id: true } })).id,
       author,
       title: `FW 写路径主题 ${RUN}`,
@@ -54,6 +54,12 @@ describe("论坛写路径 forum/write(#34)", () => {
     expect(t.title).toBe(`FW 写路径主题 ${RUN}`);
     expect(t.replyCount).toBe(0);
     expect(t._count.posts).toBe(1);
+    // postId = 首楼(floor=1)id(MCP create_forum_thread 返回契约)
+    const mainPost = await prisma.forumPost.findFirstOrThrow({
+      where: { threadId, floor: 1 },
+      select: { id: true },
+    });
+    expect(postId).toBe(mainPost.id);
     const audit = await prisma.auditLog.findFirstOrThrow({
       where: { action: AUDIT_ACTION.FORUM_THREAD_CREATED, actorUserId: author.id },
       orderBy: { id: "desc" },
