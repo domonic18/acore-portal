@@ -218,11 +218,20 @@ export const MARKDOWN_BODY_CLS = [
   MARKDOWN_TYPOGRAPHY_CLS,
 ].join(" ");
 
-/** 论坛正文排版(楼层正文与编辑器实时预览同源,保证所见即所得) */
+/**
+ * 论坛正文排版(主题详情页楼层正文容器,唯一消费点 thread/[id]/page.tsx):
+ * 新帖经 renderMarkdown(remark-gfm)渲染,样式须覆盖 GFM 全要素;
+ * 存量迁移帖走 renderLegacyHtml(已清洗 HTML),同一容器承载。
+ */
 export const FORUM_POST_BODY_CLS = [
   "forum-post-body text-[14px] leading-[1.9] text-body",
   "[&_a]:text-link [&_a:hover]:text-highlight",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted",
   "[&_p]:my-2",
+  // Markdown 管线已产出 table(remark-gfm),论坛容器缺表格样式时渲染为无边框裸表
+  // (2026-12-01 测试计划帖实测);对齐 MARKDOWN_BODY_CLS 的表格口径
+  "[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse",
+  "[&_td]:border [&_td]:border-line [&_td]:px-2 [&_td]:py-1 [&_td]:align-top",
+  "[&_th]:border [&_th]:border-line [&_th]:bg-panel-inset [&_th]:px-2 [&_th]:py-1",
   MARKDOWN_TYPOGRAPHY_CLS,
 ].join(" ");
