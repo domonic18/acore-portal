@@ -13,6 +13,10 @@ export interface ProgressionNodeSource {
 export function createConverter(
   resolveImage?: ResolveImage,
 ): (html: string) => string;
+export function resolveMappedImage(
+  imageMap: ReadonlyMap<string, string>,
+  src: string,
+): string | undefined;
 export function decodeSlug(
   postName: string | null | undefined,
   postId: number,

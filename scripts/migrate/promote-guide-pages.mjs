@@ -9,7 +9,11 @@
 // 用法:DATABASE_URL=mysql://… node scripts/migrate/promote-guide-pages.mjs
 // 幂等:content_page 按 slug upsert;article 删除前先清 tag 关联(级联亦安全)。
 import { pathToFileURL } from "node:url";
-import { createConverter, normalizeWowheadShortcodes } from "./lib/content-convert.mjs";
+import {
+  createConverter,
+  normalizeWowheadShortcodes,
+  resolveMappedImage,
+} from "./lib/content-convert.mjs";
 
 export const GUIDE_PAGES = [
   {
@@ -66,7 +70,9 @@ export async function promoteGuidePages(pool) {
     "SELECT old_url, new_url FROM image_asset_map",
   );
   const imageMap = new Map(imageRows.map((r) => [r.old_url, r.new_url]));
-  const toMarkdown = createConverter((wpUrl) => imageMap.get(wpUrl) ?? wpUrl);
+  const toMarkdown = createConverter(
+    (wpUrl) => resolveMappedImage(imageMap, wpUrl) ?? wpUrl,
+  );
 
   const report = [];
   for (const guide of GUIDE_PAGES) {
