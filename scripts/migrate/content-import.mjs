@@ -15,6 +15,7 @@ import {
   extractExcerpt,
   normalizeWowheadShortcodes,
   parseProgressionBlocks,
+  resolveMappedImage,
 } from "./lib/content-convert.mjs";
 
 // 源摸底(2026-10-24,wp_legacy):cat 1=网站公告28 / 83=游戏资讯67 / 68=资料梳理15 / 94=featured(0,跳过)
@@ -45,8 +46,7 @@ export async function loadImageMap(pool) {
 function makeResolver(imageMap) {
   return (src) => {
     if (!src) return undefined;
-    const normalized = src.replace(/^https?:\/\/[^/]+/, "");
-    return imageMap.get(normalized);
+    return resolveMappedImage(imageMap, src);
   };
 }
 
