@@ -4,7 +4,8 @@ import { pickOption } from "./helpers/ui";
 
 /**
  * T026 US2 商城 E2E(quickstart S2 → FR-108~112/120):
- * 列表筛选→详情→选角色→加购→复核→移除全流程;游客加购引导登录;
+ * 列表筛选→详情→选角色→加购→复核→移除全流程;商店完全会员化——游客访问
+ * 列表/详情一律登录面板(2026-12-01 用户反馈,原「游客加购引导登录」退役);
  * 越权直发他人 guid → 403 CHARACTER_NOT_OWNED+审计;售罄可见禁购;
  * 转化埋点:详情浏览+加购落 conversion_event。
  * fixture:业务库直写商品(.Run 隔离),游戏端复用 initdb 种子
@@ -103,12 +104,17 @@ test.afterAll(async () => {
 });
 
 test.describe("US2 商城与购物车(T026)", () => {
-  test("游客访问详情 → 加购区呈现登录引导并跳转 /login", async ({ page }) => {
-    await page.goto(`/shop/${ITEM_SLUG}`);
-    await expect(page.getByRole("heading", { name: `E2E 测试坐骑 ${RUN}` })).toBeVisible();
-    await expect(page.getByText("登录后选择角色购买。")).toBeVisible();
+  test("游客访问商店:列表与详情一律登录面板(完全会员化,2026-12-01)", async ({ page }) => {
+    await page.goto("/shop");
+    await expect(page.getByRole("heading", { name: "积分商店" })).toBeVisible();
+    await expect(page.getByText("登录后浏览积分商店。")).toBeVisible();
     await page.getByRole("link", { name: "去登录" }).click();
     // loginHref 对 next 值做 encodeURIComponent(79f5f90),query 值为规范百分号编码形态
+    await expect(page).toHaveURL("/login?next=%2Fshop");
+
+    await page.goto(`/shop/${ITEM_SLUG}`);
+    await expect(page.getByRole("heading", { name: "积分商店" })).toBeVisible();
+    await page.getByRole("link", { name: "去登录" }).click();
     await expect(page).toHaveURL(
       new RegExp(`/login\\?next=%2Fshop%2F${ITEM_SLUG}$`),
     );
@@ -227,6 +233,7 @@ test.describe("US2 商城与购物车(T026)", () => {
   });
 
   test("商品图片图库与详情 Markdown(2026-10-26 WP 对齐)", async ({ page }) => {
+    await login(page);
     // 列表卡:有图商品显示主图(替换 emoji 占位)
     await page.goto("/shop");
     const card = page.getByRole("listitem").filter({ hasText: `E2E 测试坐骑 ${RUN}` });
@@ -244,6 +251,7 @@ test.describe("US2 商城与购物车(T026)", () => {
   });
 
   test("商品图片不再带紫色渐变底(#157)", async ({ page }) => {
+    await login(page);
     await page.goto("/shop");
     const card = page.getByRole("listitem").filter({ hasText: `E2E 测试坐骑 ${RUN}` });
     const img = card.getByRole("img", { name: `E2E 测试坐骑 ${RUN}` });
@@ -261,6 +269,7 @@ test.describe("US2 商城与购物车(T026)", () => {
   });
 
   test("详情页展示其他商品推荐(#158)", async ({ page }) => {
+    await login(page);
     await page.goto(`/shop/${ITEM_SLUG}`);
     const related = page.getByTestId("product-related");
     await expect(related).toBeVisible();
@@ -275,6 +284,7 @@ test.describe("US2 商城与购物车(T026)", () => {
   });
 
   test("商店页右上角购物车为图标入口(非纯文字,#160)", async ({ page }) => {
+    await login(page);
     await page.goto("/shop");
     const entry = page.getByTestId("shop-cart-entry");
     await expect(entry).toBeVisible();
@@ -284,6 +294,7 @@ test.describe("US2 商城与购物车(T026)", () => {
   });
 
   test("商品详情不再外链 Wowhead(大陆不可达,#153)", async ({ page }) => {
+    await login(page);
     await page.goto(`/shop/${ITEM_SLUG}`);
     await expect(page.getByRole("link", { name: /Wowhead/i })).toHaveCount(0);
     const hrefs = await page

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
+import { getServerSession } from "@/server/session-guard";
 import { ContentPanel } from "@/components/site/content-panel";
 import { PaginationNav } from "@/components/ui/pagination";
 import { ProductCard } from "@/components/shop/product-card";
@@ -19,12 +20,15 @@ import { ShopSearchBox } from "./shop-search-box";
 import { ShopSortSelect } from "./shop-sort-select";
 import { ShopActiveFilters } from "./shop-active-filters";
 import { ShopEmptyState, type ShopEmptyKind } from "./shop-empty-state";
+import { ShopLoginGate } from "./shop-login-gate";
 
 /**
  * T020 商城列表(/shop 旧路径不变 FR-109):RSC 直读服务层;
  * 分类筛选/排序/分页全为 URL 参数(可分享可回退);后台随时上下架/改价,列表禁静态化。
  * 筛选形态为「左栏分面 + 右侧结果」(2026-11-15 用户反馈:点了筛选项全是空的);
  * 分类语义为「单分类 + 父子聚合」——点父分类看到整棵子树的商品。
+ * 登录闸(2026-12-01 用户反馈):积分商店完全会员化(口径同顶部菜单 authOnly),
+ * 游客直连 URL 渲染登录面板,零商品查询。
  */
 export const dynamic = "force-dynamic";
 
@@ -33,6 +37,9 @@ export default async function ShopPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
+  const session = await getServerSession();
+  if (!session) return <ShopLoginGate next="/shop" />;
+
   const query = parseShopQuery(searchParams);
   const [tree, bounds] = await Promise.all([listCategoryTree(), getShopPriceBounds()]);
 
