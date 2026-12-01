@@ -6,6 +6,7 @@ import {
   normalizeWowheadShortcodes,
   parseCnDate,
   parseProgressionBlocks,
+  resolveMappedImage,
 } from "../../scripts/migrate/lib/content-convert.mjs";
 
 /**
@@ -59,6 +60,35 @@ describe("htmlToMarkdown(T011)", () => {
     expect(md).toContain(
       "![图B](http://lokta.cn/wp-content/uploads/2024/06/b.png)",
     );
+  });
+});
+
+describe("resolveMappedImage(2026-12-01 mount-guide 丢图事故)", () => {
+  const map = new Map([
+    ["/wp-content/uploads/2023/08/a.png", "https://cos.example/2023/08/a.png"],
+  ]);
+
+  it("绝对 URL 剥 host 后命中映射表键(相对路径)", () => {
+    expect(
+      resolveMappedImage(map, "http://lokta.cn/wp-content/uploads/2023/08/a.png"),
+    ).toBe("https://cos.example/2023/08/a.png");
+    expect(
+      resolveMappedImage(map, "https://www.lokta.cn/wp-content/uploads/2023/08/a.png"),
+    ).toBe("https://cos.example/2023/08/a.png");
+  });
+
+  it("相对路径直接命中;未命中返回 undefined", () => {
+    expect(resolveMappedImage(map, "/wp-content/uploads/2023/08/a.png")).toBe(
+      "https://cos.example/2023/08/a.png",
+    );
+    expect(resolveMappedImage(map, "/wp-content/uploads/2024/06/miss.png")).toBeUndefined();
+  });
+
+  it("端到端:转换器经该 resolver 把绝对 URL 图片重写为映射目标", () => {
+    const md = createConverter((src) => resolveMappedImage(map, src) ?? src)(
+      '<img src="http://lokta.cn/wp-content/uploads/2023/08/a.png" alt="坐骑" />',
+    );
+    expect(md).toBe("![坐骑](https://cos.example/2023/08/a.png)");
   });
 });
 
