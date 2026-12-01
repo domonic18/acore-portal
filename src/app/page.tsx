@@ -38,6 +38,8 @@ const QUICK_LINKS: {
       { label: "注册方法", href: "/tutorial" },
       { label: "渐进计划", href: "/progression" },
       { label: "硬核模式", href: "/hardcore-mode" },
+      // 坐骑掉落=5人本/团本史诗坐骑(2026-12-01 用户反馈;静态页 /mount-guide)
+      { label: "坐骑掉落", href: "/mount-guide" },
       { label: "规范要求", href: "/post/网站规范" },
     ],
   },

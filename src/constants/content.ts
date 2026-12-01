@@ -85,11 +85,14 @@ export type SiteMapGroup = {
  * 教程内容升格映射(2026-11-03):快捷操作类指南从「文章」升格为「静态页」,
  * 获得稳定 slug 与根级路由;旧 /post/{oldSlug} 外链/内链由 post/[slug] 层
  * permanentRedirect 兜底(308)。文章行随迁移删除,不做双份内容。
+ * 2026-12-01 用户反馈:mount-guide 正文换为「5人本和团本增加史诗坐骑」
+ * (真·坐骑掉落页;旧 slug「【更新通知】6月新增4个史诗坐骑」308 兜底);
+ * 原 101 款坐骑盘点恢复为 guides 分类文章,不再 308,从本映射移除。
  */
 export const PROMOTED_GUIDE_PAGES = [
   { oldSlug: "硬核挑战模式一命模式", slug: "hardcore-mode", title: "硬核模式介绍" },
   {
-    oldSlug: "魔兽国服关服后错过的坐骑盘点-101款坐骑获取方式",
+    oldSlug: "【更新通知】6月新增4个史诗坐骑",
     slug: "mount-guide",
     title: "坐骑掉落与获取指南",
   },
