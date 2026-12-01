@@ -11,6 +11,7 @@ import {
   decodeSlug,
   extractExcerpt,
   normalizeWowheadShortcodes,
+  resolveMappedImage,
 } from "./lib/content-convert.mjs";
 import { wpUtcExpr } from "./lib/time.mjs";
 import { stripUnmappedImages } from "./promote-guide-pages.mjs";
@@ -20,7 +21,9 @@ const WP_ID = 3774;
 export async function restoreMountInventoryArticle(pool) {
   const [imageRows] = await pool.query("SELECT old_url, new_url FROM image_asset_map");
   const imageMap = new Map(imageRows.map((r) => [r.old_url, r.new_url]));
-  const toMarkdown = createConverter((wpUrl) => imageMap.get(wpUrl) ?? wpUrl);
+  const toMarkdown = createConverter(
+    (wpUrl) => resolveMappedImage(imageMap, wpUrl) ?? wpUrl,
+  );
 
   const [wp] = await pool.query(
     `SELECT p.ID, p.post_name, p.post_title, p.post_content, p.post_status,
