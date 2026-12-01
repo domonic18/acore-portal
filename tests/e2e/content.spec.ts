@@ -181,6 +181,11 @@ test.describe("静态页与兜底(T025 FR-210/R15)", () => {
     await expect(page).toHaveURL(/\/hardcore-mode$/);
   });
 
+  test("坐骑旧 /post/ 链接 308 跳 /mount-guide(2026-12-01 换源)", async ({ page }) => {
+    await page.goto("/post/【更新通知】6月新增4个史诗坐骑");
+    await expect(page).toHaveURL(/\/mount-guide$/);
+  });
+
   test("网站地图页渲染分组链接(固定栏目+动态版块/分类)", async ({ page }) => {
     await page.goto("/sitemap");
     const groups = page.getByTestId("sitemap-groups");
@@ -543,6 +548,11 @@ test.describe("首页四区块(T027)", () => {
     await expect(quick.getByRole("link", { name: "硬核模式" })).toHaveAttribute(
       "href",
       "/hardcore-mode",
+    );
+    // 坐骑掉落=5人本/团本史诗坐骑静态页(2026-12-01 用户反馈)
+    await expect(quick.getByRole("link", { name: "坐骑掉落" })).toHaveAttribute(
+      "href",
+      "/mount-guide",
     );
     // 注册方法指教程页(原站 ?page_id=2=使用教程,教程开头即注册步骤),非注册表单
     await expect(quick.getByRole("link", { name: "注册方法" })).toHaveAttribute(

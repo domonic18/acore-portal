@@ -21,8 +21,10 @@ export const GUIDE_PAGES = [
   {
     slug: "mount-guide",
     title: "坐骑掉落与获取指南",
-    oldSlug: "魔兽国服关服后错过的坐骑盘点-101款坐骑获取方式",
-    wpTitle: "魔兽国服关服后错过的坐骑盘点 101款坐骑获取方式一览",
+    // 2026-12-01 用户反馈:真·坐骑掉落页是「5人本和团本增加史诗坐骑」,
+    // 原 101 款盘点恢复为 guides 文章(restore-mount-inventory-article.mjs)
+    oldSlug: "【更新通知】6月新增4个史诗坐骑",
+    wpTitle: "【更新通知】5人本和团本增加史诗坐骑",
   },
   {
     slug: "hd-client",
@@ -53,8 +55,9 @@ export const GUIDE_PAGES = [
 /**
  * 剥离未映射图片(2026-11-03):这 6 篇的配图在 image_asset_map 无映射
  * 且 COS 上不存在(源站文件缺失),保留只会渲染死图;正文文字不受影响。
+ * 101 帖恢复文章脚本(restore-mount-inventory-article.mjs)共用同一口径。
  */
-function stripUnmappedImages(bodyMd) {
+export function stripUnmappedImages(bodyMd) {
   return bodyMd.replace(/!\[[^\]]*\]\((?:https?:\/\/(?:lokta\.cn|www\.lokta\.cn))?\/wp-content\/uploads\/[^)]*\)\n?/g, "");
 }
 
