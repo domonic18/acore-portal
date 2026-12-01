@@ -32,7 +32,7 @@ export async function createThread(input: {
   author: ForumAuthor;
   title: string;
   content: string;
-}): Promise<{ threadId: bigint }> {
+}): Promise<{ threadId: bigint; postId: bigint }> {
   const board = await prisma.forumBoard.findUnique({
     where: { id: input.boardId },
     select: { id: true },
@@ -51,7 +51,7 @@ export async function createThread(input: {
       },
       select: { id: true },
     });
-    await tx.forumPost.create({
+    const post = await tx.forumPost.create({
       data: {
         threadId: created.id,
         floor: 1,
@@ -59,8 +59,9 @@ export async function createThread(input: {
         authorName: input.author.name,
         contentHtml: input.content,
       },
+      select: { id: true },
     });
-    return created;
+    return { id: created.id, postId: post.id };
   });
 
   await writeAudit({
@@ -69,7 +70,7 @@ export async function createThread(input: {
     actorUserId: input.author.id,
     payload: { threadId: thread.id.toString(), boardId: input.boardId.toString(), title: input.title },
   });
-  return { threadId: thread.id };
+  return { threadId: thread.id, postId: thread.postId };
 }
 
 /** 回帖:closed/软删主题拒绝;floor 事务内 max+1,撞唯一约束上抛 P2002(路由 409) */

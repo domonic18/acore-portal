@@ -36,6 +36,10 @@ export const MCP_TOOL = {
   SET_FORUM_THREAD_LABEL: "set_forum_thread_label",
   /** 版主加精/取消加精(后台加精功能同源) */
   SET_FORUM_THREAD_FEATURED: "set_forum_thread_featured",
+  /** 官方开新主题(公告/测试计划类发帖;复用前台发帖 service,作者=令牌绑定管理员) */
+  CREATE_FORUM_THREAD: "create_forum_thread",
+  /** 单条楼层软删(官方回复撤回用;可逆软删,复用 moderate.ts deletePost) */
+  DELETE_FORUM_POST: "delete_forum_post",
   DELETE_FORUM_THREAD: "delete_forum_thread",
 } as const;
 
