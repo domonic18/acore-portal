@@ -11,7 +11,9 @@ import { resolveE2ERedisUrl } from "./redis-url";
  * → POST /api/mcp initialize/tools/list/tools/call;
  * 无令牌 401;只读令牌调写工具 403;轮换后旧令牌立即失效;
  * 论坛工具链:list/get 读帖 → 官方回帖(floor 递增、作者=绑定管理员)→
- * 改标题(审计新旧)→ 下架软删(前台 404、回收站可见)。
+ * 改标题(审计新旧)→ 状态流转/加精 → 下架软删(前台 404、回收站可见);
+ * 官方开新主题(作者=绑定管理员、返回首楼 id)与单条楼层软删
+ * (主贴拒绝 INVALID_FLOOR、replyCount 减 1、重复删 NOT_FOUND)。
  */
 
 const prisma = new PrismaClient();
@@ -136,7 +138,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(res.json?.error?.data?.code).toBe("UNAUTHORIZED");
   });
 
-  test("接入页取令牌 → initialize / tools/list(14 个) / tools/call list_products", async ({
+  test("接入页取令牌 → initialize / tools/list(16 个) / tools/call list_products", async ({
     page,
     request,
   }) => {
@@ -165,7 +167,9 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(list.status).toBe(200);
     const names = (list.json?.result?.tools ?? []).map((t: { name: string }) => t.name).sort();
     expect(names).toEqual([
+      "create_forum_thread",
       "create_product",
+      "delete_forum_post",
       "delete_forum_thread",
       "get_forum_thread",
       "get_product",
@@ -393,6 +397,103 @@ test.describe.serial("商品运营 MCP 端点", () => {
       });
       const listDeletedPayload = JSON.parse(listDeleted.json.result.content[0].text);
       expect(listDeletedPayload.items.some((t: { id: string }) => t.id === threadId)).toBe(true);
+    } finally {
+      await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
+    }
+  });
+
+  test("官方开新主题(create_forum_thread) + 单条楼层软删(delete_forum_post)", async ({
+    page,
+    request,
+  }) => {
+    await login(page, "m1admin", "adminpass123");
+    const token = await issueToken(page, "write");
+
+    const patchedQps = await page.request.patch("/api/admin/mcp-token", {
+      data: { qpsLimit: 30 },
+    });
+    expect(patchedQps.status()).toBe(200);
+
+    try {
+      const call = (id: number, name: string, args: Record<string, unknown>) =>
+        mcpPost(request, { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, token);
+      const payloadOf = (res: { json: any }) => JSON.parse(res.json.result.content[0].text);
+
+      // 写:官方开新主题 → threadId + 首楼 postId,作者=令牌绑定的管理员
+      const create = await call(20, "create_forum_thread", {
+        boardSlug: BOARD_SLUG,
+        title: "e2e MCP 官方测试计划",
+        content: "测试计划正文:一期自定义坐骑获取开放测试。",
+      });
+      expect(create.json?.result?.isError).toBeFalsy();
+      const createPayload = payloadOf(create);
+      expect(createPayload.threadId).toBeTruthy();
+      expect(createPayload.postId).toBeTruthy();
+      expect(createPayload.authorName).toBe("m1admin");
+      const threadId = createPayload.threadId as string;
+
+      const created = await prisma.forumThread.findUniqueOrThrow({
+        where: { id: BigInt(threadId) },
+        include: { posts: true },
+      });
+      expect(created.authorName).toBe("m1admin");
+      expect(created.posts).toHaveLength(1);
+      expect(created.posts[0].id.toString()).toBe(createPayload.postId);
+      expect(created.posts[0].floor).toBe(1);
+      const createdAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: AUDIT_ACTION.FORUM_THREAD_CREATED, category: AUDIT_CATEGORY.FORUM },
+        orderBy: { id: "desc" },
+      });
+      expect((createdAudit.payloadJson as { threadId: string }).threadId).toBe(threadId);
+
+      // 读:get_forum_thread 首楼 id 与发帖返回一致
+      const get = await call(21, "get_forum_thread", { id: threadId });
+      expect(get.json?.result?.isError).toBeFalsy();
+      const getPayload = payloadOf(get);
+      expect(getPayload.posts[0].id).toBe(createPayload.postId);
+
+      // 写:删主贴(floor=1)→ INVALID_FLOOR,引导下架整主题
+      const delMain = await call(22, "delete_forum_post", {
+        postId: createPayload.postId,
+        threadId,
+      });
+      expect(delMain.json?.result?.isError).toBe(true);
+      expect(payloadOf(delMain).error).toBe("INVALID_FLOOR");
+
+      // 写:官方回帖 → 删该楼层(软删) → replyCount 减 1、审计落库、重复删 NOT_FOUND
+      const reply = await call(23, "reply_forum_thread", {
+        id: threadId,
+        content: "官方回复:测试反馈请在本帖跟进。",
+      });
+      expect(reply.json?.result?.isError).toBeFalsy();
+      const replyPostId = payloadOf(reply).postId as string;
+
+      const del = await call(24, "delete_forum_post", { postId: replyPostId, threadId });
+      expect(del.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(del).deleted).toBe(true);
+
+      const afterDel = await prisma.forumThread.findUniqueOrThrow({
+        where: { id: BigInt(threadId) },
+      });
+      expect(afterDel.replyCount).toBe(0);
+      const deletedPost = await prisma.forumPost.findUniqueOrThrow({
+        where: { id: BigInt(replyPostId) },
+      });
+      expect(deletedPost.deletedAt).not.toBeNull();
+
+      const postAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: AUDIT_ACTION.FORUM_POST_DELETED, category: AUDIT_CATEGORY.FORUM },
+        orderBy: { id: "desc" },
+      });
+      const postAuditPayload = postAudit.payloadJson as { threadId: string; postId: string; floor: number };
+      expect(postAuditPayload.threadId).toBe(threadId);
+      expect(postAuditPayload.postId).toBe(replyPostId);
+      expect(postAuditPayload.floor).toBe(2);
+
+      // 幂等:重复删同一楼层 → NOT_FOUND,不再重复扣减/落审计
+      const delAgain = await call(25, "delete_forum_post", { postId: replyPostId, threadId });
+      expect(delAgain.json?.result?.isError).toBe(true);
+      expect(payloadOf(delAgain).error).toBe("NOT_FOUND");
     } finally {
       await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
     }

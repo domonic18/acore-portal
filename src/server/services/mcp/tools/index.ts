@@ -10,12 +10,13 @@ import type { McpToolDef } from "./shared";
  *
  * **MCP 是后台能力的对外投影**:不另写一套 CRUD——
  * 商品写入都走 services/catalog 的同一入口(saveProduct / setProductStatus),
- * 论坛写入走 services/forum 的同一入口(createReply / updateThreadTitle /
- * deleteThread),且**不因调用方是 AI 而放松校验**(SKU↔物品绑定、服务类
- * 处理器注册表、限购、可堆叠 `_stack` 后缀、回帖 closed 闸一律照旧)。
+ * 论坛写入走 services/forum 的同一入口(createThread / createReply /
+ * updateThreadTitle / labelThread / featureThread / deleteThread / deletePost),
+ * 且**不因调用方是 AI 而放松校验**(SKU↔物品绑定、服务类处理器注册表、
+ * 限购、可堆叠 `_stack` 后缀、回帖 closed 闸一律照旧)。
  *
- * 不可逆操作不暴露给 MCP(商品无删档入口;论坛下架是可逆软删,后台可恢复;
- * 恢复与单删楼层不暴露)。
+ * 不可逆操作不暴露给 MCP(商品无删档入口;论坛下架与单条楼层删除均为
+ * 可逆软删,内容保留在库;恢复 undelete 不暴露)。
  *
  * 工具作用域:read 工具只读;write 工具会改数据——
  * 只读令牌调用写工具在路由层直接 403(不靠这里兜底)。
