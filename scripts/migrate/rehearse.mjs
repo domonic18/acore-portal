@@ -131,6 +131,14 @@ export const STEPS = [
     note: "article → content_page;正文缺失时回源 wp_legacy",
   },
   {
+    id: "restore-mount-inventory",
+    title: "101 款坐骑盘点恢复为 guides 文章",
+    kind: "node",
+    file: "restore-mount-inventory-article.mjs",
+    after: ["guide-pages"],
+    note: "2026-12-01 换源:mount-guide 改取「5人本和团本增加史诗坐骑」,101 帖不再 308、独立成篇",
+  },
+  {
     id: "product-images",
     title: "商品图回填",
     kind: "node",
