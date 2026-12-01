@@ -194,6 +194,12 @@ describe("markdown 渲染管线(T008)", () => {
     expect(FORUM_POST_BODY_CLS).toContain("[&_strong]");
   });
 
+  it("论坛正文容器含表格样式(remark-gfm 产 table,缺样式渲染为无边框裸表)", () => {
+    expect(FORUM_POST_BODY_CLS).toContain("[&_table]:border-collapse");
+    expect(FORUM_POST_BODY_CLS).toContain("[&_td]:border");
+    expect(FORUM_POST_BODY_CLS).toContain("[&_th]:bg-panel-inset");
+  });
+
   it("论坛受限色板:登记色 c-red 类名保留,style 仍被剥(AGENTS 规则 22)", async () => {
     const { html } = await render(
       '<span class="c-red">重点</span>与<span class="c-red" style="color:green">内联样式</span>',
