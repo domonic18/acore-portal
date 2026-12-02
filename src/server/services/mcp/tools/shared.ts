@@ -97,6 +97,9 @@ export function toMcpFailure(err: unknown): McpToolOutcome {
       THREAD_NOT_FOUND: { code: "NOT_FOUND", message: "主题不存在或已下架。" },
       THREAD_CLOSED: { code: "THREAD_CLOSED", message: "主题已关闭,无法回复。" },
       FLOOR_CONFLICT: { code: "FLOOR_CONFLICT", message: "楼层写入冲突,请重试。" },
+      POST_NOT_FOUND: { code: "NOT_FOUND", message: "回帖不存在或已下架。" },
+      NOT_AUTHOR: { code: "NOT_AUTHOR", message: "只能编辑自己发布的内容。" },
+      LEGACY_READONLY: { code: "LEGACY_READONLY", message: "存量迁移内容不可编辑。" },
     };
     return { ok: false, ...mapped[err.code] };
   }

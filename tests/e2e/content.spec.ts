@@ -620,3 +620,56 @@ test.describe("首页四区块(T027)", () => {
     expect(Math.round(box!.x)).toBe(350);
   });
 });
+
+/**
+ * 静态页按页侧栏开关(2026-12-02 用户反馈):右侧快捷入口原本只有全局一档,
+ * mount-guide 这类「只留左侧目录」的页无处安放。
+ * 页面级 sidebarEnabled:null=显示(存量默认),false=按页隐藏(不取数不渲染右栏)。
+ * 后台开关在 admin-pages.spec 覆盖保存链路,这里守前台渲染语义。
+ */
+test.describe("静态页按页侧栏开关(2026-12-02)", () => {
+  const prisma = new PrismaClient();
+  const HIDDEN_SLUG = "e2e-sidebar-off";
+  const SHOWN_SLUG = "e2e-sidebar-on";
+
+  test.beforeAll(async () => {
+    await prisma.contentPage.createMany({
+      data: [
+        {
+          slug: HIDDEN_SLUG,
+          title: "侧栏隐藏页",
+          bodyMd: "## 第一节\n\n隐藏侧栏页正文。",
+          status: "published",
+          sidebarEnabled: false,
+        },
+        {
+          slug: SHOWN_SLUG,
+          title: "侧栏显示页",
+          bodyMd: "## 第一节\n\n显示侧栏页正文。",
+          status: "published",
+          sidebarEnabled: null,
+        },
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  test.afterAll(async () => {
+    await prisma.contentPage.deleteMany({
+      where: { slug: { in: [HIDDEN_SLUG, SHOWN_SLUG] } },
+    });
+    await prisma.$disconnect();
+  });
+
+  test("sidebarEnabled=false:右栏快捷入口不渲染,正文与左栏目录正常", async ({ page }) => {
+    await page.goto(`/${HIDDEN_SLUG}`);
+    await expect(page.getByRole("heading", { name: "侧栏隐藏页" }).first()).toBeVisible();
+    await expect(page.getByTestId("site-sidebar")).toHaveCount(0);
+  });
+
+  test("sidebarEnabled=null(默认):右栏快捷入口照常渲染", async ({ page }) => {
+    await page.goto(`/${SHOWN_SLUG}`);
+    await expect(page.getByRole("heading", { name: "侧栏显示页" }).first()).toBeVisible();
+    await expect(page.getByTestId("site-sidebar")).toBeVisible();
+  });
+});

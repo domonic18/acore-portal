@@ -21,6 +21,7 @@ const prisma = new PrismaClient();
 const RUN = Date.now().toString(36);
 const BOARD_SLUG = `e2eforum-${RUN}`;
 const POST_BOARD_SLUG = `e2epost-${RUN}`;
+const EDIT_BOARD_SLUG = `e2eedit-${RUN}`;
 const PNG_1PX = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 // 发帖/回帖/上传频控 key 清理(E2E 连发会撞 429;spec 进程直连 dev redis)
 const redis = new Redis(resolveE2ERedisUrl());
@@ -55,6 +56,47 @@ async function redirectTarget(request: APIRequestContext, path: string) {
   const res = await request.get(path, { maxRedirects: 0 });
   const loc = res.headers().location;
   return { res, target: loc ? new URL(loc, "http://localhost").pathname : null };
+}
+
+/**
+ * vditor IR 编辑器填写:水合前是 textarea 兜底,水合后挂 contenteditable(pre.vditor-reset)。
+ * 键入走 keyboard.insertText(fill() 的 execCommand 路径会与 vditor 内部态失同步);
+ * vditor IR 对单次 insertText 的整段不做块内重渲染(上游行为),末尾补一次按键触发
+ * Spin(立即渲染 **加粗** 等),Backspace 撤掉该按键的副作用。
+ * scope:页面同时存在多个 composer(回帖表单/主题编辑/楼层编辑)时用容器 testid 收窄。
+ */
+async function fillComposer(page: Page, text: string, scope = "", opts: { replace?: boolean } = {}) {
+  const editor = page.locator(
+    `${scope}[data-testid="forum-composer"] .vditor-ir pre.vditor-reset`,
+  );
+  await expect(editor).toBeVisible({ timeout: 10_000 });
+  await editor.click();
+  if (opts.replace) {
+    // 编辑既有内容:全选后整段替换(在旧文本中部插入会破坏断言)
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(text);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Backspace");
+  } else {
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i]) await page.keyboard.insertText(lines[i]);
+      if (i < lines.length - 1) await page.keyboard.press("Enter");
+    }
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Backspace");
+  }
+  // vditor 的 onChange 在最后一次输入后 800ms 防抖(undoDelay)才回调 React state,
+  // 立即点保存会提交旧值;字数计数器与 onChange 在同一回调渲染 ⇒ 以其做同步点。
+  // replace(单行整段替换)计数=文本长度可精确断言;compose 多行文本经 Lute 序列化
+  // 计数=长度+1(尾随换行),只断言「离开 0」再排空一个防抖周期兜底中间渲染
+  const counter = page.locator(`${scope}[data-testid="forum-composer"] .vditor-counter`);
+  if (opts.replace) {
+    await expect(counter).toHaveText(new RegExp(`^${text.length}/`), { timeout: 5_000 });
+  } else {
+    await expect(counter).not.toHaveText("0/20000", { timeout: 5_000 });
+    await page.waitForTimeout(900);
+  }
 }
 
 let boardId = 0n;
@@ -159,20 +201,20 @@ test.afterAll(async () => {
       ],
     },
   });
-  // 发帖回帖 fixtures(#34):版块/主题/楼层/上传资产
+  // 发帖回帖 fixtures(#34):版块/主题/楼层/上传资产;含作者编辑 fixtures 兜底
   const uploadAssets = await prisma.mediaAsset.findMany({
     where: { originalName: "e2e-forum-upload.png" },
     select: { id: true },
   });
   await prisma.mediaAsset.deleteMany({ where: { originalName: "e2e-forum-upload.png" } });
   await prisma.forumPost.deleteMany({
-    where: { thread: { board: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG] } } } },
+    where: { thread: { board: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG, EDIT_BOARD_SLUG] } } } },
   });
   await prisma.forumThread.deleteMany({
-    where: { board: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG] } } },
+    where: { board: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG, EDIT_BOARD_SLUG] } } },
   });
   await prisma.forumBoard.deleteMany({
-    where: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG] } },
+    where: { slug: { in: [BOARD_SLUG, POST_BOARD_SLUG, EDIT_BOARD_SLUG] } },
   });
   await prisma.$disconnect();
 });
@@ -516,25 +558,6 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
     })();
   }
 
-  /**
-   * vditor IR 编辑器填写:水合前是 textarea 兜底,水合后挂 contenteditable(pre.vditor-reset)。
-   * 键入走 keyboard.insertText(fill() 的 execCommand 路径会与 vditor 内部态失同步);
-   * vditor IR 对单次 insertText 的整段不做块内重渲染(上游行为),末尾补一次按键触发
-   * Spin(立即渲染 **加粗** 等),Backspace 撤掉该按键的副作用。
-   */
-  async function fillComposer(page: Page, text: string) {
-    const editor = page.locator('[data-testid="forum-composer"] .vditor-ir pre.vditor-reset');
-    await expect(editor).toBeVisible({ timeout: 10_000 });
-    await editor.click();
-    const lines = text.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i]) await page.keyboard.insertText(lines[i]);
-      if (i < lines.length - 1) await page.keyboard.press("Enter");
-    }
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Backspace");
-  }
-
   test.beforeEach(async () => {
     await clearForumRateLimits();
   });
@@ -812,5 +835,142 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
       orderBy: { id: "desc" },
     });
     expect((audit.payloadJson as { threadId?: string }).threadId).toBe(flowThreadId.toString());
+  });
+});
+
+test.describe("作者二次编辑(2026-12-02)", () => {
+  const EDIT_TITLE = `E2E 编辑主题 ${RUN}`;
+  let editThreadId = 0n;
+
+  test.beforeAll(async () => {
+    const legacy = await prisma.user.findUniqueOrThrow({
+      where: { username: "legacyuser" },
+      select: { id: true },
+    });
+    const other = await prisma.user.findUniqueOrThrow({
+      where: { username: "bcryptuser" },
+      select: { id: true },
+    });
+    const board = await prisma.forumBoard.create({
+      data: { slug: EDIT_BOARD_SLUG, name: `E2E 编辑版块 ${RUN}`, sort: 96 },
+    });
+    const thread = await prisma.forumThread.create({
+      data: {
+        boardId: board.id,
+        title: EDIT_TITLE,
+        authorUserId: legacy.id,
+        authorName: "legacyuser",
+        lastPostAt: new Date(),
+      },
+    });
+    editThreadId = thread.id;
+    await prisma.forumPost.createMany({
+      data: [
+        { threadId: thread.id, floor: 1, authorUserId: legacy.id, authorName: "legacyuser", contentHtml: "主贴原始正文" },
+        { threadId: thread.id, floor: 2, authorUserId: legacy.id, authorName: "legacyuser", contentHtml: "回帖原始正文" },
+        { threadId: thread.id, floor: 3, authorUserId: other.id, authorName: "bcryptuser", contentHtml: "他人回帖原文" },
+      ],
+    });
+  });
+
+  test.afterAll(async () => {
+    await prisma.auditLog.deleteMany({
+      where: {
+        action: { in: [AUDIT_ACTION.FORUM_THREAD_EDITED, AUDIT_ACTION.FORUM_POST_EDITED] },
+        createdAt: { gte: new Date(Date.now() - 30 * 60_000) },
+      },
+    });
+    await prisma.forumPost.deleteMany({ where: { thread: { board: { slug: EDIT_BOARD_SLUG } } } });
+    await prisma.forumThread.deleteMany({ where: { board: { slug: EDIT_BOARD_SLUG } } });
+    await prisma.forumBoard.deleteMany({ where: { slug: EDIT_BOARD_SLUG } });
+  });
+
+  test("作者编辑主题:标题+正文改→「已编辑于」标记+审计落库且正文不落", async ({ page }) => {
+    await login(page, "legacyuser", "oldpass123");
+    await page.goto(`/forum/thread/${editThreadId}`);
+    await page.getByTestId("thread-edit-button").click();
+    const editor = page.getByTestId("thread-editor");
+    await expect(editor).toBeVisible();
+    await page.getByTestId("thread-edit-title").fill(`E2E 编辑主题(改) ${RUN}`);
+    await fillComposer(page, "主贴编辑后正文", '[data-testid="thread-editor"] ', { replace: true });
+    await page.getByTestId("thread-edit-save").click();
+
+    // 保存后 refresh:标题更新 + meta 行出现「已编辑于」
+    await expect(
+      page.getByRole("heading", { name: `E2E 编辑主题(改) ${RUN}` }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/已编辑于/).first()).toBeVisible();
+
+    const t = await prisma.forumThread.findUniqueOrThrow({
+      where: { id: editThreadId },
+      select: { title: true, editCount: true, editedAt: true },
+    });
+    expect(t.title).toBe(`E2E 编辑主题(改) ${RUN}`);
+    expect(t.editCount).toBe(1);
+    expect(t.editedAt).not.toBeNull();
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: AUDIT_ACTION.FORUM_THREAD_EDITED },
+      orderBy: { id: "desc" },
+    });
+    expect((audit.payloadJson as { threadId?: string }).threadId).toBe(editThreadId.toString());
+    expect(JSON.stringify(audit.payloadJson)).not.toContain("主贴编辑后正文");
+  });
+
+  test("作者编辑回帖:楼层就地编辑→「已编辑于」;楼主楼层与他人楼层无按钮", async ({ page }) => {
+    await login(page, "legacyuser", "oldpass123");
+    await page.goto(`/forum/thread/${editThreadId}`);
+    const articles = page.locator("article");
+    // 楼主楼层(floor=1 走主题编辑)与他人楼层(floor=3 bcryptuser)无编辑按钮
+    await expect(
+      articles.filter({ hasText: "楼主" }).getByTestId("floor-edit-button"),
+    ).toHaveCount(0);
+    await expect(
+      articles.filter({ hasText: "3 楼" }).getByTestId("floor-edit-button"),
+    ).toHaveCount(0);
+
+    const myFloor = articles.filter({ hasText: "2 楼" });
+    await myFloor.getByTestId("floor-edit-button").click();
+    const floorEditor = myFloor.getByTestId("floor-editor");
+    await expect(floorEditor).toBeVisible();
+    await fillComposer(page, "回帖编辑后正文", '[data-testid="floor-editor"] ', { replace: true });
+    await floorEditor.getByTestId("floor-edit-save").click();
+
+    await expect(myFloor.getByText(/已编辑于/)).toBeVisible({ timeout: 15_000 });
+    const post = await prisma.forumPost.findFirstOrThrow({
+      where: { threadId: editThreadId, floor: 2 },
+      select: { contentHtml: true, editCount: true, editedAt: true },
+    });
+    expect(post.contentHtml).toContain("回帖编辑后正文");
+    expect(post.editCount).toBe(1);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: AUDIT_ACTION.FORUM_POST_EDITED },
+      orderBy: { id: "desc" },
+    });
+    expect(JSON.stringify(audit.payloadJson)).not.toContain("回帖编辑后正文");
+  });
+
+  test("非作者:无主题编辑入口+编辑 API 403;闭帖后作者入口也消失", async ({ page }) => {
+    await login(page, "bcryptuser", "oldpass456");
+    await page.goto(`/forum/thread/${editThreadId}`);
+    await expect(page.getByTestId("thread-edit-button")).toHaveCount(0);
+    // floor=3 是 bcryptuser 自己的回帖:应有编辑按钮;floor=1/2 没有
+    await expect(page.getByTestId("floor-edit-button")).toHaveCount(1);
+    const res = await page.request.post(`/api/forum/threads/${editThreadId}/edit`, {
+      data: { content: "越权编辑" },
+    });
+    expect(res.status()).toBe(403);
+
+    // 闭帖:作者入口消失(floor 编辑按钮一并消失)
+    await prisma.forumThread.update({
+      where: { id: editThreadId },
+      data: { closedAt: new Date() },
+    });
+    await page.goto(`/forum/thread/${editThreadId}`);
+    await expect(page.getByTestId("thread-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("floor-edit-button")).toHaveCount(0);
+    await prisma.forumThread.update({
+      where: { id: editThreadId },
+      data: { closedAt: null },
+    });
   });
 });
