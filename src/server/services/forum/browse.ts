@@ -266,6 +266,8 @@ export async function listThreadPosts(opts: {
         contentHtml: true,
         legacyWpPostId: true,
         createdAt: true,
+        editedAt: true,
+        editCount: true,
         authorUser: { select: { role: true } },
       },
     }),
