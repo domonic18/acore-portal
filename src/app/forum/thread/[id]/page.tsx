@@ -11,6 +11,8 @@ import { getServerSession } from "@/server/session-guard";
 import { FORUM_POST_PAGE_SIZE } from "@/constants/pagination";
 import { FORUM_POST_BODY_CLS } from "@/constants/content";
 import { PostActions } from "@/components/forum/post-actions";
+import { ThreadEditor } from "@/components/forum/thread-editor";
+import { FloorBody } from "@/components/forum/floor-body";
 import { ReplyForm } from "@/components/forum/reply-form";
 import { incrementThreadViews } from "@/server/services/forum/browse";
 import { paginate } from "@/lib/pagination";
@@ -66,6 +68,22 @@ export default async function ForumThreadPage({
     session !== null &&
     thread.authorUserId !== null &&
     session.userId === thread.authorUserId.toString();
+  // 作者二次编辑(2026-12-02):主题=作者改标题+主贴正文;回帖=作者改本层正文。
+  // 闸门与 API 同口径:闭帖拒绝、存量迁移(legacyWpPostId 非空)只读、映射失败(authorUserId null)不可编辑。
+  const mainFloor = floors.find((p) => p.floor === 1);
+  const isThreadAuthor =
+    session !== null &&
+    thread.authorUserId !== null &&
+    session.userId === thread.authorUserId.toString();
+  const canEditThread =
+    isThreadAuthor && !thread.closedAt && mainFloor?.legacyWpPostId === null;
+  const canEditFloor = (p: (typeof floors)[number]) =>
+    session !== null &&
+    p.authorUserId !== null &&
+    p.floor !== 1 &&
+    !thread.closedAt &&
+    p.legacyWpPostId === null &&
+    session.userId === p.authorUserId.toString();
 
   return (
     <main className="container-site flex-1 py-5 lg:py-6">
@@ -127,6 +145,16 @@ export default async function ForumThreadPage({
           </p>
         )}
 
+        {canEditThread && mainFloor && (
+          <div className="mb-4">
+            <ThreadEditor
+              threadId={thread.id.toString()}
+              title={thread.title}
+              content={mainFloor.contentHtml}
+            />
+          </div>
+        )}
+
         <section className="flex flex-col gap-3">
           {floors.map((p) => {
             const role = p.authorUser?.role ?? "user";
@@ -166,13 +194,27 @@ export default async function ForumThreadPage({
                         )}
                         {" · "}
                         {formatDateTimeShort(p.createdAt)}
+                        {p.editCount > 0 && p.editedAt && (
+                          <span title={`已编辑 ${p.editCount} 次`}>
+                            {" · "}已编辑于 {formatDateTimeShort(p.editedAt)}
+                          </span>
+                        )}
                       </div>
                     </div>
                     {/* 迁移层仅图片重写;XSS 白名单在 renderLegacyHtml 收口(research R4) */}
-                    <div
-                      className={`${FORUM_POST_BODY_CLS} mt-3 lg:text-[15px]`}
-                      dangerouslySetInnerHTML={{ __html: p.html }}
-                    />
+                    {canEditFloor(p) ? (
+                      <FloorBody
+                        html={p.html}
+                        bodyCls={FORUM_POST_BODY_CLS}
+                        postId={p.id.toString()}
+                        initialContent={p.contentHtml}
+                      />
+                    ) : (
+                      <div
+                        className={`${FORUM_POST_BODY_CLS} mt-3 lg:text-[15px]`}
+                        dangerouslySetInnerHTML={{ __html: p.html }}
+                      />
+                    )}
                   </div>
                 </div>
               </article>
