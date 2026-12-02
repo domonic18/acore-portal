@@ -19,7 +19,12 @@ export type LoginUser = {
 
 export type LoginOutcome =
   | { ok: true; user: LoginUser; upgraded: boolean }
-  | { ok: false; failReason: "bad_password" | "banned" | "corrupt_hash" };
+  | {
+      ok: false;
+      failReason: "bad_password" | "banned" | "corrupt_hash";
+      /** 解析到的账号用户名(账号存在但凭据失败时给出);未解析到任何账号时缺省 */
+      identifier?: string;
+    };
 
 /** 按哈希前缀分派校验(research R2:前缀是自描述权威,upgrade 判定不看 cost) */
 async function verifyByHashPrefix(storedHash: string, password: string): Promise<boolean | null> {
@@ -34,6 +39,9 @@ async function verifyByHashPrefix(storedHash: string, password: string): Promise
 
 /**
  * US1 登录核心:存量用户原用户名+原密码直接登录。
+ * - 登录标识分流:输入含 @ 按邮箱查(trim+lowercase,注册落库同口径),否则按用户名查——
+ *   用户名禁 @(isValidUsername),分流零歧义;存量 WP 用户在旧站本可用邮箱登录,此处承接该习惯。
+ *   库中用户名/邮箱注册时均已 trim,登录输入 trim 不改变既有行为。
  * - `$P$` 通过 → 立即重哈希 $wp$ cost 12(一人一次,用户零感知;纯站点侧,不碰游戏端)
  * - `$wp$` 通过 → 哈希零接触(2,658 存量承诺)
  * - 竞态防护(风险清单#4):校验失败且为 phpass 时,重读哈希再试一次
@@ -44,8 +52,10 @@ export async function loginWithPassword(
   password: string,
   ctx: { ip?: string | null } = {},
 ): Promise<LoginOutcome> {
+  const identifier = username.trim();
+  const isEmail = identifier.includes("@");
   const user = await prisma.user.findUnique({
-    where: { username },
+    where: isEmail ? { email: identifier.toLowerCase() } : { username: identifier },
     select: {
       id: true,
       username: true,
@@ -57,19 +67,19 @@ export async function loginWithPassword(
   });
 
   if (!user) {
-    // 用户名不存在:补一次等成本假校验,否则「快响应」= 免费用户名清单
+    // 标识不存在(用户名或邮箱):补一次等成本假校验,否则「快响应」= 免费用户名清单
     await burnTiming(password);
-    // 用户名不存在:记未知用户名失败(去重防写放大),但 HTTP 响应与「密码错误」完全一致
+    // 标识不存在:记未知标识失败(去重防写放大),但 HTTP 响应与「密码错误」完全一致
     const { security } = await getConfig();
     await writeAuditOnce(
       {
         category: AUDIT_CATEGORY.SECURITY,
         action: AUDIT_ACTION.LOGIN_FAILED_UNKNOWN,
         actorUserId: null,
-        payload: { username },
+        payload: { username: identifier },
         ip: ctx.ip,
       },
-      auditUnknownUserKey(username, ctx.ip ?? "unknown"),
+      auditUnknownUserKey(identifier, ctx.ip ?? "unknown"),
       security.loginWindowSec,
     );
     return { ok: false, failReason: "bad_password" };
@@ -84,7 +94,7 @@ export async function loginWithPassword(
       payload: { reason: "banned" },
       ip: ctx.ip,
     });
-    return { ok: false, failReason: "banned" };
+    return { ok: false, failReason: "banned", identifier: user.username };
   }
 
   let storedHash = user.passwordHash;
@@ -100,7 +110,7 @@ export async function loginWithPassword(
       payload: { reason: "corrupt_hash" },
       ip: ctx.ip,
     });
-    return { ok: false, failReason: "corrupt_hash" };
+    return { ok: false, failReason: "corrupt_hash", identifier: user.username };
   }
 
   if (!verified && storedHash.startsWith(PHPASS_PREFIX)) {
@@ -126,7 +136,7 @@ export async function loginWithPassword(
       payload: { reason: "bad_password" },
       ip: ctx.ip,
     });
-    return { ok: false, failReason: "bad_password" };
+    return { ok: false, failReason: "bad_password", identifier: user.username };
   }
 
   // 透明升级(仅 $P$):乐观锁 WHERE 旧哈希,并发下仅一方生效,其余方自然跳过

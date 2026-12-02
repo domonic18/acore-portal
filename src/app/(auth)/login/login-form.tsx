@@ -53,12 +53,12 @@ export default function LoginForm({
     <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
       <h1 className="text-2xl font-bold text-heading">登录</h1>
       <label className="flex flex-col gap-1 text-sm">
-        用户名
+        用户名或邮箱
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
-          maxLength={32}
+          maxLength={255}
           autoComplete="username"
           className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
