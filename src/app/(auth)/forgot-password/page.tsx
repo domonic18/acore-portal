@@ -40,8 +40,8 @@ export default function ForgotPasswordPage() {
           <h1 className="text-2xl font-bold text-heading">找回密码</h1>
           {sent ? (
             <p className="text-sm text-body" role="status">
-              若该邮箱已注册,重置邮件将很快送达,请查收(含垃圾箱)。链接 30
-              分钟内有效。
+              若该邮箱已注册,重置邮件将很快送达,请查收(含垃圾箱)。邮件中将显示您的用户名,链接
+              30 分钟内有效。
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">

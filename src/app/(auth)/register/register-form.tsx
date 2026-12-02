@@ -57,7 +57,7 @@ export default function RegisterForm({
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <p className="text-xs text-muted">
-            用户名即游戏账号名,注册后用于登录站点与游戏。
+            用户名即游戏账号名,两端同密;下次登录可用用户名或邮箱。
           </p>
           <label className="flex flex-col gap-1 text-sm">
             用户名

@@ -25,7 +25,8 @@ import { getClientIp } from "@/server/services/shared/client-ip";
 import { checkSameOrigin } from "@/server/origin-guard";
 
 const loginSchema = z.object({
-  username: z.string().min(1).max(32),
+  // 登录标识:用户名(≤32)或邮箱(VarChar(255));含 @ 按邮箱查,字段名保留 username(API 契约不变)
+  username: z.string().min(1).max(255),
   password: z.string().min(1).max(256),
   remember: z.boolean().optional().default(false),
   captchaTicket: z.string().max(2048).optional().default(""),
@@ -33,7 +34,7 @@ const loginSchema = z.object({
 });
 
 /** 统一 401 模糊文案(不泄露账号存在性与失败细节,FR-013);附找回引导 */
-const UNIFIED_401 = "用户名或密码错误。若遗忘密码,请走找回密码流程。";
+const UNIFIED_401 = "用户名、邮箱或密码错误。若遗忘密码,请走找回密码流程。";
 /** 两类 429 对外同一文案(不泄露触发原因),code 区分 RATE_LIMITED/LOGIN_LOCKED/SERVER_BUSY */
 const RATE_LIMIT_429 = "尝试过于频繁,请稍后再试。";
 /** 服务繁忙(并发闸排队超时/全局哈希预算耗尽)——与限流文案区分,便于运维定位 */
@@ -126,8 +127,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (!outcome.ok) {
-      // ⑨ 失败计数:用户名维与 IP 维解耦——IP 维越阈只锁攻击源 IP
-      const gate = await recordFailure(username, ip);
+      // ⑨ 失败计数:用户名维与 IP 维解耦——IP 维越阈只锁攻击源 IP。
+      // 计数键归一:邮箱登录解析到的账号,失败计数/锁与「用户名登录」同键——
+      // 攻击者换邮箱字符串爆破同一账号无法绕开账号锁;未解析到任何账号则按输入串计数(防枚举照旧)。
+      // 取舍:账号锁前置检查(②)在分流前只能查输入串键,锁期内邮箱登录会多跑一次哈希、
+      // 但凭据校验后立即 429 并续锁,限速语义不破。
+      const gate = await recordFailure(outcome.identifier ?? username, ip);
       if (gate.ipLocked || gate.accountLocked) {
         return apiError(429, "RATE_LIMITED", RATE_LIMIT_429, {
           retryAfterSec: gate.retryAfterSec,
@@ -137,8 +142,8 @@ export async function POST(req: NextRequest) {
       return apiError(401, "INVALID_CREDENTIALS", UNIFIED_401);
     }
 
-    // ⑩ 成功清账(用户名维计数与锁全清;IP 维计数保留,理由见 login-guard)
-    await clearOnSuccess(username);
+    // ⑩ 成功清账(按解析出的账号用户名清;IP 维计数保留,理由见 login-guard)
+    await clearOnSuccess(outcome.user.username);
 
     // ⑪ 成功审计(2026-11-06 撞库加固):凭据有效即记,用于界定被攻陷账号
     await writeAudit({
