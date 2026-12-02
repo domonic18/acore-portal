@@ -60,6 +60,8 @@ export default async function ContentStaticPage({
   const page = await getPublishedPage(params.slug);
   if (!page) notFound();
   const cdnHosts = await getCdnHosts();
+  // 页面级侧栏开关(null=显示,false=按页隐藏,如 mount-guide 只留目录);
+  // 关闭时不取数(sidebar=null 兼作渲染守卫)
   const [{ html, toc }, position, siteMapGroups, sidebar, config] = await Promise.all([
     renderMarkdown(page.bodyMd, {
       cdnHosts,
@@ -71,7 +73,7 @@ export default async function ContentStaticPage({
     SYSTEM_GENERATED_PAGE_SLUGS.includes(params.slug)
       ? getSiteMapPageView()
       : Promise.resolve(null),
-    getSidebarView("page"),
+    page.sidebarEnabled !== false ? getSidebarView("page") : Promise.resolve(null),
     getConfig(),
   ]);
 
@@ -79,9 +81,12 @@ export default async function ContentStaticPage({
   // h2-h4 标题;无目录保持两栏(空目录列会错置栅格轨道),
   // ArticleTocRail/Block 对空数组自身也不渲染
   const showToc = (page.tocEnabled ?? config.content.tocEnabled) && toc.length > 0;
-  const gridCls = `grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_256px]${
-    showToc ? " xl:grid-cols-[200px_minmax(0,1fr)_256px]" : ""
-  }`;
+  const showSidebar = page.sidebarEnabled !== false && sidebar !== null;
+  const gridCls = showSidebar
+    ? `grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_256px]${
+        showToc ? " xl:grid-cols-[200px_minmax(0,1fr)_256px]" : ""
+      }`
+    : `grid items-start gap-6${showToc ? " xl:grid-cols-[200px_minmax(0,1fr)]" : ""}`;
 
   return (
     <main className="container-site flex-1 py-5 lg:py-6">
@@ -129,7 +134,9 @@ export default async function ContentStaticPage({
             {siteMapGroups && <SiteMapSection groups={siteMapGroups} />}
           </article>
         </ContentPanel>
-        <SiteSidebar pageType="page" {...sidebar} sticky />
+        {showSidebar && sidebar && (
+          <SiteSidebar pageType="page" {...sidebar} sticky />
+        )}
       </div>
     </main>
   );
