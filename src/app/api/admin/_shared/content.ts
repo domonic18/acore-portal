@@ -30,6 +30,7 @@ export const pageSchema = z
     status: z.enum(["draft", "published"]),
     sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
     tocEnabled: z.boolean().nullable().optional(),
+    sidebarEnabled: z.boolean().nullable().optional(),
   })
   .superRefine((value, ctx) => {
     // 系统生成页(/sitemap)正文为空合法:可见内容由 getSiteMapPageView() 生成

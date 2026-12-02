@@ -55,6 +55,7 @@ export default async function AdminPageEditPage({ params }: { params: { id: stri
           status: page.status,
           sortOrder: page.sortOrder,
           tocEnabled: page.tocEnabled,
+          sidebarEnabled: page.sidebarEnabled,
         }}
         lockedSlug={core}
         systemGenerated={systemGenerated}
