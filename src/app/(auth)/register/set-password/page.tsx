@@ -105,7 +105,7 @@ function SetPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <p className="text-sm text-body">
-        设置密码完成激活。用户名即游戏账号,两端同密。
+        设置密码完成激活。用户名即游戏账号,两端同密;下次登录可用用户名或邮箱。
       </p>
       <label className="flex flex-col gap-1 text-sm">
         密码(至少 8 位,含字母和数字)

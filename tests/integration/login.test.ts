@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import { hashPhpass } from "@/lib/auth/phpass";
 import { hashWpBcrypt } from "@/lib/auth/wp-bcrypt";
-import { PASSWORD_ALGO } from "@/constants/password";
+import { PASSWORD_ALGO, PENDING_HASH_PREFIX } from "@/constants/password";
 import { loginWithPassword } from "@/server/services/auth/login";
 import { AUDIT_ACTION } from "@/constants/audit";
 
@@ -110,7 +110,11 @@ describe("US1 存量无感登录(quickstart S2)", () => {
   it("错误密码:统一 bad_password + 审计 login_failed(仅审计可见真实原因)", async () => {
     const u = await makeUser({ algo: "bcrypt_wp" });
     const outcome = await loginWithPassword(u.username, "wrongpass999");
-    expect(outcome).toEqual({ ok: false, failReason: "bad_password" });
+    expect(outcome).toEqual({
+      ok: false,
+      failReason: "bad_password",
+      identifier: u.username,
+    });
     const audit = await prisma.auditLog.findFirst({
       where: { actorUserId: u.id, action: AUDIT_ACTION.LOGIN_FAILED },
     });
@@ -120,7 +124,11 @@ describe("US1 存量无感登录(quickstart S2)", () => {
   it("封禁账号:拒绝且原因 banned", async () => {
     const u = await makeUser({ algo: "bcrypt_wp", status: "banned" });
     const outcome = await loginWithPassword(u.username, "oldpass456");
-    expect(outcome).toEqual({ ok: false, failReason: "banned" });
+    expect(outcome).toEqual({
+      ok: false,
+      failReason: "banned",
+      identifier: u.username,
+    });
   });
 
   it("并发透明升级竞态:同密码双请求都成功,仅一方升级(风险#4 防护)", async () => {
@@ -150,18 +158,18 @@ describe("US1 存量无感登录(quickstart S2)", () => {
  * 这里断言「该跑的等成本比对确实跑了」,而不是断言墙钟时间:
  * 后者在 CI 上会被机器负载放大成 flaky,失去意义。
  */
-describe("PR-E 时序枚举闭合(对照假哈希)", () => {
-  async function countCompares(run: () => Promise<unknown>): Promise<number> {
-    const bcrypt = (await import("bcrypt")).default;
-    const spy = vi.spyOn(bcrypt, "compare");
-    try {
-      await run();
-      return spy.mock.calls.length;
-    } finally {
-      spy.mockRestore();
-    }
+async function countCompares(run: () => Promise<unknown>): Promise<number> {
+  const bcrypt = (await import("bcrypt")).default;
+  const spy = vi.spyOn(bcrypt, "compare");
+  try {
+    await run();
+    return spy.mock.calls.length;
+  } finally {
+    spy.mockRestore();
   }
+}
 
+describe("PR-E 时序枚举闭合(对照假哈希)", () => {
   it("用户名不存在:仍跑一次 bcrypt 比对(假校验拉平时序)", async () => {
     const calls = await countCompares(() =>
       loginWithPassword(`t_${RUN}_ghost`, "whateverpass"),
@@ -187,3 +195,86 @@ describe("PR-E 时序枚举闭合(对照假哈希)", () => {
     expect(calls).toBe(1);
   });
 });
+
+/**
+ * 邮箱标识登录(2026-12 用户流失修复):
+ * 存量 WP 用户在旧站本可用邮箱登录,新站只认用户名造成反复失败流失。
+ * 分流条件:用户名禁 @(isValidUsername),输入含 @ 即按邮箱查(trim+lowercase,注册落库同口径)。
+ */
+describe("邮箱标识登录", () => {
+  it("邮箱+正确密码($wp$):登录成功且解析回账号用户名", async () => {
+    const u = await makeUser({ algo: "bcrypt_wp" });
+    const outcome = await loginWithPassword(`${u.username}@test.local`, "oldpass456");
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.user.username).toBe(u.username);
+    expect(outcome.upgraded).toBe(false);
+  });
+
+  it("邮箱大小写不敏感+首尾空格宽容:仍命中并触发 phpass 透明升级", async () => {
+    const u = await makeUser({ algo: "phpass" });
+    const outcome = await loginWithPassword(`  ${u.username}@TEST.LOCAL  `, "oldpass123");
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.upgraded).toBe(true);
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id: u.id },
+      select: { passwordHash: true },
+    });
+    expect(after.passwordHash).toMatch(/^\$wp\$/);
+  });
+
+  it("邮箱命中但密码错:identifier 归一为账号用户名(供调用方把失败计数/锁归一到账号键)", async () => {
+    const u = await makeUser({ algo: "bcrypt_wp" });
+    const outcome = await loginWithPassword(`${u.username}@test.local`, "wrongpass999");
+    expect(outcome).toEqual({
+      ok: false,
+      failReason: "bad_password",
+      identifier: u.username,
+    });
+  });
+
+  it("邮箱不存在:统一 bad_password 且不带 identifier", async () => {
+    const outcome = await loginWithPassword(`ghost_${RUN}@test.local`, "whateverpass");
+    expect(outcome).toEqual({ ok: false, failReason: "bad_password" });
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        action: AUDIT_ACTION.LOGIN_FAILED_UNKNOWN,
+        payloadJson: { path: "$.username", equals: `ghost_${RUN}@test.local` },
+      },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("邮箱不存在:仍跑一次 bcrypt 比对(时序防枚举与用户名不存在一致)", async () => {
+    const calls = await countCompares(() =>
+      loginWithPassword(`ghost_${RUN}@test.local`, "whateverpass"),
+    );
+    expect(calls).toBeGreaterThan(0);
+  });
+
+  it("占位账号(激活前)邮箱登录:哈希双不命中 → corrupt_hash,不可登录语义保持", async () => {
+    const username = `t_${RUN}_pending`;
+    await prisma.user.create({
+      data: {
+        username,
+        email: `${username}@test.local`,
+        passwordHash: `${PENDING_HASH_PREFIX}${randomPlaceholder()}`,
+        passwordAlgo: PASSWORD_ALGO.BCRYPT_WP,
+        status: "active",
+      },
+    });
+    created.push(username);
+    const outcome = await loginWithPassword(`${username}@test.local`, "whateverpass");
+    expect(outcome).toEqual({
+      ok: false,
+      failReason: "corrupt_hash",
+      identifier: username,
+    });
+  });
+});
+
+/** 占位哈希的非前缀随机段(形态任意,只须不以已知哈希前缀开头) */
+function randomPlaceholder(): string {
+  return Math.random().toString(36).slice(2);
+}
