@@ -30,16 +30,39 @@ test.describe("US1 登录 MVP", () => {
     await expect(page).toHaveURL(/\/account\/overview$/);
   });
 
+  test("邮箱标识登录成功(2026-12 用户流失修复:存量 WP 用户习惯邮箱登录)", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByLabel("用户名或邮箱").fill("bcrypt@example.local");
+    await page.getByLabel("密码", { exact: true }).fill("oldpass456");
+    await page.getByRole("button", { name: "登录" }).click();
+
+    await expect(page).toHaveURL(/\/account\/overview$/);
+    await expect(
+      page.getByRole("heading", { name: "账号总览" }),
+    ).toBeVisible();
+  });
+
+  test("邮箱大小写不敏感:大写邮箱仍命中同一账号", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("用户名或邮箱").fill("LEGACY@EXAMPLE.LOCAL");
+    await page.getByLabel("密码", { exact: true }).fill("oldpass123");
+    await page.getByRole("button", { name: "登录" }).click();
+
+    await expect(page).toHaveURL(/\/account\/overview$/);
+  });
+
   test("错误密码 → 统一失败语义(不泄露账号存在性)", async ({ page }) => {
     await page.goto("/login");
     // 不存在用户名:与真实账号 401 文案逐字一致(集成层已断言),
     // 且避免向共享 Redis 累计真实账号的失败计数(M4 连错锁定会误伤后续运行)
-    await page.getByLabel("用户名").fill(`nouser_${Date.now().toString(36)}`);
+    await page.getByLabel("用户名或邮箱").fill(`nouser_${Date.now().toString(36)}`);
     await page.getByLabel("密码", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "登录" }).click();
 
     await expect(page.locator("p[role=alert]")).toContainText(
-      "用户名或密码错误",
+      "用户名、邮箱或密码错误",
     );
     await expect(page).toHaveURL(/\/login$/);
   });
