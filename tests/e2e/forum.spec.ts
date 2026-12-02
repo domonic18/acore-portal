@@ -87,10 +87,16 @@ async function fillComposer(page: Page, text: string, scope = "", opts: { replac
     await page.keyboard.press("Backspace");
   }
   // vditor 的 onChange 在最后一次输入后 800ms 防抖(undoDelay)才回调 React state,
-  // 立即点保存会提交旧值;字数计数器与 onChange 在同一回调渲染 ⇒ 计数到位即 state 已同步
-  await expect(
-    page.locator(`${scope}[data-testid="forum-composer"] .vditor-counter`),
-  ).toHaveText(new RegExp(`^${text.length}/`), { timeout: 5_000 });
+  // 立即点保存会提交旧值;字数计数器与 onChange 在同一回调渲染 ⇒ 以其做同步点。
+  // replace(单行整段替换)计数=文本长度可精确断言;compose 多行文本经 Lute 序列化
+  // 计数=长度+1(尾随换行),只断言「离开 0」再排空一个防抖周期兜底中间渲染
+  const counter = page.locator(`${scope}[data-testid="forum-composer"] .vditor-counter`);
+  if (opts.replace) {
+    await expect(counter).toHaveText(new RegExp(`^${text.length}/`), { timeout: 5_000 });
+  } else {
+    await expect(counter).not.toHaveText("0/20000", { timeout: 5_000 });
+    await page.waitForTimeout(900);
+  }
 }
 
 let boardId = 0n;
