@@ -20,13 +20,20 @@ export type PageFormValues = {
   sortOrder: number;
   /** 页面级目录开关:null=跟随全局设置(系统设置→内容展示) */
   tocEnabled: boolean | null;
+  /** 页面级右侧快捷入口开关:null=显示(跟随全局),false=按页隐藏 */
+  sidebarEnabled: boolean | null;
 };
 
-/** 目录开关三态 select 值 ↔ nullable boolean */
+/** 目录/侧栏开关三态 select 值 ↔ nullable boolean */
 const TOC_OPTIONS = [
   { value: "", label: "跟随全局设置" },
   { value: "on", label: "显示目录" },
   { value: "off", label: "关闭目录" },
+] as const;
+
+const SIDEBAR_OPTIONS = [
+  { value: "", label: "显示快捷入口" },
+  { value: "off", label: "隐藏快捷入口" },
 ] as const;
 
 function tocToValue(v: boolean | null): string {
@@ -38,6 +45,10 @@ function valueToToc(v: string): boolean | null {
   if (v === "on") return true;
   if (v === "off") return false;
   return null;
+}
+
+function sidebarToValue(v: boolean | null): string {
+  return v === false ? "off" : "";
 }
 
 export function PageForm({
@@ -53,7 +64,15 @@ export function PageForm({
 }) {
   const router = useRouter();
   const [values, setValues] = useState<PageFormValues>(
-    initial ?? { slug: "", title: "", bodyMd: "", status: "draft", sortOrder: 0, tocEnabled: null },
+    initial ?? {
+      slug: "",
+      title: "",
+      bodyMd: "",
+      status: "draft",
+      sortOrder: 0,
+      tocEnabled: null,
+      sidebarEnabled: null,
+    },
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -156,6 +175,20 @@ export function PageForm({
               className="w-auto"
             >
               {TOC_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[#93b2ce]">右侧快捷入口</span>
+            <Select
+              value={sidebarToValue(values.sidebarEnabled)}
+              onChange={(e) => set("sidebarEnabled", e.target.value === "off" ? false : null)}
+              className="w-auto"
+            >
+              {SIDEBAR_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>

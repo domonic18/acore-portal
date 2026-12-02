@@ -657,6 +657,7 @@ model ContentPage {
   status          ContentStatus @default(draft)
   sortOrder       Int           @default(0) @map("sort_order") // 网站地图页排序
   tocEnabled      Boolean?      @map("toc_enabled") // 页面级目录开关(null=跟随全局 content.tocEnabled)
+  sidebarEnabled  Boolean?      @map("sidebar_enabled") // 页面级右侧快捷入口开关(null=显示,false=隐藏;按页关闭侧栏,如 mount-guide)
   legacyWpPageId  Int?          @unique @map("legacy_wp_page_id") // 幂等导入键
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
@@ -733,6 +734,8 @@ model ForumThread {
   statusLabel      ThreadStatusLabel @default(none) @map("status_label") // Q3 状态标签
   viewCount        Int               @default(0) @map("view_count") // 存量迁移+详情访问原子自增(R2 口径)
   replyCount       Int               @default(0) @map("reply_count") // 缓存列(迁移期写入;只读无增量写)
+  editedAt         DateTime?         @map("edited_at") // 作者末次编辑主题(标题/主贴)时间
+  editCount        Int               @default(0) @map("edit_count") // 作者编辑主题次数(前台「已编辑」标记)
   lastPostAt       DateTime          @map("last_post_at") // 列表默认排序键
   legacyWpTopicId  Int?              @unique @map("legacy_wp_topic_id") // 幂等导入键(存量 259)
   deletedAt        DateTime?         @map("deleted_at") // 版主软删(R5)
@@ -760,6 +763,8 @@ model ForumPost {
   legacyWpPostId  Int?      @unique @map("legacy_wp_post_id") // 幂等导入键(471 回复+259 主贴)
   deletedAt       DateTime? @map("deleted_at")
   deletedViaThread Boolean @default(false) @map("deleted_via_thread") // true=随主题级联软删(issue #69:恢复主题只还原级联楼层)
+  editedAt         DateTime? @map("edited_at") // 作者末次编辑本层正文时间
+  editCount        Int       @default(0) @map("edit_count") // 作者编辑本层次数(前台「已编辑」标记)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 

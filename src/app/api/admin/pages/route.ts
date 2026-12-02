@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       status: parsed.data.status,
       sortOrder: parsed.data.sortOrder,
       tocEnabled: parsed.data.tocEnabled,
+      sidebarEnabled: parsed.data.sidebarEnabled,
       actorUserId: BigInt(guard.session.userId),
     });
     return apiOk({ id: id.toString() }, 201);

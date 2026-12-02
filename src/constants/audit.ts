@@ -69,6 +69,9 @@ export const AUDIT_ACTION = {
   FORUM_THREAD_CREATED: "forum_thread_created",
   FORUM_POST_CREATED: "forum_post_created",
   FORUM_POST_DELETED: "forum_post_deleted",
+  /** 2026-12-02 作者二次编辑(category=forum;payload 记 id/楼层,标题改动记新旧,正文不落) */
+  FORUM_THREAD_EDITED: "forum_thread_edited",
+  FORUM_POST_EDITED: "forum_post_edited",
   /** M4 防滥用:连续失败达阈值触发锁定(category=security;payload 无密码,只记用户名/ip/计数) */
   LOGIN_LOCKED: "login_locked",
   /** 2026-11-06 撞库加固:登录成功(category=security;actorUserId 为登录者,payload 记 username/是否透明升级) */

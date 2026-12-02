@@ -33,6 +33,7 @@ export async function getAdminPage(id: bigint) {
     status: row.status,
     sortOrder: row.sortOrder,
     tocEnabled: row.tocEnabled,
+    sidebarEnabled: row.sidebarEnabled,
   };
 }
 
@@ -56,6 +57,7 @@ export async function savePage(input: {
   status: ContentStatus;
   sortOrder?: number;
   tocEnabled?: boolean | null;
+  sidebarEnabled?: boolean | null;
   actorUserId: bigint;
 }): Promise<{ id: bigint }> {
   if (input.id) {
@@ -79,6 +81,7 @@ export async function savePage(input: {
     status: input.status,
     sortOrder: input.sortOrder ?? 0,
     tocEnabled: input.tocEnabled ?? null,
+    sidebarEnabled: input.sidebarEnabled ?? null,
   };
   if (input.id) {
     const hit = await prisma.contentPage.updateMany({
