@@ -120,6 +120,9 @@ test.describe.serial("admin 安全看板", () => {
     // 被锁账号(受害方)在列
     await expect(page.getByText(VICTIM).first()).toBeVisible();
 
+    // 404 路径 Top 卡(2026-12-03 从统计看板移入安全看板;闭环断言在 admin-stats.spec)
+    await expect(page.getByTestId("security-notfound-top")).toBeVisible();
+
     // 近期审计流水:动作标签可读
     await expect(page.getByText("登录失败(账号不存在)").first()).toBeVisible();
   });
