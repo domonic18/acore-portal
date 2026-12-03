@@ -3,10 +3,12 @@ import { AlertTriangle, Lock, ShieldAlert, UserCheck } from "lucide-react";
 import { requireAdmin } from "@/server/session-guard";
 import { getSecurityDashboardView } from "@/server/services/security/audit-view";
 import { evaluateSecurityAlerts } from "@/server/services/security/alerts";
+import { getNotFoundTop } from "@/server/services/stats/dashboard";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { FOCUS_RING } from "@/components/ui/admin-tokens";
 import {
   SecurityLockedAccounts,
+  SecurityNotFoundTop,
   SecurityRecentAudit,
   SecurityTopOffenders,
 } from "@/components/admin/security";
@@ -20,6 +22,9 @@ import { formatDateTime } from "@/lib/format";
  *
  * 告警在**读时评估**:看板加载即按阈值评估一次并去重发出(Redis NX),
  * 登录热路径上不做额外聚合——撞库流量大时那才是最不该加负担的地方。
+ *
+ * 2026-12-03(用户反馈):404 路径 Top 从统计看板移入本页——
+ * 高频异常路径通常意味着外链失效或扫描探测,与嫌疑来源 IP 联动判读。
  */
 export const dynamic = "force-dynamic";
 
@@ -34,9 +39,12 @@ export default async function AdminSecurityPage({
   const cursor = cursors.at(-1) ?? null;
 
   const alerts = await evaluateSecurityAlerts();
-  const view = await getSecurityDashboardView({
-    cursor: cursor ? BigInt(cursor) : null,
-  });
+  const [view, notFoundTop] = await Promise.all([
+    getSecurityDashboardView({
+      cursor: cursor ? BigInt(cursor) : null,
+    }),
+    getNotFoundTop().catch(() => []),
+  ]);
 
   const nextHref = view.recent.nextCursor
     ? `/admin/stats/security?cursors=${[...cursors, view.recent.nextCursor.toString()].join(",")}`
@@ -94,6 +102,13 @@ export default async function AdminSecurityPage({
           </CardBody>
         </Card>
       )}
+
+      <Card data-testid="security-notfound-top">
+        <CardHeader title="404 路径 Top(近 7 日)" />
+        <CardBody>
+          <SecurityNotFoundTop items={notFoundTop} />
+        </CardBody>
+      </Card>
 
       <Card>
         <CardHeader title="嫌疑来源 IP" />
