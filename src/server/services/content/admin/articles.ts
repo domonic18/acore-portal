@@ -15,6 +15,7 @@ export async function listAdminArticles(opts: {
   pageSize?: number;
   q?: string;
   status?: ContentStatus;
+  categoryId?: bigint;
 }): Promise<{
   items: Array<{
     id: string;
@@ -34,6 +35,7 @@ export async function listAdminArticles(opts: {
   const where = {
     ...(opts.status ? { status: opts.status } : {}),
     ...(opts.q ? { title: { contains: opts.q } } : {}),
+    ...(opts.categoryId ? { categoryId: opts.categoryId } : {}),
   };
   const { skip, take } = pageSlice(page, pageSize);
   const [total, rows] = await Promise.all([
@@ -147,9 +149,11 @@ export async function saveArticle(input: {
         select: { status: true, publishedAt: true },
       });
       if (!existing) throw new ContentAdminError("NOT_FOUND", "文章不存在。");
-      // 发布流转(R15/契约):draft→published 写 publishedAt(保留首发);published→draft 置空
+      // 发布流转(2026-12-03 修订,issue #306):首次发布写 publishedAt;下架(published→draft)
+      // 保留首发时刻不再置空——下架是可逆操作,恢复不该改写发布时间(原「置空」口径会让
+      // 恢复后的文章顶到归档列表最前,等于一次静默的重发)
       const publishedAt =
-        input.status === "published" ? (existing.publishedAt ?? new Date()) : null;
+        input.status === "published" ? (existing.publishedAt ?? new Date()) : existing.publishedAt;
       await tx.article.update({ where: { id: input.id }, data: { ...data, publishedAt } });
       if (input.tagIds) await replaceArticleTags(tx, input.id, input.tagIds);
       return { id: input.id };

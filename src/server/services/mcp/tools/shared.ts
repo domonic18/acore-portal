@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { McpScopeValue } from "@/constants/mcp";
 import { ProductAdminError } from "@/server/services/catalog/admin/shared";
+import { ContentAdminError } from "@/server/services/content/admin/shared";
 import { ForumModerateError } from "@/server/services/forum/moderate";
 import { ForumWriteError } from "@/server/services/forum/write";
 import { GameDbError } from "@/server/services/shared/game-identity";
@@ -74,6 +75,21 @@ export function parseId(value: string | number, field = "id"): ParsedId {
   }
 }
 
+/** 写工具公共前置:审计需要实名管理员,未绑定即拒(论坛/内容分册共用) */
+export function requireActor(ctx: McpToolContext):
+  | { ok: true; actorUserId: bigint }
+  | { ok: false; code: "VALIDATION_FAILED"; message: string; field: string } {
+  if (ctx.actorUserId == null) {
+    return {
+      ok: false,
+      code: "VALIDATION_FAILED",
+      message: "令牌未绑定管理员身份,无法执行该操作,请重新签发令牌。",
+      field: "author",
+    };
+  }
+  return { ok: true, actorUserId: ctx.actorUserId };
+}
+
 /** slug 兜底:未给别名时由 SKU 派生(ASCII 安全) */
 export function slugFromSku(sku: string): string {
   const s = sku
@@ -114,6 +130,19 @@ export function toMcpFailure(err: unknown): McpToolOutcome {
       code: "GAME_DB_UNAVAILABLE",
       message: "游戏物品库不可用,请稍后重试。",
     };
+  }
+  if (err instanceof ContentAdminError) {
+    const mapped: Record<ContentAdminError["code"], { code: string; field?: string }> = {
+      SLUG_CONFLICT: { code: "SLUG_CONFLICT", field: "slug" },
+      SLUG_RESERVED: { code: "VALIDATION_FAILED", field: "slug" },
+      CATEGORY_NOT_FOUND: { code: "NOT_FOUND", field: "categorySlug" },
+      NOT_FOUND: { code: "NOT_FOUND", field: "articleId" },
+      CATEGORY_IN_USE: { code: "VALIDATION_FAILED" },
+      DUPLICATE: { code: "VALIDATION_FAILED" },
+      CORE_PAGE_PROTECTED: { code: "VALIDATION_FAILED" },
+    };
+    const m = mapped[err.code];
+    return { ok: false, code: m.code, message: err.message, ...(m.field ? { field: m.field } : {}) };
   }
   return {
     ok: false,

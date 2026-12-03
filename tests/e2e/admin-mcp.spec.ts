@@ -5,7 +5,7 @@ import { AUDIT_ACTION, AUDIT_CATEGORY } from "../../src/constants/audit";
 import { resolveE2ERedisUrl } from "./redis-url";
 
 /**
- * 商品运营 MCP E2E(二期 M6;规格 §17;M6 增补论坛运营工具)
+ * 商品运营 MCP E2E(二期 M6;规格 §17;M6 增补论坛运营工具;2026-12-03 增补内容域 #306)
  *
  * 覆盖:后台接入页(令牌默认已有一枚/掩码显示/随时复制/随时轮换/作用域切换/无有效期)
  * → POST /api/mcp initialize/tools/list/tools/call;
@@ -15,7 +15,10 @@ import { resolveE2ERedisUrl } from "./redis-url";
  * 官方开新主题(作者=绑定管理员、返回首楼 id)与单条楼层软删
  * (主贴拒绝 INVALID_FLOOR、replyCount 减 1、重复删 NOT_FOUND);
  * 作者编辑(2026-12-03):主题正文/标题同事务(editedAt/editCount 落库、
- * 审计正文不落)+ 回帖楼层编辑 + 他人主题 NOT_AUTHOR 闸同源透传。
+ * 审计正文不落)+ 回帖楼层编辑 + 他人主题 NOT_AUTHOR 闸同源透传;
+ * 内容域工具链(#306):create_article 发公告(前台可见)→ get/list 读回 →
+ * update_article 部分字段合并(标题改、正文/slug 不动)→ 下架 draft(前台 404)
+ * → 恢复 published(首发 publishedAt 保留)。
  */
 
 const prisma = new PrismaClient();
@@ -116,6 +119,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
     await prisma.forumPost.deleteMany({ where: { thread: { board: { slug: BOARD_SLUG } } } });
     await prisma.forumThread.deleteMany({ where: { board: { slug: BOARD_SLUG } } });
     await prisma.forumBoard.deleteMany({ where: { slug: BOARD_SLUG } });
+    await prisma.article.deleteMany({ where: { slug: { startsWith: "e2e-mcp-article-" } } });
     redis.disconnect();
   });
 
@@ -140,7 +144,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(res.json?.error?.data?.code).toBe("UNAUTHORIZED");
   });
 
-  test("接入页取令牌 → initialize / tools/list(18 个) / tools/call list_products", async ({
+  test("接入页取令牌 → initialize / tools/list(22 个) / tools/call list_products", async ({
     page,
     request,
   }) => {
@@ -169,12 +173,15 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(list.status).toBe(200);
     const names = (list.json?.result?.tools ?? []).map((t: { name: string }) => t.name).sort();
     expect(names).toEqual([
+      "create_article",
       "create_forum_thread",
       "create_product",
       "delete_forum_post",
       "delete_forum_thread",
+      "get_article",
       "get_forum_thread",
       "get_product",
+      "list_articles",
       "list_categories",
       "list_forum_threads",
       "list_products",
@@ -183,6 +190,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
       "set_forum_thread_featured",
       "set_forum_thread_label",
       "set_product_status",
+      "update_article",
       "update_forum_post_content",
       "update_forum_thread_content",
       "update_forum_thread_title",
@@ -647,6 +655,97 @@ test.describe.serial("商品运营 MCP 端点", () => {
       });
       expect(untouched.contentHtml).toBe("他人主题原始正文");
       expect(untouched.editedAt).toBeNull();
+    } finally {
+      await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
+    }
+  });
+
+  test("内容域工具链:create 发公告 → get/list 读回 → update 合并语义 → 下架/恢复(publishedAt 保留)", async ({
+    page,
+    request,
+  }) => {
+    await login(page, "m1admin", "adminpass123");
+    const token = await issueToken(page, "write");
+
+    // 工具链连发超默认 QPS(5 次/秒)会被 429 打断:测试期调高,完事还原
+    const patchedQps = await page.request.patch("/api/admin/mcp-token", {
+      data: { qpsLimit: 30 },
+    });
+    expect(patchedQps.status()).toBe(200);
+
+    const slug = `e2e-mcp-article-${RUN}`;
+    const call = (id: number, name: string, args: Record<string, unknown>) =>
+      mcpPost(request, { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, token);
+    const payloadOf = (res: { json: any }) => JSON.parse(res.json.result.content[0].text);
+
+    try {
+      // 写:create_article 发公告(announcements 分类 + published,显式 slug 便于前台定位与清理)
+      const create = await call(40, "create_article", {
+        categorySlug: "announcements",
+        title: "e2e MCP 公告:服务器维护通知",
+        bodyMd: "公告正文:本周四凌晨停机维护,预计两小时。",
+        status: "published",
+        slug,
+      });
+      expect(create.json?.result?.isError).toBeFalsy();
+      const created = payloadOf(create);
+      expect(created.created).toBe(true);
+      expect(created.slug).toBe(slug);
+      const articleId = created.articleId as string;
+
+      // 发布即前台可见
+      const front = await request.get(`/post/${slug}`);
+      expect(front.status()).toBe(200);
+
+      // 读:get_article 读回全文与首发时间
+      const get1 = await call(41, "get_article", { articleId });
+      expect(get1.json?.result?.isError).toBeFalsy();
+      const got1 = payloadOf(get1);
+      expect(got1.bodyMd).toContain("停机维护");
+      expect(got1.status).toBe("published");
+      const firstPublishedAt = got1.publishedAt as string;
+      expect(firstPublishedAt).toBeTruthy();
+
+      // 读:list_articles 按分类 slug 定位
+      const list = await call(42, "list_articles", { categorySlug: "announcements", q: "维护" });
+      expect(list.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(list).items.some((a: { id: string }) => a.id === articleId)).toBe(true);
+
+      // 写:update_article 只改标题 → 部分字段合并语义(正文/slug/首发时间不动)
+      const retitle = await call(43, "update_article", {
+        articleId,
+        title: "e2e MCP 公告:服务器维护通知(改期)",
+      });
+      expect(retitle.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(retitle).slug).toBe(slug);
+      const afterRetitle = payloadOf(await call(44, "get_article", { articleId }));
+      expect(afterRetitle.title).toContain("(改期)");
+      expect(afterRetitle.bodyMd).toContain("停机维护");
+      expect(afterRetitle.slug).toBe(slug);
+      expect(afterRetitle.publishedAt).toBe(firstPublishedAt);
+
+      // 写:status=draft 下架(可逆) → 前台 404
+      const offline = await call(45, "update_article", { articleId, status: "draft" });
+      expect(offline.json?.result?.isError).toBeFalsy();
+      const frontOffline = await request.get(`/post/${slug}`);
+      expect(frontOffline.status()).toBe(404);
+
+      // 写:再置 published 恢复 → 前台 200 且 publishedAt 保留首发时刻
+      const restore = await call(46, "update_article", { articleId, status: "published" });
+      expect(restore.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(restore).publishedAt).toBe(firstPublishedAt);
+      const frontRestored = await request.get(`/post/${slug}`);
+      expect(frontRestored.status()).toBe(200);
+
+      // 闸:不存在的分类 slug → NOT_FOUND(field=categorySlug)
+      const badCategory = await call(47, "create_article", {
+        categorySlug: "no-such-category",
+        title: "不该落库",
+        bodyMd: "x",
+        status: "draft",
+      });
+      expect(badCategory.json?.result?.isError).toBe(true);
+      expect(payloadOf(badCategory).error).toBe("NOT_FOUND");
     } finally {
       await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
     }
