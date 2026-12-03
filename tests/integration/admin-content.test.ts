@@ -26,8 +26,8 @@ import { PUT as pagesPut } from "@/app/api/admin/pages/[id]/route";
 
 /**
  * T029 US4 内容后台集成(quickstart S4,FR-215~217):
- * 文章 CRUD(slug 冲突 SLUG_CONFLICT/发布→publishedAt 写入/下稿→置空/标签全量替换/审计
- * content_article_saved)·分类删除有引用 CATEGORY_IN_USE·页面 slug 命中
+ * 文章 CRUD(slug 冲突 SLUG_CONFLICT/发布→publishedAt 写入/下架保留首发(#306 修订)/
+ * 标签全量替换/审计 content_article_saved)·分类删除有引用 CATEGORY_IN_USE·页面 slug 命中
  * RESERVED_SLUGS SLUG_RESERVED·越权 401/403+admin_access_violation 回归。
  */
 const RUN = Date.now().toString(36);
@@ -147,7 +147,7 @@ afterAll(async () => {
 });
 
 describe("文章 CRUD(T029 FR-215)", () => {
-  it("新建 draft 无 publishedAt;发布写入;下稿置空;重复发布保留首发时间", async () => {
+  it("新建 draft 无 publishedAt;发布写入;重复发布保留首发;下架不置空(2026-12-03 #306 修订)", async () => {
     const { id } = await makeArticle(`${ART_PREFIX}flow`, "draft");
     const draftRow = await prisma.article.findUniqueOrThrow({
       where: { id },
@@ -181,7 +181,7 @@ describe("文章 CRUD(T029 FR-215)", () => {
     });
     expect(republishRow.publishedAt?.getTime()).toBe(firstPublishAt!.getTime());
 
-    // published→draft:置空
+    // published→draft:下架保留首发时刻(可逆,恢复不改写发布时间)
     await saveArticle({
       id, title: `T29 flow`, slug: `${ART_PREFIX}flow`, categoryId: catId,
       bodyMd: `<p>flow</p>`, status: "draft", actorUserId: guardUids[0]!,
@@ -190,7 +190,18 @@ describe("文章 CRUD(T029 FR-215)", () => {
       where: { id },
       select: { publishedAt: true },
     });
-    expect(unpublishRow.publishedAt).toBeNull();
+    expect(unpublishRow.publishedAt?.getTime()).toBe(firstPublishAt!.getTime());
+
+    // draft→published 恢复:首发时刻原样保留
+    await saveArticle({
+      id, title: `T29 flow`, slug: `${ART_PREFIX}flow`, categoryId: catId,
+      bodyMd: `<p>flow</p>`, status: "published", actorUserId: guardUids[0]!,
+    });
+    const restoredRow = await prisma.article.findUniqueOrThrow({
+      where: { id },
+      select: { publishedAt: true },
+    });
+    expect(restoredRow.publishedAt?.getTime()).toBe(firstPublishAt!.getTime());
   });
 
   it("slug 显式冲突 → SLUG_CONFLICT;slug 缺省自动生成", async () => {
