@@ -13,17 +13,46 @@ import {
   PAGE_VIEW_RECENT_LIMIT,
 } from "@/constants/page-view";
 import { resolveIpRegions } from "@/lib/ip-geo";
+import { parseUaDimensions } from "@/lib/user-agent";
+import { parseReferrerSignal } from "@/lib/stats-dimension";
 
 /**
  * 页面访问埋点(自建流量统计,2026-11-06 起替代 umami):
- * 前台客户端 beacon 上报 path → 本服务落 page_view_event 表,
+ * 前台客户端 beacon 上报 path/referrer → 本服务落 page_view_event 表,
  * 看板按时间窗聚合 PV/UV 与页面访问占比。
  *
  * 访客标识:IP + 当日盐哈希(UV 统计口径,同一 IP 当日视为同一访客,跨日重新计数);
  * 原始 IP 与登录账号另列存储,仅供后台「网站在线/最近访问」面板展示
  * (2026-11-17 口径变化,经用户确认;仍受 90 天惰性清理约束)。
  * 写入失败静默(观测数据,不得影响前台页面)。
+ *
+ * 流量画像维度(2026-12-03 去存档化):入库时按 UA 分类设备/系统/浏览器
+ * canonical key、按 referrer 解析引荐域名与搜索词后落列,原始 UA/URL 不落库;
+ * 爬虫 UA(classifyUserAgent)在上游入口已丢弃,本层不重复判定。
+ * 看板画像/获客维度 GROUP BY 直读这些列(与 WP 存档按展示名合并)。
  */
+
+/** 埋点上报的画像上下文(beacon 传 UA 与 document.referrer;缺失按 direct) */
+export type PageViewContext = {
+  ua: string | null;
+  referrer: string | null;
+};
+
+const REFERRER_HOST_MAX = 128;
+
+/** 入库分类:UA 三维度 canonical key + 引荐域名/搜索词(自家跳转归 direct=双 NULL) */
+export function dimensionColumns(ctx: PageViewContext | undefined) {
+  const dims = parseUaDimensions(ctx?.ua ?? null);
+  const signal = parseReferrerSignal(ctx?.referrer ?? null);
+  const external = !signal.isSelf;
+  return {
+    uaDevice: dims.device,
+    uaPlatform: dims.platform,
+    uaBrowser: dims.browser,
+    referrerHost: external && signal.host ? signal.host.slice(0, REFERRER_HOST_MAX) : null,
+    searchTerm: external ? signal.term : null,
+  };
+}
 
 export type PageViewSummary = {
   pv: number;
@@ -85,13 +114,14 @@ export async function recordPageView(
   rawPath: string,
   ip: string | null,
   userId: bigint | null = null,
+  ctx?: PageViewContext,
 ): Promise<boolean> {
   const path = normalizePagePath(rawPath);
   if (!path) return false;
 
   try {
     await prisma.pageViewEvent.create({
-      data: { path, visitorId: visitorIdFromIp(ip), ip, userId },
+      data: { path, visitorId: visitorIdFromIp(ip), ip, userId, ...dimensionColumns(ctx) },
     });
   } catch {
     return false;

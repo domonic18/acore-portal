@@ -11,36 +11,25 @@ import { ColumnChart, DonutChart, TrendChart, type TrendPoint } from "./charts";
 import { Panel, ShareList, SubTitle } from "./parts";
 
 /**
- * 流量类看板面板(2026-11-07 数据看板重构;2026-12-03 布局/可视化重构):
+ * 流量类看板面板(2026-11-07 数据看板重构;2026-12-03 布局/可视化重构;
+ * 同日去存档化:维度=存档+埋点合并展示,「存档截至」徽标移除):
  * 趋势 / 来源构成(图例占比条)/ 访客画像(占比列)/ 热门页面 / 时段分布(峰值高亮)/
  * 搜索引擎与引荐(搜索词并入)/ 爬虫边缘流量状态条。
- * 结构类型与服务层 services/stats/overview·archive 返回同形(components 禁 import server)。
+ * 结构类型与服务层 services/stats/overview 返回同形(components 禁 import server)。
  */
 
 type NamedCount = { name: string; count: number };
-
-/** 存档数据截至日徽标(存档随旧站下线冻结,需明示口径) */
-function ArchiveBadge({ lastDate }: { lastDate: string | null }) {
-  if (!lastDate) return null;
-  return (
-    <Badge tone="muted" title="以下维度来自 WP Statistics 存档,旧站下线后即冻结">
-      存档截至 {lastDate}
-    </Badge>
-  );
-}
 
 /** 访问趋势:PV/UV 双序列 + 区间切换 */
 export function StatsTrendPanel({
   timeline,
   bucketDays,
   range,
-  archiveLastDate,
   className,
 }: {
   timeline: TrendPoint[];
   bucketDays: number;
   range: StatsRangeKey;
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const grain = bucketDays === 1 ? "按日" : bucketDays === 7 ? "按周" : "按月";
@@ -58,12 +47,9 @@ export function StatsTrendPanel({
           ))}
         </div>
       }
-      hint={`页面浏览量与访客数(按日去重后累加),${grain}粒度;2026-10-23 前取自 WP Statistics 存档,之后取自自建埋点。`}
+      hint={`页面浏览量与访客数(按日去重后累加),${grain}粒度;旧站时期取自 WP Statistics 存档,其后取自自建埋点,合并为一条时间线。`}
     >
       <TrendChart points={timeline} />
-      <div className="flex flex-wrap items-center gap-2">
-        <ArchiveBadge lastDate={archiveLastDate} />
-      </div>
     </Panel>
   );
 }
@@ -71,7 +57,6 @@ export function StatsTrendPanel({
 /** 流量来源构成(搜索引擎 / 直接访问 / 外部引荐) */
 export function StatsAcquisitionPanel({
   acquisition,
-  archiveLastDate,
   className,
 }: {
   acquisition: {
@@ -80,7 +65,6 @@ export function StatsAcquisitionPanel({
     referrers: NamedCount[];
     terms: { term: string; count: number }[];
   };
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const engineTotal = acquisition.engines.reduce((s, e) => s + e.count, 0);
@@ -96,8 +80,7 @@ export function StatsAcquisitionPanel({
       className={className}
       title="流量来源构成"
       testid="stats-traffic-source"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="来源按 WP Statistics 存档口径统计:搜索引擎取 source_name,外部引荐取非搜索引擎的引荐域名(已排除自家站点)。"
+      hint="来源按访问量统计:搜索引擎取引荐域名识别(旧站时期取存档来源名),外部引荐取非搜索引擎的引荐域名,已排除自家站点跳转。"
     >
       <DonutChart
         items={slices}
@@ -111,7 +94,6 @@ export function StatsAcquisitionPanel({
 /** 访客画像:设备 / 操作系统 / 浏览器 / 地区(2026-12-03:行加占比列) */
 export function StatsAudiencePanel({
   audience,
-  archiveLastDate,
   className,
 }: {
   audience: {
@@ -120,7 +102,6 @@ export function StatsAudiencePanel({
     browsers: NamedCount[];
     countries: NamedCount[];
   };
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const groups = [
@@ -134,8 +115,7 @@ export function StatsAudiencePanel({
       className={className}
       title="访客画像"
       testid="stats-audience"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="按访客数排序;地区取 WP Statistics 存档的 location 国家码(未知统一归入「未知」)。"
+      hint="设备/系统/浏览器按 User-Agent 在埋点入库时分类(旧站时期取存档);地区为旧站时期存档国家码,当前访问的地区分布见下方「访客归属地分布」。"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {groups.map((g) => (
@@ -149,14 +129,12 @@ export function StatsAudiencePanel({
   );
 }
 
-/** 热门页面 Top(存档浏览量排行;标题为主行,小号路径为次行,#用户反馈 2026-11-17) */
+/** 热门页面 Top(浏览量排行;标题为主行,小号路径为次行,#用户反馈 2026-11-17) */
 export function StatsTopPagesPanel({
   topPages,
-  archiveLastDate,
   className,
 }: {
   topPages: { uri: string; title: string | null; type: string; hits: number; share: number }[];
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const max = Math.max(1, ...topPages.map((p) => p.hits));
@@ -165,8 +143,7 @@ export function StatsTopPagesPanel({
       className={className}
       title="热门页面 Top"
       testid="stats-top-pages"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="按区间内浏览量排序;标题按旧站文章/页面/分类与新站页面解析,解析不到的显示路径。"
+      hint="按区间内浏览量排序;标题按文章/页面解析,解析不到的显示路径。"
     >
       {topPages.length === 0 ? (
         <p className="text-[13px] text-[#6482a3]">暂无数据。</p>
@@ -188,9 +165,11 @@ export function StatsTopPagesPanel({
                   {p.uri}
                 </code>
               </div>
-              <span className="hidden shrink-0 rounded bg-[#1d3252] px-1.5 py-0.5 text-[10.5px] text-[#93b2ce] sm:inline">
-                {p.type}
-              </span>
+              {p.type && (
+                <span className="hidden shrink-0 rounded bg-[#1d3252] px-1.5 py-0.5 text-[10.5px] text-[#93b2ce] sm:inline">
+                  {p.type}
+                </span>
+              )}
               <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-[12.5px] text-[#dcebf7]">
                 {p.hits.toLocaleString("zh-CN")}
               </span>
@@ -211,11 +190,9 @@ export function StatsTopPagesPanel({
 /** 访客时段分布(24 小时;2026-12-03 用户反馈:面板加宽 + 每 2h 刻度/竖网格线/峰值高亮/深夜压暗) */
 export function StatsHourlyPanel({
   hourly,
-  archiveLastDate,
   className,
 }: {
   hourly: { hour: number; count: number }[];
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const byHour = new Map(hourly.map((h) => [h.hour, h.count]));
@@ -233,11 +210,10 @@ export function StatsHourlyPanel({
       className={className}
       title="访客时段分布"
       testid="stats-hourly"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
       hint={
         peak.count > 0
-          ? `按最后一次访问的小时统计,高峰在 ${peak.hour}:00–${peak.hour + 1}:00(金色柱);深夜时段底色压暗。`
-          : "按最后一次访问的小时统计。"
+          ? `按访问发生的小时统计(旧站时期取最后一次访问的小时),高峰在 ${peak.hour}:00–${peak.hour + 1}:00(金色柱);深夜时段底色压暗。`
+          : "按访问发生的小时统计。"
       }
     >
       <ColumnChart points={points} valueLabel="访客" highlightPeak dimRanges={[[0, 6], [22, 24]]} />
@@ -248,7 +224,6 @@ export function StatsHourlyPanel({
 /** 搜索引擎与外部引荐(2026-12-03:搜索词并入底部小节,无数据不渲染——独立面板基本为空,不再单独占格) */
 export function StatsSearchEnginePanel({
   acquisition,
-  archiveLastDate,
   className,
 }: {
   acquisition: {
@@ -257,7 +232,6 @@ export function StatsSearchEnginePanel({
     referrers: NamedCount[];
     terms: { term: string; count: number }[];
   };
-  archiveLastDate: string | null;
   className?: string;
 }) {
   const termMax = Math.max(1, ...acquisition.terms.map((t) => t.count));
@@ -266,8 +240,7 @@ export function StatsSearchEnginePanel({
       className={className}
       title="搜索引擎与外部引荐"
       testid="stats-search-engines"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="搜索引擎为存档 source_name;外部引荐为非搜索引擎的引荐域名,已排除自家站点;搜索词从引荐链接查询参数解析(百度 wd / 多数引擎 q),已过滤随机串型垃圾词。"
+      hint="搜索引擎取引荐域名识别(旧站时期取存档来源名),外部引荐为非搜索引擎的引荐域名,已排除自家站点跳转;搜索词从引荐链接查询参数解析(百度 wd / 多数引擎 q),已过滤随机串型垃圾词。"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">

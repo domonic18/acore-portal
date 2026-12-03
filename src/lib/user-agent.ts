@@ -48,3 +48,49 @@ export function classifyUserAgent(ua: string | null | undefined): UserAgentClass
   }
   return { isBot: false, vendor: null };
 }
+
+/**
+ * UA 维度解析(纯函数;2026-12-03 统计看板去存档化:埋点入库时分类好
+ * 设备/系统/浏览器,看板 GROUP BY 直读,禁查询时再解析原始 UA)。
+ * 输出 canonical key,展示名经 constants/stats 的 LIVE_*_LABEL 映射。
+ */
+
+export type UaDimensions = {
+  device: "desktop" | "mobile" | "tablet" | null;
+  platform: "windows" | "macos" | "android" | "ios" | "linux" | null;
+  browser: string | null;
+};
+
+export function parseUaDimensions(ua: string | null | undefined): UaDimensions {
+  if (!ua || !ua.trim()) return { device: null, platform: null, browser: null };
+  const s = ua;
+
+  let platform: UaDimensions["platform"] = null;
+  if (/Windows NT|Windows Phone/.test(s)) platform = "windows";
+  else if (/Android/.test(s)) platform = "android";
+  else if (/iPhone|iPad|iPod/.test(s)) platform = "ios";
+  else if (/Mac OS X|Macintosh/.test(s)) platform = "macos";
+  else platform = "linux";
+
+  // iPad/平板:显式 tablet 标记,或 Android 不含 Mobile token(安卓平板惯例)
+  let device: UaDimensions["device"] = "desktop";
+  if (/iPad|Tablet|Silk/.test(s) || (platform === "android" && !/Mobile/.test(s))) {
+    device = "tablet";
+  } else if (/Mobile|iPhone|iPod|Windows Phone/.test(s)) {
+    device = "mobile";
+  }
+
+  // 顺序即优先级:套壳浏览器先于内核判定(Edge/微信/QQ/UC 都带 Chrome token)
+  let browser = "other";
+  if (/Edg(A|iOS)?\//.test(s)) browser = "edge";
+  else if (/OPR\/|Opera/.test(s)) browser = "opera";
+  else if (/QQBrowser/.test(s)) browser = "qq";
+  else if (/UCBrowser|UCWEB/.test(s)) browser = "uc";
+  else if (/MicroMessenger/.test(s)) browser = "wechat";
+  else if (/MSIE|Trident\//.test(s)) browser = "ie";
+  else if (/Firefox|FxiOS/.test(s)) browser = "firefox";
+  else if (/Chrome|CriOS/.test(s)) browser = "chrome";
+  else if (/Safari/.test(s)) browser = "safari";
+
+  return { device, platform, browser };
+}
