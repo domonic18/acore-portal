@@ -50,6 +50,9 @@ export const AUDIT_ACTION = {
   CONTENT_MEDIA_DELETED: "content_media_deleted",
   CONTENT_PROGRESSION_SAVED: "content_progression_saved",
   CONTENT_PROGRESSION_DELETED: "content_progression_deleted",
+  /** 2026-12-03 游戏内公告(#307,category=content;只记 id/标题,正文不落 T048 口径) */
+  GAME_ANNOUNCEMENT_SAVED: "game_announcement_saved",
+  GAME_ANNOUNCEMENT_DELETED: "game_announcement_deleted",
   /** M3 状态人工配置变更(category=admin;payload 含前后值,FR-221) */
   STATUS_CONFIG_CHANGE: "status_config_change",
   /** M3 论坛版主操作与越权(category=forum,Q3 字段化流转,SC-207) */

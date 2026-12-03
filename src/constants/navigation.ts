@@ -108,6 +108,8 @@ export const ADMIN_NAV_GROUPS = [
     label: "社区",
     items: [
       { href: "/admin/articles", label: "内容", icon: "newspaper" },
+      // 游戏内公告(2026-12-03,#307):消费方是游戏客户端,与网站内容分立
+      { href: "/admin/game-announcements", label: "游戏公告", icon: "megaphone" },
       { href: "/admin/media", label: "媒体库", icon: "image" },
       { href: "/admin/progression", label: "渐进计划", icon: "trending-up" },
       { href: "/admin/home", label: "首页配置", icon: "home" },
