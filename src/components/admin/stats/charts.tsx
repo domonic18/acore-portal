@@ -243,7 +243,7 @@ export function TrendChart({
   );
 }
 
-/** 构成环形图(含图例);单类目时画整环 */
+/** 构成环形图(含图例);单类目时画整环;图例带占比条(2026-12-03 看板可视化增强) */
 export function DonutChart({
   items,
   size = 168,
@@ -336,8 +336,17 @@ export function DonutChart({
               style={{ background: a.color }}
             />
             <span className="min-w-0 flex-1 truncate text-[#c4d9ec]">{a.item.name}</span>
-            <span className="text-[#93b2ce]">{a.item.value.toLocaleString("zh-CN")}</span>
-            <span className="w-12 text-right text-[#6482a3]">{a.share.toFixed(1)}%</span>
+            <span
+              className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-[#1d3252]"
+              aria-hidden="true"
+            >
+              <span
+                className="block h-full rounded-full"
+                style={{ width: `${Math.max(3, a.share)}%`, background: a.color }}
+              />
+            </span>
+            <span className="shrink-0 text-[#93b2ce]">{a.item.value.toLocaleString("zh-CN")}</span>
+            <span className="w-12 shrink-0 text-right text-[#6482a3]">{a.share.toFixed(1)}%</span>
           </li>
         ))}
       </ul>
@@ -345,15 +354,25 @@ export function DonutChart({
   );
 }
 
-/** 纵向柱状图(访客时段分布) */
+/**
+ * 纵向柱状图(访客时段分布)。
+ * 2026-12-03 可视化增强(用户反馈「看不出时间段、太窄」):
+ * 带刻度的柱位画竖网格线;highlightPeak 峰值柱金色;dimRanges 压暗时段底色(如深夜)。
+ */
 export function ColumnChart({
   points,
   height = 150,
   valueLabel = "访客",
+  highlightPeak = false,
+  dimRanges = [],
 }: {
   points: { label: string; value: number; tip?: string }[];
   height?: number;
   valueLabel?: string;
+  /** 峰值柱金色高亮(一眼定位高峰时段) */
+  highlightPeak?: boolean;
+  /** 压暗时段(柱索引区间 [start, end),如深夜 0–6) */
+  dimRanges?: [number, number][];
 }) {
   const W = 1000;
   const H = height;
@@ -363,6 +382,8 @@ export function ColumnChart({
   const max = Math.max(1, ...points.map((p) => p.value));
   const slot = plotW / Math.max(1, points.length);
   const barW = Math.max(2, slot * 0.62);
+  const peakIdx =
+    highlightPeak && max > 0 ? points.findIndex((p) => p.value === max) : -1;
 
   if (points.length === 0) {
     return (
@@ -377,6 +398,30 @@ export function ColumnChart({
       role="img"
       aria-label={valueLabel}
     >
+      {dimRanges.map(([from, to]) => (
+        <rect
+          key={`dim-${from}-${to}`}
+          x={PAD.left + from * slot}
+          y={PAD.top}
+          width={(to - from) * slot}
+          height={plotH}
+          fill="#0e192c"
+          opacity="0.55"
+        />
+      ))}
+      {points.map((p, i) =>
+        p.label ? (
+          <line
+            key={`grid-${i}`}
+            x1={PAD.left + i * slot + slot / 2}
+            x2={PAD.left + i * slot + slot / 2}
+            y1={PAD.top}
+            y2={PAD.top + plotH}
+            stroke={CHART_COLORS.grid}
+            strokeWidth="1"
+          />
+        ) : null,
+      )}
       {points.map((p, i) => {
         const h = (p.value / max) * plotH;
         const x = PAD.left + i * slot + (slot - barW) / 2;
@@ -389,8 +434,8 @@ export function ColumnChart({
               width={barW}
               height={Math.max(1, h)}
               rx="2"
-              fill={CHART_COLORS.pv}
-              fillOpacity="0.75"
+              fill={i === peakIdx ? CHART_COLORS.uv : CHART_COLORS.pv}
+              fillOpacity={i === peakIdx ? 0.95 : 0.75}
             >
               <title>{`${p.tip ?? p.label} · ${valueLabel} ${p.value}`}</title>
             </rect>
