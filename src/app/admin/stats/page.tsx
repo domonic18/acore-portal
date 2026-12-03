@@ -2,7 +2,7 @@ import { Eye, Globe2, ShoppingCart, UserPlus, Users } from "lucide-react";
 import { requireAdmin } from "@/server/session-guard";
 import { getDashboard } from "@/server/services/stats/dashboard";
 import { getProductSales } from "@/server/services/stats/sales";
-import { getSpiderSummary } from "@/server/services/stats/traffic";
+import { getEdgeSpiderView } from "@/server/services/stats/edge-traffic";
 import { getStatsOverview } from "@/server/services/stats/overview";
 import {
   getOnlineVisitors,
@@ -70,11 +70,13 @@ export default async function AdminStatsPage({
       since:
         salesRange === "30d" ? new Date(Date.now() - 30 * DAY_MS) : undefined,
     }),
-    getSpiderSummary({ since: rangeStart }).catch(() => ({
+    getEdgeSpiderView({ since: rangeStart }).catch(() => ({
+      lastIngestAt: null,
+      today: { botRequests: 0, totalRequests: 0, botShare: 0 },
+      vendors: [],
+      topPaths: [],
       statuses: [],
-      topUrls: [],
-      top404: [],
-      lastCrawl: null,
+      trend: [],
     })),
     getOnlineVisitors().catch(() => ({
       total: 0,
@@ -122,7 +124,7 @@ export default async function AdminStatsPage({
           metric={overview.kpi.pv}
           icon={<Eye />}
           spark={pvSpark}
-          hint={`${overview.rangeLabel}合计`}
+          hint={`${overview.rangeLabel}合计 · 真人埋点口径,不含爬虫`}
         />
         <KpiCard
           testid="stats-kpi-uv"
@@ -132,7 +134,7 @@ export default async function AdminStatsPage({
           tone="warn"
           spark={uvSpark}
           sparkColor="#e8c877"
-          hint="按日去重后累加"
+          hint="按日去重后累加 · 真人埋点,不含爬虫"
         />
         <KpiCard
           testid="stats-kpi-orders"
@@ -202,7 +204,7 @@ export default async function AdminStatsPage({
           terms={overview.acquisition.terms}
           archiveLastDate={overview.archive.lastDate}
         />
-        <StatsSpiderPanel className="xl:col-span-3" spider={spider} />
+        <StatsSpiderPanel className="xl:col-span-6" spider={spider} />
 
         <StatsFunnelPanel className="xl:col-span-4" funnel={data.funnel} />
         <StatsSalesPanel

@@ -51,7 +51,11 @@ function reqWithCookie(token: string | undefined, path = "/api/admin/stats"): Ne
 }
 
 function pvReq(path: string, ip?: string): NextRequest {
-  const headers = new Headers({ "content-type": "application/json" });
+  const headers = new Headers({
+    "content-type": "application/json",
+    // 埋点入口按 UA 闸丢弃爬虫(空 UA 也算爬虫,#303 口径),测试请求须自带浏览器 UA
+    "user-agent": "Mozilla/5.0 (Macintosh) Chrome/120.0",
+  });
   if (ip) headers.set("x-forwarded-for", ip);
   return new NextRequest("http://localhost/api/track/pageview", {
     method: "POST",
