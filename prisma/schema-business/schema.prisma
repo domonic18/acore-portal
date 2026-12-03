@@ -667,6 +667,43 @@ model ContentPage {
   @@map("content_page")
 }
 
+/// 游戏内公告(2026-12-03,#307 承接旧 wow_wrapper 通告能力):消费方是游戏客户端/
+/// 登录页(SERVERALERT: 纯文本投递),与网站公告(Article)分立——生命周期与展示格式都不同。
+/// 正文含 WoW 颜色标记(|cAARRGGBB…|r)的原始纯文本;生效区间空值=立即生效/永不过期
+/// (查询层过滤,无 cron);多条生效时置顶优先。
+model GameAnnouncement {
+  id             BigInt        @id @default(autoincrement())
+  title          String        @db.VarChar(255)
+  content        String        @db.Text
+  status         ContentStatus @default(draft)
+  effectiveFrom  DateTime?     @map("effective_from") // 空=立即生效(定时发布)
+  effectiveUntil DateTime?     @map("effective_until") // 空=永不过期(到期自动下线)
+  pinned         Boolean       @default(false) // 多条生效时置顶优先
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  versions GameAnnouncementVersion[]
+
+  @@index([status, effectiveFrom, effectiveUntil])
+  @@map("game_announcement")
+}
+
+/// 游戏公告历史版本(#307):每次保存落一版正文,替代旧系统靠 git 留痕;
+/// 审计只记 id 与事件(脱敏口径),回看旧正文走本表。
+model GameAnnouncementVersion {
+  id             BigInt   @id @default(autoincrement())
+  announcementId BigInt   @map("announcement_id")
+  title          String   @db.VarChar(255)
+  content        String   @db.Text
+  savedBy        BigInt?  @map("saved_by") // 操作管理员(同审计 actor 口径,无外键)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  announcement GameAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId, createdAt])
+  @@map("game_announcement_version")
+}
+
 /// 渐进计划节点(29 档存量迁移;当前阶段=system_config 人工指针 progression.current_node_id,R8)
 model ProgressionNode {
   id           BigInt            @id @default(autoincrement())
