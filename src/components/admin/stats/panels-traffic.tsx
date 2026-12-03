@@ -1,7 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { FilterChip } from "@/components/ui/filter-chip";
-import { STATS_RANGE_KEYS, STATS_RANGE_LABEL, type StatsRangeKey } from "@/constants/stats";
-import { splitSiteUrl, decodeUrlForDisplay } from "@/lib/url-path";
+import {
+  EDGE_VENDOR_LABEL,
+  STATS_RANGE_KEYS,
+  STATS_RANGE_LABEL,
+  type StatsRangeKey,
+} from "@/constants/stats";
+import { formatTime } from "@/lib/format";
 import { ColumnChart, DonutChart, TrendChart, type TrendPoint } from "./charts";
 import { Panel, ShareList, SubTitle } from "./parts";
 
@@ -326,94 +331,82 @@ function spiderTone(code: string): "ok" | "warn" | "danger" | "muted" {
   return "muted";
 }
 
-/** 蜘蛛 URL 展示:域名前缀灰显 + 路径主显(完整 URL 截断后可见部分只剩域名,#用户反馈 2026-11-17) */
-function SpiderUrlRow({ url, count, max }: { url: string; count: number; max: number }) {
-  const { origin, path } = splitSiteUrl(url);
-  const display = decodeUrlForDisplay(path);
-  return (
-    <li className="flex items-center gap-2.5">
-      <code
-        className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#dcebf7]"
-        title={url}
-      >
-        {origin && <span className="text-[#4f6a8a]">{origin}</span>}
-        {display || "/"}
-      </code>
-      <span className="w-14 shrink-0 text-right font-mono text-[12.5px] text-[#dcebf7]">
-        {count.toLocaleString("zh-CN")}
-      </span>
-      <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-[#1d3252]">
-        <span
-          className="block h-full rounded-full bg-[#6fb7e0]/70"
-          style={{ width: `${Math.max(3, (count / max) * 100)}%` }}
-        />
-      </span>
-    </li>
-  );
-}
-
-/** 百度蜘蛛抓取(状态码分布 + 抓取 URL Top + 404 路径) */
+/** 爬虫与边缘流量(#303;EdgeSpiderView 同形本地类型,components 禁 import server) */
 export function StatsSpiderPanel({
   spider,
   className,
 }: {
   spider: {
-    statuses: { code: string; count: number }[];
-    topUrls: { url: string; count: number }[];
-    top404: { url: string; count: number }[];
-    lastCrawl: string | null;
+    lastIngestAt: string | null;
+    today: { botRequests: number; totalRequests: number; botShare: number };
+    vendors: { vendor: string; count: number }[];
+    topPaths: { path: string; count: number }[];
+    statuses: { status: string; count: number }[];
+    trend: { hour: number; count: number }[];
   };
   className?: string;
 }) {
+  const trendPoints = spider.trend.map((t) => ({
+    label: t.hour % 3 === 0 ? `${t.hour}时` : "",
+    tip: `${t.hour}:00–${(t.hour + 1) % 24}:00`,
+    value: t.count,
+  }));
   return (
     <Panel
       className={className}
-      title="百度蜘蛛抓取"
+      title="爬虫与边缘流量"
       testid="stats-spider"
-      hint="来自百度 SEO 插件的蜘蛛日志;URL 只显示路径(域名前缀灰显),抓取量按同 URL/IP 聚合次数计。"
+      hint="Caddy 边缘日志聚合(5 分钟消费一次),按 User-Agent 识别爬虫;PV/UV 为真人埋点口径不含爬虫,爬虫看这里。更新时刻兼作日志管道心跳。"
     >
-      {spider.statuses.length === 0 ? (
-        <p className="text-[13px] text-[#6482a3]">暂无数据。</p>
+      {spider.lastIngestAt === null ? (
+        <p className="text-[13px] text-[#6482a3]">暂无边缘数据(等待日志管道首次消费)。</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            {spider.statuses.map((s) => (
-              <Badge key={s.code} tone={spiderTone(s.code)}>
-                {s.code}: {s.count.toLocaleString("zh-CN")}
-              </Badge>
-            ))}
-          </div>
-          {spider.lastCrawl && (
-            <p className="text-[11.5px] text-[#6482a3]">最近抓取:{spider.lastCrawl}</p>
-          )}
-          {spider.topUrls.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <SubTitle>抓取 URL Top {spider.topUrls.length}</SubTitle>
-              <ul className="flex flex-col gap-2">
-                {spider.topUrls.map((r) => (
-                  <SpiderUrlRow
-                    key={r.url}
-                    url={r.url}
-                    count={r.count}
-                    max={Math.max(1, ...spider.topUrls.map((x) => x.count))}
-                  />
-                ))}
-              </ul>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className="font-mono text-[22px] font-semibold leading-none text-[#6fb7e0]"
+                data-testid="stats-spider-today"
+              >
+                {spider.today.botRequests.toLocaleString("zh-CN")}
+              </span>
+              <span className="text-[12px] text-[#6482a3]">今日爬虫请求</span>
             </div>
-          )}
-          {spider.top404.length > 0 && (
+            <span className="text-[12px] text-[#6482a3]">
+              占边缘流量 {spider.today.botShare}%(总{" "}
+              {spider.today.totalRequests.toLocaleString("zh-CN")})
+            </span>
+            <span className="ml-auto text-[11.5px] text-[#6482a3]">
+              数据更新于 {formatTime(new Date(spider.lastIngestAt))}
+            </span>
+          </div>
+          <ColumnChart points={trendPoints} valueLabel="请求" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <SubTitle>蜘蛛命中的 404 路径</SubTitle>
-              <ul className="flex flex-col gap-2">
-                {spider.top404.map((r) => (
-                  <SpiderUrlRow
-                    key={r.url}
-                    url={r.url}
-                    count={r.count}
-                    max={Math.max(1, ...spider.top404.map((x) => x.count))}
-                  />
-                ))}
-              </ul>
+              <SubTitle>爬虫厂商 Top</SubTitle>
+              <ShareList
+                items={spider.vendors.map((v) => ({
+                  name: EDGE_VENDOR_LABEL[v.vendor] ?? v.vendor,
+                  count: v.count,
+                }))}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <SubTitle>爬虫 Top 路径(前两段)</SubTitle>
+              <ShareList
+                items={spider.topPaths.map((p) => ({ name: p.path, count: p.count }))}
+                mono
+              />
+            </div>
+          </div>
+          {spider.statuses.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <SubTitle>状态码</SubTitle>
+              {spider.statuses.map((s) => (
+                <Badge key={s.status} tone={spiderTone(s.status)}>
+                  {s.status}: {s.count.toLocaleString("zh-CN")}
+                </Badge>
+              ))}
             </div>
           )}
         </>
