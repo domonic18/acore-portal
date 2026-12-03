@@ -35,8 +35,9 @@ const ORCHESTRATION_EDGES = {
   catalog: ["search"],
   // AI 助手的检索工具复用统一搜索服务（spec §19 单一收口）
   assistant: ["search"],
-  // 商品运营 MCP 是后台商品能力的对外投影：写入走 catalog 同一入口，检索复用 search
-  mcp: ["catalog", "search", "forum"],
+  // 商品运营 MCP 是后台商品能力的对外投影：写入走 catalog 同一入口，检索复用 search；
+  // 内容域工具(2026-12-03,#306)写入走 content 同一入口(saveArticle)
+  mcp: ["catalog", "search", "forum", "content"],
 };
 export default [
   {

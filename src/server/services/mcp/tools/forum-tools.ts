@@ -21,7 +21,7 @@ import {
 import { createReply, createThread, editPost, editThread } from "@/server/services/forum/write";
 import { getSiteUsername } from "@/server/services/shared/site-identity";
 
-import { defineTool, parseId, type McpToolContext, type McpToolDef } from "./shared";
+import { defineTool, parseId, requireActor, type McpToolDef } from "./shared";
 
 /**
  * 论坛运营工具分册(11 个;M6 增补,2026-11-24 增补状态流转/加精,
@@ -137,21 +137,6 @@ const setThreadFeaturedSchema = z.object({
   id: z.string().describe("主题 id"),
   featured: z.boolean().describe("true=加精,false=取消加精"),
 });
-
-/** 写工具公共前置:审计需要实名管理员,未绑定即拒 */
-function requireActor(ctx: McpToolContext):
-  | { ok: true; actorUserId: bigint }
-  | { ok: false; code: "VALIDATION_FAILED"; message: string; field: string } {
-  if (ctx.actorUserId == null) {
-    return {
-      ok: false,
-      code: "VALIDATION_FAILED",
-      message: "令牌未绑定管理员身份,无法执行该操作,请重新签发令牌。",
-      field: "author",
-    };
-  }
-  return { ok: true, actorUserId: ctx.actorUserId };
-}
 
 export const FORUM_TOOLS: McpToolDef[] = [
   defineTool({
