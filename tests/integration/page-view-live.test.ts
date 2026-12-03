@@ -41,7 +41,11 @@ const onlineKeys = [
 ];
 
 function pvReq(path: string, opts?: { ip?: string; cookie?: string }): NextRequest {
-  const headers = new Headers({ "content-type": "application/json" });
+  const headers = new Headers({
+    "content-type": "application/json",
+    // 埋点入口按 UA 闸丢弃爬虫(空 UA 也算爬虫,#303 口径),测试请求须自带浏览器 UA
+    "user-agent": "Mozilla/5.0 (Macintosh) Chrome/120.0",
+  });
   if (opts?.ip) headers.set("x-forwarded-for", opts.ip);
   if (opts?.cookie) headers.set("cookie", `${SESSION.ACCESS_COOKIE}=${opts.cookie}`);
   return new NextRequest("http://localhost/api/track/pageview", {
