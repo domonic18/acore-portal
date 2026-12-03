@@ -94,7 +94,7 @@ enum AuditCategory {
 
 // ===== M3 内容/渐进/论坛枚举(data-model §1.2) =====
 
-/// 文章与静态页共用发布状态机(§7.1:发布写 publishedAt,下稿置空)
+/// 文章与静态页共用发布状态机(§7.1:首次发布写 publishedAt;2026-12-03 #306 修订:下架保留首发时刻不再置空)
 enum ContentStatus {
   draft
   published
@@ -667,6 +667,43 @@ model ContentPage {
   @@map("content_page")
 }
 
+/// 游戏内公告(2026-12-03,#307 承接旧 wow_wrapper 通告能力):消费方是游戏客户端/
+/// 登录页(SERVERALERT: 纯文本投递),与网站公告(Article)分立——生命周期与展示格式都不同。
+/// 正文含 WoW 颜色标记(|cAARRGGBB…|r)的原始纯文本;生效区间空值=立即生效/永不过期
+/// (查询层过滤,无 cron);多条生效时置顶优先。
+model GameAnnouncement {
+  id             BigInt        @id @default(autoincrement())
+  title          String        @db.VarChar(255)
+  content        String        @db.Text
+  status         ContentStatus @default(draft)
+  effectiveFrom  DateTime?     @map("effective_from") // 空=立即生效(定时发布)
+  effectiveUntil DateTime?     @map("effective_until") // 空=永不过期(到期自动下线)
+  pinned         Boolean       @default(false) // 多条生效时置顶优先
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  versions GameAnnouncementVersion[]
+
+  @@index([status, effectiveFrom, effectiveUntil])
+  @@map("game_announcement")
+}
+
+/// 游戏公告历史版本(#307):每次保存落一版正文,替代旧系统靠 git 留痕;
+/// 审计只记 id 与事件(脱敏口径),回看旧正文走本表。
+model GameAnnouncementVersion {
+  id             BigInt   @id @default(autoincrement())
+  announcementId BigInt   @map("announcement_id")
+  title          String   @db.VarChar(255)
+  content        String   @db.Text
+  savedBy        BigInt?  @map("saved_by") // 操作管理员(同审计 actor 口径,无外键)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  announcement GameAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId, createdAt])
+  @@map("game_announcement_version")
+}
+
 /// 渐进计划节点(29 档存量迁移;当前阶段=system_config 人工指针 progression.current_node_id,R8)
 model ProgressionNode {
   id           BigInt            @id @default(autoincrement())
@@ -917,6 +954,13 @@ model PageViewEvent {
   // 仅后台看板可见,仍受 90 天惰性清理约束,无外键(观测数据,账号删除不受牵连)
   ip        String?  @db.VarChar(45)
   userId    BigInt?  @map("user_id")
+  // 流量画像维度(2026-12-03 去存档化):入库时经 parseUaDimensions/parseReferrerSignal
+  // 分类好的 canonical key(host/搜索词),看板 GROUP BY 直读,禁查询时再解析原始 UA
+  uaDevice     String? @map("ua_device") @db.VarChar(16)
+  uaPlatform   String? @map("ua_platform") @db.VarChar(16)
+  uaBrowser    String? @map("ua_browser") @db.VarChar(16)
+  referrerHost String? @map("referrer_host") @db.VarChar(128)
+  searchTerm   String? @map("search_term") @db.VarChar(64)
   createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   @@index([createdAt])

@@ -34,7 +34,7 @@ import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
 
 /**
  * 统计看板(2026-11-07 重构:仿 WP Statistics 后台,按行业看板布局重做;
- * 2026-12-03 布局/可视化重构,按用户反馈与确认稿):
+ * 2026-12-03 布局/可视化重构,按用户反馈与确认稿;同日去存档化):
  * KPI 概览行(带环比) → 访问趋势(区间切换) → 当前在线 / 最近访问
  * → 页面访问(24h) / 访客时段分布 → 流量来源 / 访客画像
  * → 热门页面 / 搜索引擎与引荐(搜索词并入) → 文章阅读 Top / 商品销量
@@ -42,8 +42,10 @@ import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
  * 转化漏斗已从统计页移除(/admin 首页仍消费 getDashboard().funnel);
  * 404 路径 Top 移入安全看板(/admin/stats/security)。
  *
- * 数据两代并存:WP Statistics 存档(截至 2026-10-23,提供画像/获客/搜索词等历史维度)
- * + 自建 page_view_event 埋点(2026-10-24 起,提供当前趋势与页面访问),两者合并成一条时间线。
+ * 数据两代并存、合一条口径(2026-12-03 去存档化):埋点入库时采集 UA/referrer
+ * 并分类落列,画像/获客/时段/热门页面四块 = WP Statistics 存档(旧站时期)
+ * + 自建 page_view_event 埋点(活)按展示名合并,随时间持续增长;
+ * 「存档截至」徽标与页头存档文案随之移除。
  * 存档侧查询失败(生产未导入存档)自动降级为空值,不拖垮整页。
  */
 export const dynamic = "force-dynamic";
@@ -100,8 +102,7 @@ export default async function AdminStatsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[12.5px] text-[#6482a3]">
-            流量画像取自 WP Statistics 存档(截至 {overview.archive.lastDate ?? "—"}),
-            趋势与业务指标为自建埋点实时口径。
+            PV/UV 与画像为真人埋点实时统计;旧站时期的维度取自 WP Statistics 存档,与新数据合并展示。
           </p>
         </div>
         <StatsRefresh />
@@ -165,40 +166,19 @@ export default async function AdminStatsPage({
           timeline={overview.timeline}
           bucketDays={overview.bucketDays}
           range={overview.range}
-          archiveLastDate={overview.archive.lastDate}
         />
 
         <StatsOnlinePanel className="xl:col-span-6" online={online} />
         <StatsRecentVisitsPanel className="xl:col-span-6" recent={recentVisits} />
 
         <StatsPageViewPanel className="xl:col-span-5" pageView={data.pageView} />
-        <StatsHourlyPanel
-          className="xl:col-span-7"
-          hourly={overview.hourly}
-          archiveLastDate={overview.archive.lastDate}
-        />
+        <StatsHourlyPanel className="xl:col-span-7" hourly={overview.hourly} />
 
-        <StatsAcquisitionPanel
-          className="xl:col-span-5"
-          acquisition={overview.acquisition}
-          archiveLastDate={overview.archive.lastDate}
-        />
-        <StatsAudiencePanel
-          className="xl:col-span-7"
-          audience={overview.audience}
-          archiveLastDate={overview.archive.lastDate}
-        />
+        <StatsAcquisitionPanel className="xl:col-span-5" acquisition={overview.acquisition} />
+        <StatsAudiencePanel className="xl:col-span-7" audience={overview.audience} />
 
-        <StatsTopPagesPanel
-          className="xl:col-span-7"
-          topPages={overview.topPages}
-          archiveLastDate={overview.archive.lastDate}
-        />
-        <StatsSearchEnginePanel
-          className="xl:col-span-5"
-          acquisition={overview.acquisition}
-          archiveLastDate={overview.archive.lastDate}
-        />
+        <StatsTopPagesPanel className="xl:col-span-7" topPages={overview.topPages} />
+        <StatsSearchEnginePanel className="xl:col-span-5" acquisition={overview.acquisition} />
 
         <StatsArticleTopPanel className="xl:col-span-6" items={data.articleTop} />
         <StatsSalesPanel

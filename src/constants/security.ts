@@ -71,6 +71,12 @@ export const ARTVIEW_IP_WINDOW_SEC = 60;
 export const artviewIpKey = (ip: string) => `rl:artview:ip:${ip}`;
 
 /**
+ * 游戏内公告端点按 IP 限速(固定窗口,#307):公开无鉴权只读端点,
+ * 防成为新的无门槛抓取面;公告变更低频,短窗口足够。
+ */
+export const gameAlertIpKey = (ip: string) => `rl:gamealert:ip:${ip}`;
+
+/**
  * 阅读计数按 (IP, 文章) 窗口闸:同一 IP 对同一篇在窗口内只计一次,
  * 防刷阅读量(同一篇文章反复刷新把计数刷高)。
  */
