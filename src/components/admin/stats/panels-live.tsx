@@ -34,12 +34,19 @@ function AccountCell({ username }: { username: string | null }) {
   return <span className="truncate text-[12.5px] text-[#c4d9ec]">{username}</span>;
 }
 
-/** IP 单元格:缺失时灰显占位 */
-function IpCell({ ip }: { ip: string | null }) {
+/** IP 单元格:缺失时灰显占位;归属地以小字挂在 IP 下(内网/解析降级为 null 不显示) */
+function IpCell({ ip, region }: { ip: string | null; region?: string | null }) {
   if (!ip) {
     return <span className="text-[12px] text-[#4f6a8a]">—</span>;
   }
-  return <span className="font-mono text-[12px] text-[#93b2ce]">{ip}</span>;
+  return (
+    <span className="block">
+      <span className="block truncate font-mono text-[12px] text-[#93b2ce]">{ip}</span>
+      {region && (
+        <span className="block truncate text-[11px] text-[#4f6a8a]">{region}</span>
+      )}
+    </span>
+  );
 }
 
 /** 网站在线:5 分钟滑窗内的访客(登录按账号去重、游客按 IP 去重) */
@@ -51,7 +58,13 @@ export function StatsOnlinePanel({
     total: number;
     userCount: number;
     guestCount: number;
-    rows: { username: string | null; path: string; ip: string | null; isUser: boolean }[];
+    rows: {
+      username: string | null;
+      path: string;
+      ip: string | null;
+      region: string | null;
+      isUser: boolean;
+    }[];
   };
   className?: string;
 }) {
@@ -91,7 +104,7 @@ export function StatsOnlinePanel({
                   <AccountCell username={r.username} />
                 </span>
                 <span className="w-[120px] shrink-0 truncate text-right">
-                  <IpCell ip={r.ip} />
+                  <IpCell ip={r.ip} region={r.region} />
                 </span>
               </li>
             ))}
@@ -107,7 +120,13 @@ export function StatsRecentVisitsPanel({
   recent,
   className,
 }: {
-  recent: { createdAt: Date; path: string; ip: string | null; username: string | null }[];
+  recent: {
+    createdAt: Date;
+    path: string;
+    ip: string | null;
+    region: string | null;
+    username: string | null;
+  }[];
   className?: string;
 }) {
   return (
@@ -136,7 +155,7 @@ export function StatsRecentVisitsPanel({
                 <AccountCell username={r.username} />
               </span>
               <span className="w-[120px] shrink-0 truncate text-right">
-                <IpCell ip={r.ip} />
+                <IpCell ip={r.ip} region={r.region} />
               </span>
             </li>
           ))}

@@ -5,6 +5,8 @@ import { formatDateTime } from "@/lib/format";
 /** 嫌疑来源 IP 行(本地类型:组件不依赖 server 层的类型) */
 type Offender = {
   ip: string;
+  /** 归属地「省份 城市 · 运营商」/海外国家;内网或解析降级为 null(issue #304) */
+  region: string | null;
   fails: number;
   targets: number;
   lastAt: string;
@@ -23,6 +25,7 @@ export function SecurityTopOffenders({ offenders }: { offenders: Offender[] }) {
       <THead>
         <tr>
           <Th>来源 IP</Th>
+          <Th className="w-[150px]">归属地</Th>
           <Th className="w-[90px]">失败次数</Th>
           <Th className="w-[100px]">命中账号数</Th>
           <Th className="w-[90px]">当前锁态</Th>
@@ -31,11 +34,12 @@ export function SecurityTopOffenders({ offenders }: { offenders: Offender[] }) {
       </THead>
       <tbody>
         {offenders.length === 0 ? (
-          <TableEmpty colSpan={5} label="窗口内没有登录失败" />
+          <TableEmpty colSpan={6} label="窗口内没有登录失败" />
         ) : (
           offenders.map((o) => (
             <Tr key={o.ip}>
               <Td className="font-mono text-xs text-[#dcebf7]">{o.ip}</Td>
+              <Td className="text-xs text-[#93b2ce]">{o.region ?? "—"}</Td>
               <Td className="text-[#eda9a9]">{o.fails}</Td>
               <Td className="text-[#e8c877]">{o.targets}</Td>
               <Td>

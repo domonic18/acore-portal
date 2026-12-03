@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/format";
 type LockedAccount = {
   username: string;
   ip: string | null;
+  /** 归属地;内网或解析降级为 null(issue #304) */
+  region: string | null;
   fails: number;
   lockedAt: string;
   locked: boolean;
@@ -36,7 +38,12 @@ export function SecurityLockedAccounts({ accounts }: { accounts: LockedAccount[]
           accounts.map((a) => (
             <Tr key={a.username}>
               <Td className="font-medium text-[#dcebf7]">{a.username}</Td>
-              <Td className="font-mono text-xs text-[#93b2ce]">{a.ip ?? "—"}</Td>
+              <Td>
+                <span className="font-mono text-xs text-[#93b2ce]">{a.ip ?? "—"}</span>
+                {a.region && (
+                  <span className="block text-xs text-[#4f6a8a]">{a.region}</span>
+                )}
+              </Td>
               <Td className="text-[#eda9a9]">{a.fails}</Td>
               <Td>
                 {a.locked ? <Badge tone="danger">锁定中</Badge> : <Badge tone="muted">已解锁</Badge>}
