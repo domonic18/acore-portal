@@ -202,3 +202,11 @@ export function archiveDimensionLabel(
   if (!v || v === "??" || v === "000") return ARCHIVE_UNKNOWN_LABEL;
   return labels[v] ?? v;
 }
+
+/** 边缘日志聚合保留天数(edge_request_agg,ingest cron 惰性清理,#303) */
+export const EDGE_TRAFFIC_RETENTION_DAYS = 90;
+
+/** 爬虫厂商展示名(表内存原始厂商名,未知爬虫存 other;缺失映射原样展示) */
+export const EDGE_VENDOR_LABEL: Record<string, string> = {
+  other: "其他爬虫",
+};
