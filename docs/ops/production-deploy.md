@@ -314,6 +314,16 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > sudo -n docker exec acore-portal-prod-web-1 \
 >   node_modules/.bin/tsx --conditions=react-server scripts/cron/edge-traffic-ingest.ts
 > ```
+>
+> **首次启用的一次性人工动作(2026-12-03 补课,漏做即管道静默不跑)**:
+> 代码/脚本/compose 随发布下发不等于管道已运行,还差两步——
+> ① **重建 caddy 容器**:挂载是容器创建时固化的,`compose up -d caddy` 才会吃到
+>   新增的 `/logs` 挂载;bind mount 的 Caddyfile 加了 `log` 段后 caddy 进程也
+>   **不会自动重载**,旧配置继续跑 ⇒ 日志永不落盘(重建有 1~3 秒线上闪断);
+> ② **装宿主 crontab 行**(上文 §5 的 `*/5` 那条)+ 建 `~/logs/acore-edge` 日志目录。
+> 两步都做完手动补跑一次 ingest 验证全链(看板爬虫区「数据更新于」开始移动)。
+> 教训:**边缘写端(caddy)与消费端(web)的启用动作不在发布脚本覆盖范围内,
+> 交付时须对照本节逐项核对,不能只看 CI 绿。**
 
 ## 6. 从旧 WP 栈切换
 
