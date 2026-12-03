@@ -7,6 +7,8 @@ type AuditRow = {
   id: string;
   action: string;
   ip: string | null;
+  /** 归属地;内网或解析降级为 null(issue #304) */
+  region: string | null;
   payload: Record<string, unknown>;
   createdAt: string;
 };
@@ -62,7 +64,12 @@ export function SecurityRecentAudit({ rows }: { rows: AuditRow[] }) {
                 {formatDateTime(r.createdAt)}
               </Td>
               <Td className="text-[#dcebf7]">{AUDIT_ACTION_LABEL[r.action] ?? r.action}</Td>
-              <Td className="font-mono text-xs text-[#93b2ce]">{r.ip ?? "—"}</Td>
+              <Td>
+                <span className="font-mono text-xs text-[#93b2ce]">{r.ip ?? "—"}</span>
+                {r.region && (
+                  <span className="block text-xs text-[#4f6a8a]">{r.region}</span>
+                )}
+              </Td>
               <Td className="text-xs text-[#93b2ce]">{summarize(r.payload)}</Td>
             </Tr>
           ))

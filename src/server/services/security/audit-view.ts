@@ -11,6 +11,7 @@ import {
   SECURITY_DASHBOARD_WINDOW_SEC,
 } from "@/constants/security";
 import { queryAuditLog, type AuditEntryDto } from "@/server/services/shared/audit";
+import { resolveIpRegions } from "@/lib/ip-geo";
 
 /**
  * 安全看板视图模型(2026-11-06 撞库加固 PR-J,F11):
@@ -36,6 +37,8 @@ function toNumber(v: Num | null | undefined): number {
 /** 嫌疑来源 IP(按失败数倒序,取前 N) */
 export type SecurityOffender = {
   ip: string;
+  /** 归属地「省份 城市 · 运营商」/海外国家;内网或解析降级为 null(issue #304) */
+  region: string | null;
   fails: number;
   /** 命中过的不同账号数(喷洒广度):单账号反复试 = 1,横扫一片 = 几十上百 */
   targets: number;
@@ -48,11 +51,16 @@ export type SecurityOffender = {
 export type SecurityLockedAccount = {
   username: string;
   ip: string | null;
+  /** 归属地;内网或解析降级为 null(issue #304) */
+  region: string | null;
   fails: number;
   lockedAt: string;
   /** 当前是否仍处于锁定期 */
   locked: boolean;
 };
+
+/** 安全视图的审计行 = 共享 DTO + 归属地(共享 DTO 不动,其他消费方不受影响) */
+export type SecurityAuditRow = AuditEntryDto & { region: string | null };
 
 export type SecurityDashboardView = {
   /** 聚合窗口小时数 */
@@ -68,7 +76,7 @@ export type SecurityDashboardView = {
   };
   offenders: SecurityOffender[];
   lockedAccounts: SecurityLockedAccount[];
-  recent: { items: AuditEntryDto[]; nextCursor: bigint | null };
+  recent: { items: SecurityAuditRow[]; nextCursor: bigint | null };
 };
 
 /**
@@ -102,6 +110,7 @@ async function queryOffenders(
   `;
   return rows.map((r) => ({
     ip: r.ip,
+    region: null,
     fails: toNumber(r.fails),
     targets: toNumber(r.targets),
     lastAt: new Date(r.last_at).toISOString(),
@@ -147,6 +156,7 @@ async function queryLockedAccounts(since: Date): Promise<SecurityLockedAccount[]
     list.push({
       username,
       ip: r.ip,
+      region: null,
       fails: typeof payload.fails === "number" ? payload.fails : 0,
       lockedAt: r.createdAt.toISOString(),
       locked: false,
@@ -198,8 +208,9 @@ export async function getSecurityDashboardView(opts?: {
   const countOf = (action: string) =>
     byAction.find((r) => r.action === action)?._count._all ?? 0;
 
-  // 当前锁态来自 Redis 显式锁(TTL 到期自动解锁)——审计只说「曾经锁过」
-  const [offenderLocks, accountLocks] = await Promise.all([
+  // 当前锁态来自 Redis 显式锁(TTL 到期自动解锁)——审计只说「曾经锁过」;
+  // 归属地与锁态同批并行解析(批量去重 + LRU,重复 IP 只查一次)
+  const [offenderLocks, accountLocks, regions] = await Promise.all([
     Promise.all(
       offenders.map(async (o) => ({
         ip: o.ip,
@@ -212,6 +223,11 @@ export async function getSecurityDashboardView(opts?: {
         locked: (await checkLock(loginLockKey(a.username))).locked,
       })),
     ),
+    resolveIpRegions([
+      ...offenders.map((o) => o.ip),
+      ...lockedAccounts.map((a) => a.ip),
+      ...recent.items.map((r) => r.ip),
+    ]),
   ]);
   const ipLockMap = new Map(offenderLocks.map((x) => [x.ip, x.locked]));
   const accountLockMap = new Map(accountLocks.map((x) => [x.username, x.locked]));
@@ -225,11 +241,22 @@ export async function getSecurityDashboardView(opts?: {
       offenderIps: offenderIpCount,
       lockedAccounts: lockedAccounts.length,
     },
-    offenders: offenders.map((o) => ({ ...o, locked: ipLockMap.get(o.ip) ?? false })),
+    offenders: offenders.map((o) => ({
+      ...o,
+      region: regions.get(o.ip) ?? null,
+      locked: ipLockMap.get(o.ip) ?? false,
+    })),
     lockedAccounts: lockedAccounts.map((a) => ({
       ...a,
+      region: a.ip ? (regions.get(a.ip) ?? null) : null,
       locked: accountLockMap.get(a.username) ?? false,
     })),
-    recent,
+    recent: {
+      ...recent,
+      items: recent.items.map((r) => ({
+        ...r,
+        region: r.ip ? (regions.get(r.ip) ?? null) : null,
+      })),
+    },
   };
 }
