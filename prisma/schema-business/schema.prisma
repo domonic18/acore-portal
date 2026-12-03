@@ -927,6 +927,27 @@ model PageViewEvent {
   @@map("page_view_event")
 }
 
+/// 边缘请求聚合(Caddy access log,#303):cron 消费日志后按
+/// 小时桶 × 爬虫/真人 × 厂商 × 规范化路径 × 状态码 upsert 计数。
+/// 只存聚合不存明细(边缘流量日可达数十万行,明细存不起);
+/// 路径截前两段控基数;90 天保留,cron 内惰性清理。看板爬虫板块的事实源。
+model EdgeRequestAgg {
+  id           BigInt   @id @default(autoincrement())
+  bucketHour   DateTime @map("bucket_hour") @db.DateTime(3) // UTC 小时桶
+  isBot        Boolean  @map("is_bot")
+  /// 爬虫厂商(OpenAI/Meta/…);未知爬虫存 "other",真人存 ""
+  vendor       String   @default("") @db.VarChar(32)
+  /// 规范化路径:截前两段(/forum/thread/123 → /forum/thread),查询串剥离
+  path         String   @db.VarChar(128)
+  status       Int
+  requestCount Int      @default(0) @map("request_count")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([bucketHour, isBot, vendor, path, status])
+  @@index([bucketHour, isBot])
+  @@map("edge_request_agg")
+}
+
 /// AI 助手日聚合用量(M9 W8):看板「AI 助手」面板的聚合事实源。
 /// 调用量/token/失败按北京自然日聚合;问题词另表存脱敏词计数(不存对话正文)
 model AssistantUsage {

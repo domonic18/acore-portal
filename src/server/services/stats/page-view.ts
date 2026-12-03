@@ -12,6 +12,7 @@ import {
   PAGE_VIEW_ONLINE_REDIS_PREFIX,
   PAGE_VIEW_RECENT_LIMIT,
 } from "@/constants/page-view";
+import { resolveIpRegions } from "@/lib/ip-geo";
 
 /**
  * 页面访问埋点(自建流量统计,2026-11-06 起替代 umami):
@@ -213,6 +214,8 @@ export type OnlineVisitorRow = {
   username: string | null;
   path: string;
   ip: string | null;
+  /** 归属地「省份 城市 · 运营商」/海外国家;内网或解析降级为 null(issue #304) */
+  region: string | null;
   isUser: boolean;
 };
 
@@ -271,9 +274,15 @@ export async function getOnlineVisitors(): Promise<OnlineSummary> {
         username: isUser ? (names.get(e.suffix.slice(2)) ?? null) : null,
         path: e.payload.path,
         ip: e.payload.ip,
+        region: null as string | null,
         isUser,
       };
     });
+
+  // 归属地批量解析(去重 + LRU);解析降级为 null 不影响面板
+  const regions = await resolveIpRegions(rows.map((r) => r.ip));
+  for (const r of rows) r.region = r.ip ? (regions.get(r.ip) ?? null) : null;
+
   return {
     total: rows.length,
     userCount: rows.filter((r) => r.isUser).length,
@@ -286,6 +295,8 @@ export type RecentVisitRow = {
   createdAt: Date;
   path: string;
   ip: string | null;
+  /** 归属地「省份 城市 · 运营商」/海外国家;内网或解析降级为 null(issue #304) */
+  region: string | null;
   username: string | null;
 };
 
@@ -310,11 +321,19 @@ export async function getRecentPageViews(
     for (const u of users) names.set(u.id.toString(), u.username);
   }
 
-  return events.map((e) => ({
+  const mapped = events.map((e) => ({
     createdAt: e.createdAt,
     path: e.path,
     ip: e.ip,
+    region: null as string | null,
     username: e.userId ? (names.get(e.userId.toString()) ?? null) : null,
+  }));
+
+  // 归属地批量解析(去重 + LRU);解析降级为 null 不影响面板
+  const regions = await resolveIpRegions(mapped.map((r) => r.ip));
+  return mapped.map((r) => ({
+    ...r,
+    region: r.ip ? (regions.get(r.ip) ?? null) : null,
   }));
 }
 

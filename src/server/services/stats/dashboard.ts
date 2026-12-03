@@ -36,8 +36,8 @@ export type DashboardData = {
 
 const TOP_N = 10;
 
-/** 近 7 日 404 hash 合并 top10(单键失败降级空,不影响其余日) */
-async function notFoundTop(): Promise<{ path: string; count: number }[]> {
+/** 近 7 日 404 hash 合并 top10(统计看板/安全看板共用;单键失败降级空,不影响其余日) */
+export async function getNotFoundTop(): Promise<{ path: string; count: number }[]> {
   const merged = new Map<string, number>();
   const now = Date.now();
   for (let i = 0; i < NOT_FOUND_DASHBOARD_DAYS; i++) {
@@ -80,7 +80,7 @@ export async function getDashboard(): Promise<DashboardData> {
           select: { slug: true, title: true, views: true },
         })
         .catch(() => []),
-      notFoundTop(),
+      getNotFoundTop(),
       prisma.order.count({ where: { createdAt: { gte: since } } }).catch(() => 0),
       prisma.pointTransaction
         .aggregate({
