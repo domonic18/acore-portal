@@ -4,7 +4,6 @@ import {
   getArchiveAcquisition,
   getArchiveAudience,
   getArchiveHourly,
-  getArchiveLastDate,
   getArchiveTopPages,
 } from "@/server/services/stats/archive";
 import { getTrafficTrend } from "@/server/services/stats/traffic";
@@ -289,11 +288,5 @@ describe("getArchiveHourly", () => {
       { hour: 20, count: 3 },
       { hour: 21, count: 1 },
     ]);
-  });
-});
-
-describe("getArchiveLastDate", () => {
-  it("返回存档汇总表的最大日期", async () => {
-    expect(await getArchiveLastDate()).toBe(D2);
   });
 });

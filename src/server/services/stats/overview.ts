@@ -10,25 +10,37 @@ import {
   getArchiveAcquisition,
   getArchiveAudience,
   getArchiveHourly,
-  getArchiveLastDate,
   getArchiveTopPages,
-  type ArchiveAcquisition,
-  type ArchiveAudience,
-  type ArchiveHourly,
-  type ArchiveTopPage,
 } from "./archive";
+import {
+  getLiveAcquisition,
+  getLiveAudience,
+  getLiveHourly,
+  getLiveTopPages,
+} from "./live-dims";
+import {
+  mergeHourlyLists,
+  mergeNamedCounts,
+  mergeTopPageLists,
+  type HourlyCount,
+  type NamedCount,
+  type TopPageCount,
+  type TrafficAcquisition,
+  type TrafficAudience,
+} from "@/lib/stats-dimension";
 import { getPageViewDaily, type PageViewDailyPoint } from "./page-view";
 import { getTrafficTrend } from "./traffic";
 import { resolvePageTitles } from "./page-titles";
 import { beijingDateKey } from "@/lib/format";
 
 /**
- * 统计看板总览聚合(2026-11-07 数据看板重构):
- * 按「区间」口径把两代数据源合成一条时间线——WP Statistics 存档(截至 2026-10-23)
- * + 自建 page_view_event 埋点(2026-10-24 起),并给出环比(KPI)与构成维度。
+ * 统计看板总览聚合(2026-11-07 数据看板重构;2026-12-03 去存档化):
+ * 按「区间」口径把两代数据源合成一条时间线与同一组画像维度——
+ * WP Statistics 存档(旧站时期,已冻结) + 自建 page_view_event 埋点(活,持续增长)。
  *
- * 存档维度(画像/获客/搜索词/Top 页面)来自 wp_legacy,随旧站下线而冻结,
- * 看板以其「数据截至」标注;自建维度(埋点/交易/注册)是当前实况。
+ * 画像/获客/时段/Top 页面四块 = 存档与活数据按展示名合并(旧站历史不丢,
+ * 新区间随埋点继续增长);地区维度的活数据走访客归属地图(区域面板)。
+ * 存档侧查询失败(未导入存档)一律降级为空,只剩活数据,不影响看板可用。
  */
 const DAY_MS = 24 * 3600 * 1000;
 const START_OF_TIME = new Date(0);
@@ -60,21 +72,20 @@ export type StatsOverview = {
     points: Metric;
     users: Metric;
   };
-  audience: ArchiveAudience;
-  acquisition: ArchiveAcquisition;
-  hourly: ArchiveHourly[];
-  topPages: (ArchiveTopPage & { share: number; title: string | null })[];
-  archive: { available: boolean; lastDate: string | null };
+  audience: TrafficAudience;
+  acquisition: TrafficAcquisition;
+  hourly: HourlyCount[];
+  topPages: (TopPageCount & { share: number; title: string | null })[];
 };
 
-export const EMPTY_AUDIENCE: ArchiveAudience = {
+export const EMPTY_AUDIENCE: TrafficAudience = {
   devices: [],
   platforms: [],
   browsers: [],
   countries: [],
 };
 
-export const EMPTY_ACQUISITION: ArchiveAcquisition = {
+export const EMPTY_ACQUISITION: TrafficAcquisition = {
   engines: [],
   directCount: 0,
   referrers: [],
@@ -178,7 +189,8 @@ async function tradeMetrics(since: Date, until: Date): Promise<{
 
 /**
  * 看板总览:一次返回 KPI(含环比)、时间线、访客画像、获客维度、Top 页面。
- * 存档侧查询失败(未导入存档)一律降级为空值,不影响自建维度与 KPI。
+ * 画像四维度 = 存档(旧站时期) + 埋点活数据按展示名合并;两侧查询各自降级为空,
+ * 任一数据源缺失都只剩另一半,不影响看板可用。
  */
 export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverview> {
   const days = STATS_RANGE_DAYS[range];
@@ -192,11 +204,14 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
     ownDaily,
     curTrade,
     prevTrade,
-    audience,
-    acquisition,
-    hourly,
-    topPages,
-    lastDate,
+    archiveAudience,
+    archiveAcquisition,
+    archiveHourly,
+    archiveTopPages,
+    liveAudience,
+    liveAcquisition,
+    liveHourly,
+    liveTopPages,
   ] = await Promise.all([
     getTrafficTrend({ since: fetchSince })
       .then((t) => t.points)
@@ -212,8 +227,47 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
     ),
     getArchiveHourly({ since: curStart }).catch(() => []),
     getArchiveTopPages({ since: curStart, limit: TOP_PAGE_LIMIT }).catch(() => []),
-    getArchiveLastDate().catch(() => null),
+    getLiveAudience({ since: curStart, limit: DIMENSION_LIMIT }).catch(
+      () => EMPTY_AUDIENCE,
+    ),
+    getLiveAcquisition({ since: curStart, limit: DIMENSION_LIMIT }).catch(
+      () => EMPTY_ACQUISITION,
+    ),
+    getLiveHourly({ since: curStart }).catch(() => []),
+    getLiveTopPages({ since: curStart, limit: TOP_PAGE_LIMIT }).catch(() => []),
   ]);
+
+  // 画像/获客/时段/Top 页面:存档与活数据按展示名/uri 合并(同条口径的一条列表)
+  const audience: TrafficAudience = {
+    devices: mergeNamedCounts([...archiveAudience.devices, ...liveAudience.devices]),
+    platforms: mergeNamedCounts([
+      ...archiveAudience.platforms,
+      ...liveAudience.platforms,
+    ]),
+    browsers: mergeNamedCounts([
+      ...archiveAudience.browsers,
+      ...liveAudience.browsers,
+    ]),
+    // 地区维度:活数据走访客归属地图(区域面板),画像区只保留存档历史
+    countries: archiveAudience.countries,
+  };
+  const acquisition: TrafficAcquisition = {
+    engines: mergeNamedCounts([
+      ...archiveAcquisition.engines,
+      ...liveAcquisition.engines,
+    ]).slice(0, DIMENSION_LIMIT),
+    directCount: archiveAcquisition.directCount + liveAcquisition.directCount,
+    referrers: mergeNamedCounts([
+      ...archiveAcquisition.referrers,
+      ...liveAcquisition.referrers,
+    ]).slice(0, DIMENSION_LIMIT),
+    terms: mergeTermLists(archiveAcquisition.terms, liveAcquisition.terms),
+  };
+  const hourly = mergeHourlyLists([archiveHourly, liveHourly]);
+  const topPages = mergeTopPageLists([archiveTopPages, liveTopPages]).slice(
+    0,
+    TOP_PAGE_LIMIT,
+  );
 
   const daily = mergeDaily(archiveDaily, ownDaily);
   // 日序列的日期键按北京自然日(与页面上显示的日期一致),区间比较用同一口径
@@ -258,8 +312,19 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
           totalTopHits > 0 ? Number(((p.hits / totalTopHits) * 100).toFixed(1)) : 0,
       })),
     ),
-    archive: { available: lastDate !== null, lastDate },
   };
+}
+
+/** 搜索词列表合并(词名归一后复用同名计数合并,再还原回 term 形状) */
+function mergeTermLists(
+  a: { term: string; count: number }[],
+  b: { term: string; count: number }[],
+): { term: string; count: number }[] {
+  const asNamed = (list: { term: string; count: number }[]): NamedCount[] =>
+    list.map((t) => ({ name: t.term, count: t.count }));
+  return mergeNamedCounts([...asNamed(a), ...asNamed(b)])
+    .slice(0, DIMENSION_LIMIT)
+    .map(({ name, count }) => ({ term: name, count }));
 }
 
 /** 热门页面附标题(解析失败回落 null,面板显示原 URI;解析挂了不拖垮看板) */

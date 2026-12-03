@@ -210,3 +210,88 @@ export const EDGE_TRAFFIC_RETENTION_DAYS = 90;
 export const EDGE_VENDOR_LABEL: Record<string, string> = {
   other: "其他爬虫",
 };
+
+/* ------------------------------------------------------------------ *
+ * 自建埋点维度展示名(2026-12-03 去存档化:page_view_event 入库时
+ * 经 lib/user-agent parseUaDimensions 分类,存 canonical key,看板展示映射)
+ * ------------------------------------------------------------------ */
+
+/** 埋点设备展示名(parseUaDimensions.device key) */
+export const LIVE_DEVICE_LABEL: Record<string, string> = {
+  desktop: "电脑",
+  mobile: "手机",
+  tablet: "平板",
+};
+
+/** 埋点操作系统展示名(parseUaDimensions.platform key) */
+export const LIVE_PLATFORM_LABEL: Record<string, string> = {
+  windows: "Windows",
+  macos: "macOS",
+  android: "Android",
+  ios: "iOS",
+  linux: "Linux",
+};
+
+/** 埋点浏览器展示名(parseUaDimensions.browser key) */
+export const LIVE_BROWSER_LABEL: Record<string, string> = {
+  chrome: "Chrome",
+  edge: "Edge",
+  firefox: "Firefox",
+  safari: "Safari",
+  qq: "QQ 浏览器",
+  uc: "UC 浏览器",
+  wechat: "微信内置",
+  ie: "IE",
+  opera: "Opera",
+  other: "其他",
+};
+
+/**
+ * 搜索引擎域名片段 → 展示名(键与 SEARCH_ENGINE_HOST_FRAGMENTS 同域:
+ * '.' 结尾按包含匹配,其余按域/子域匹配;经 engineHostLabel 取名)。
+ */
+export const SEARCH_ENGINE_HOST_LABEL: Record<string, string> = {
+  "baidu.com": "百度",
+  "bing.com": "必应",
+  "google.": "谷歌",
+  "so.com": "360 搜索",
+  "sogou.com": "搜狗",
+  "sm.cn": "神马搜索",
+  "yandex.": "Yandex",
+  "duckduckgo.com": "DuckDuckGo",
+  "yahoo.": "Yahoo",
+  "aol.": "AOL",
+  "ecosia.org": "Ecosia",
+  "quark.cn": "夸克",
+};
+
+/** 域名片段 → 引擎展示名(片段后缀形式与 isSearchEngineHost 同判定;未登记回落域名本身) */
+export function engineHostLabel(host: string): string {
+  const h = host.toLowerCase();
+  for (const [frag, label] of Object.entries(SEARCH_ENGINE_HOST_LABEL)) {
+    if (frag.endsWith(".") ? h.includes(frag) : h === frag || h.endsWith(`.${frag}`)) {
+      return label;
+    }
+  }
+  return h;
+}
+
+/** WP Statistics 存档 source_name → 引擎展示名(与活数据引擎名同空间,合并口径一致) */
+export const ARCHIVE_ENGINE_LABEL: Record<string, string> = {
+  Baidu: "百度",
+  Google: "谷歌",
+  Bing: "必应",
+  "360": "360 搜索",
+  Sogou: "搜狗",
+  Yandex: "Yandex",
+  DuckDuckGo: "DuckDuckGo",
+  Yahoo: "Yahoo",
+  AOL: "AOL",
+  Ecosia: "Ecosia",
+  Quark: "夸克",
+};
+
+/** 存档引擎名归一(WP source_name;未登记原样保留——历史值,不强行映射) */
+export function archiveEngineLabel(name: string): string {
+  return ARCHIVE_ENGINE_LABEL[name] ?? name;
+}
