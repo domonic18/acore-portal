@@ -121,6 +121,8 @@ describe("gamedb 组(游戏四库连接串)", () => {
     const dumped = JSON.stringify(view.gamedb);
     const real = (await getConfig()).gamedb;
     for (const url of Object.values(real)) {
+      // 规则 38:可选库(eluna)未配置 = undefined/空串,无口令可泄,跳过
+      if (!url) continue;
       const password = new URL(url).password;
       if (password) expect(dumped).not.toContain(password);
     }
