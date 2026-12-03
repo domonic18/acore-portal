@@ -95,6 +95,8 @@ ASSETS=(
   scripts/cron/assistant-cleanup-run.sh
   # 宿主侧积分对账编排脚本(每日 crontab 入口):同上
   scripts/cron/reconcile-points-run.sh
+  # 宿主侧边缘日志消费编排脚本(5 分钟 crontab 入口):同上(#303 爬虫统计)
+  scripts/cron/edge-traffic-ingest-run.sh
 )
 TARBALL_DIR="$(mktemp -d)"
 TARBALL="$TARBALL_DIR/deploy-assets.tar.gz"
@@ -107,12 +109,13 @@ cd "$1"
 # --no-same-owner:不让归档里的 uid/gid 覆盖服务器属主
 tar --no-same-owner -xzf /tmp/deploy-assets.tar.gz
 rm -f /tmp/deploy-assets.tar.gz
-chmod 755 scripts/deploy.sh scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh
+chmod 755 scripts/deploy.sh scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh scripts/cron/edge-traffic-ingest-run.sh
 # 资产落地完整性校验:缺任何一项都中止,不带着半套资产继续发布
 for f in scripts/deploy.sh prisma/schema-business/schema.prisma docker/docker-compose.prod.yml \
          docker/caddy/Caddyfile docker/nginx-stream/nginx.conf.template docker/web/Dockerfile \
          scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh \
-         scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh; do
+         scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh \
+         scripts/cron/edge-traffic-ingest-run.sh; do
     [ -f "$f" ] || { echo "ERROR: 资产缺失:$f" >&2; exit 1; }
 done
 echo "--- 已同步:发布资产齐全 ---"
