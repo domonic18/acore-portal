@@ -254,7 +254,8 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
   (早前是首次备份时手工从镜像 `docker cp` 出来的,两份不同源会漂:
   宿主的排除参数过期 ⇒ dump 与判据口径不符 ⇒ 备份恒判失败。)
   助手会话清理的宿主编排脚本 `scripts/cron/assistant-cleanup-run.sh` 同样在 `ASSETS` 内(口径同上)。
-  积分对账的宿主编排脚本 `scripts/cron/reconcile-points-run.sh` 亦同。
+  积分对账的宿主编排脚本 `scripts/cron/reconcile-points-run.sh` 亦同;
+  边缘日志消费的宿主编排脚本 `scripts/cron/edge-traffic-ingest-run.sh` 亦同(#303 爬虫统计)。
 - **crontab 挂在部署根下**(运维账号家目录的 `logs/` 须可写,cron 不在 docker 组,
   脚本自探 `docker` → `sudo -n docker`):
 
@@ -265,6 +266,8 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 30 5 * * 0 /home/ubuntu/acore-portal/scripts/cron/assistant-cleanup-run.sh >> /home/ubuntu/logs/acore-assistant/cleanup.log 2>&1
 # 积分日终对账(每日;账实一致是积分铁律,差异同步飞书红卡)
 30 2 * * * /home/ubuntu/acore-portal/scripts/cron/reconcile-points-run.sh >> /home/ubuntu/logs/acore-reconcile/reconcile-points.log 2>&1
+# 边缘日志消费(5 分钟;Caddy access log 边缘窗口短,爬虫流量须及时落库,否则滚动即丢)
+*/5 * * * * /home/ubuntu/acore-portal/scripts/cron/edge-traffic-ingest-run.sh >> /home/ubuntu/logs/acore-edge/edge-traffic.log 2>&1
 ```
 
 > **积分对账的结果同步飞书**(2026-11-19):对账是无人值守的定时任务,
@@ -294,6 +297,22 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > ```bash
 > sudo -n docker exec acore-portal-prod-web-1 \
 >   node_modules/.bin/tsx --conditions=react-server scripts/cron/assistant-cleanup.ts
+> ```
+
+> **边缘日志消费(#303 爬虫统计,2026-12-03)**:Caddy access log(JSON)经
+> web 容器内脚本读到 EOF → 聚合落 `edge_request_agg` → 截断日志文件;
+> 落库失败不截断(下轮原样重读,不丢不重)。告警口径与低频任务相反:
+> **只在失败时发红卡**(5 分钟高频,成功发卡等于噪音刷屏);
+> 「管道活着」的心跳做进看板——后台「流量」板块爬虫区的
+> 「数据更新于」取聚合表 MAX(updated_at),长时间不动即管道停摆
+> (crontab 没挂 / 容器起不来 / 脚本被改坏都会静默不跑,先查这里)。
+> 数据源目录 `workspace/caddy-logs` 由 prod compose 在 caddy(写)与 web(消费截断)
+> 两个容器共挂,首次发布时 compose 自动创建宿主目录。
+> 手动补跑:
+>
+> ```bash
+> sudo -n docker exec acore-portal-prod-web-1 \
+>   node_modules/.bin/tsx --conditions=react-server scripts/cron/edge-traffic-ingest.ts
 > ```
 
 ## 6. 从旧 WP 栈切换
