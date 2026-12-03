@@ -45,16 +45,20 @@ export function ShareList({
   items,
   empty = "暂无数据。",
   mono = false,
+  pct = false,
 }: {
   items: { name: string; count: number }[];
   empty?: string;
   /** 名称用等宽字体(路径类) */
   mono?: boolean;
+  /** 追加占比列(2026-12-03 看板可视化增强:画像等构成类维度占比直接可读) */
+  pct?: boolean;
 }) {
   if (items.length === 0) {
     return <p className="text-[13px] text-[#6482a3]">{empty}</p>;
   }
   const max = Math.max(1, ...items.map((i) => i.count));
+  const total = items.reduce((s, i) => s + i.count, 0);
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item) => (
@@ -73,6 +77,11 @@ export function ShareList({
               style={{ width: `${Math.max(3, (item.count / max) * 100)}%` }}
             />
           </span>
+          {pct && (
+            <span className="w-11 shrink-0 text-right text-[11.5px] text-[#6482a3]">
+              {total > 0 ? `${((item.count / total) * 100).toFixed(1)}%` : "—"}
+            </span>
+          )}
         </li>
       ))}
     </ul>
