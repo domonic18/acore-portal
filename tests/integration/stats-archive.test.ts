@@ -7,33 +7,24 @@ import {
   getArchiveLastDate,
   getArchiveTopPages,
 } from "@/server/services/stats/archive";
-import {
-  getSpiderSummary,
-  getTrafficTrend,
-} from "@/server/services/stats/traffic";
+import { getTrafficTrend } from "@/server/services/stats/traffic";
 
 /**
- * WP Statistics 存档只读聚合 + 百度蜘蛛日志(数据看板重构后的存档维度):
- * 聚合 wp_legacy 存档库(wp_statistics_summary_totals / visitor / pages + 百度 SEO 蜘蛛表)。
+ * WP Statistics 存档只读聚合(数据看板重构后的存档维度):
+ * 聚合 wp_legacy 存档库(wp_statistics_summary_totals / visitor / pages)。
  *
  * 集成测试向 wp_legacy 写入 RUN 标记 fixture(业务连接用户有 *.* 写权限,见 dev 库 grants),
  * 经 since 时间窗(未来 2099 日期)隔离真实存档数据 → 断言精确聚合 → 按标记清理。
  * 未来日期避开真实存档(2022-2026)且不撞 date 唯一键。
+ * 爬虫统计已迁边缘日志聚合(edge-traffic,不依赖 wp_legacy),蜘蛛 fixture 随板块下线移除。
  */
 const RUN = Date.now().toString(36).slice(-6);
 const SRC_A = `ntsrc-a-${RUN}`;
 const SRC_B = `ntsrc-b-${RUN}`;
-const URL_A = `http://test.local/nt404-a-${RUN}`;
-const URL_B = `http://test.local/nt404-b-${RUN}`;
-const URL_C = `http://test.local/nt200-${RUN}`;
 const D1 = "2099-06-01";
 const D2 = "2099-06-02";
 const D_OLD = "2000-01-01";
 const SINCE = new Date("2099-01-01T00:00:00Z");
-// 蜘蛛 time 是 TIMESTAMP(上限 2038),不能用 2099;取 2037(晚于真实存档 2026、早于 2038 上限)
-const SPIDER_DAY = "2037-12-01";
-const SPIDER_TIME = "2037-12-01 12:00:00";
-const SINCE_SPIDER = new Date("2037-01-01T00:00:00Z");
 
 /** 存档访客 fixture(带画像/引荐/时段维度) */
 type VisitorFixture = {
@@ -55,13 +46,6 @@ async function seedVisitor(f: VisitorFixture) {
   `;
 }
 
-async function seedSpider(url: string, type: number, num: number) {
-  await prisma.$executeRaw`
-    INSERT INTO wp_legacy.wp_baiduseo_zhizhu (name, ip, address, type, num, \`time\`)
-    VALUES ('Baiduspider', '127.0.0.1', ${url}, ${type}, ${num}, ${SPIDER_TIME})
-  `;
-}
-
 async function seedPage(uri: string, type: string, date: string, count: number) {
   await prisma.$executeRaw`
     INSERT INTO wp_legacy.wp_statistics_pages (uri, type, \`date\`, \`count\`, id)
@@ -79,9 +63,6 @@ async function cleanup() {
   `;
   await prisma.$executeRaw`
     DELETE FROM wp_legacy.wp_statistics_pages WHERE uri LIKE ${`/nt-page-%-${RUN}`}
-  `;
-  await prisma.$executeRaw`
-    DELETE FROM wp_legacy.wp_baiduseo_zhizhu WHERE address IN (${URL_A}, ${URL_B}, ${URL_C})
   `;
 }
 
@@ -184,12 +165,6 @@ beforeAll(async () => {
   await seedPage(`/nt-page-a-${RUN}`, "post", D2, 3);
   await seedPage(`/nt-page-b-${RUN}`, "page", D1, 7);
   await seedPage(`/nt-page-c-${RUN}`, "post", D_OLD, 99);
-
-  // 蜘蛛:404 URL_A 两行(SUM num=8)、URL_B 一行(num=6);200 URL_C(num=10)
-  await seedSpider(URL_A, 404, 5);
-  await seedSpider(URL_A, 404, 3);
-  await seedSpider(URL_B, 404, 6);
-  await seedSpider(URL_C, 200, 10);
 });
 
 afterAll(async () => {
@@ -320,34 +295,5 @@ describe("getArchiveHourly", () => {
 describe("getArchiveLastDate", () => {
   it("返回存档汇总表的最大日期", async () => {
     expect(await getArchiveLastDate()).toBe(D2);
-  });
-});
-
-describe("getSpiderSummary", () => {
-  it("状态码抓取量(SUM num)+404 URL Top + 最近抓取日", async () => {
-    const { statuses, top404, lastCrawl } = await getSpiderSummary({
-      since: SINCE_SPIDER,
-      top404Limit: 10,
-    });
-
-    expect(statuses).toEqual([
-      { code: "404", count: 14 },
-      { code: "200", count: 10 },
-    ]);
-    expect(top404).toEqual([
-      { url: URL_A, count: 8 },
-      { url: URL_B, count: 6 },
-    ]);
-    expect(lastCrawl).toBe(SPIDER_DAY);
-  });
-
-  it("top404Limit 截断,不影响状态汇总", async () => {
-    const { statuses, top404 } = await getSpiderSummary({
-      since: SINCE_SPIDER,
-      top404Limit: 1,
-    });
-    expect(top404).toHaveLength(1);
-    expect(top404[0]?.url).toBe(URL_A);
-    expect(statuses).toHaveLength(2);
   });
 });
