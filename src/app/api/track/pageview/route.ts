@@ -11,14 +11,18 @@ import { pageviewIpKey } from "@/constants/security";
 
 /**
  * 页面访问上报(自建流量统计,替代 umami):匿名公开路由。
- * path 仅站内相对路径(服务端再校验截断);IP 轻限速 30 次/分;
+ * path 仅站内相对路径(服务端再校验截断);referrer 可选,入库时解析为
+ * 引荐域名与搜索词(原始 URL 不落库)。IP 轻限速 30 次/分;
  * 记录 path、访客哈希(UV 口径)与原始 IP、登录账号(看板「网站在线/最近访问」
  * 展示口径,2026-11-17;原始 IP 90 天后随惰性清理删除,仅后台可见)。
  * 会话解析失败按游客处理,不阻断上报。
  * 爬虫 UA(#303)直接丢弃不落库:headless 渲染爬虫会执行 JS 触发 beacon,
  * 丢弃守住 PV/UV 的「真人埋点」口径;爬虫流量在边缘日志聚合板块看。
  */
-const bodySchema = z.object({ path: z.string() });
+const bodySchema = z.object({
+  path: z.string(),
+  referrer: z.string().max(2048).optional(),
+});
 
 const RATE_WINDOW_SEC = 60;
 const RATE_MAX = 30;
@@ -66,6 +70,9 @@ export async function POST(req: NextRequest) {
     userId = null;
   }
 
-  await recordPageView(path, ip, userId);
+  await recordPageView(path, ip, userId, {
+    ua: req.headers.get("user-agent"),
+    referrer: parsed.data.referrer ?? null,
+  });
   return apiOk({ ok: true });
 }
