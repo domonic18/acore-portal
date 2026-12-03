@@ -18,19 +18,21 @@ import {
   updateThreadTitle,
   ForumModerateError,
 } from "@/server/services/forum/moderate";
-import { createReply, createThread } from "@/server/services/forum/write";
+import { createReply, createThread, editPost, editThread } from "@/server/services/forum/write";
 import { getSiteUsername } from "@/server/services/shared/site-identity";
 
 import { defineTool, parseId, type McpToolContext, type McpToolDef } from "./shared";
 
 /**
- * 论坛运营工具分册(9 个;M6 增补,2026-11-24 增补状态流转/加精,
- * 2026-12-01 增补官方开新主题/单条楼层软删)
+ * 论坛运营工具分册(11 个;M6 增补,2026-11-24 增补状态流转/加精,
+ * 2026-12-01 增补官方开新主题/单条楼层软删,2026-12-03 增补作者编辑主题/楼层)
  *
  * 服务 AI 巡检(灌水识别)与客服(账号申诉跟进)。写入一律走 services/forum
  * 同一入口(createThread / createReply / updateThreadTitle / labelThread /
- * featureThread / deleteThread / deletePost),closed 闸与软删闸照旧——
- * 不因调用方是 AI 而放松校验。
+ * featureThread / deleteThread / deletePost / editThread / editPost),
+ * closed 闸与软删闸照旧——不因调用方是 AI 而放松校验。
+ * 编辑两工具为**作者编辑语义**(同前台编辑入口):只能改令牌绑定管理员
+ * 自己发布的主题/楼层,不做管理员越权改帖(NOT_AUTHOR 同源)。
  *
  * 「下架」= deleteThread 软删、「删楼层」= deletePost 软删:前台不可见、
  * 内容保留在库,均为可逆形态故可暴露;恢复(undelete)不暴露,留后台人工。
@@ -88,6 +90,33 @@ const deletePostSchema = z.object({
 const updateTitleSchema = z.object({
   id: z.string().describe("主题 id"),
   title: z.string().trim().min(1, "标题必填").max(64).describe("新标题(1–64 字符,与发帖同口径)"),
+});
+
+const editThreadContentSchema = z.object({
+  id: z.string().describe("主题 id"),
+  content: z
+    .string()
+    .trim()
+    .min(2, "正文至少 2 个字符")
+    .max(20_000)
+    .describe("新正文(Markdown,2–20000 字符,与回帖/发帖同口径)"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "标题必填")
+    .max(64)
+    .optional()
+    .describe("新标题(1–64 字符,可选;标题+正文同一事务,只改正文时不传)"),
+});
+
+const editPostContentSchema = z.object({
+  postId: z.string().describe("楼层 id(get_forum_thread 返回的楼层 id)"),
+  content: z
+    .string()
+    .trim()
+    .min(2, "正文至少 2 个字符")
+    .max(20_000)
+    .describe("新正文(Markdown,2–20000 字符)"),
 });
 
 const deleteThreadSchema = z.object({
@@ -340,6 +369,90 @@ export const FORUM_TOOLS: McpToolDef[] = [
         ok: true,
         data: { updated: true, threadId: parsed.id.toString(), title: args.title },
         targetId: parsed.id.toString(),
+      };
+    },
+  }),
+
+  defineTool({
+    name: MCP_TOOL.UPDATE_FORUM_THREAD_CONTENT,
+    title: "编辑论坛主题正文",
+    description:
+      "编辑主题主贴(floor=1)正文(Markdown 2–20000 字符),可选同时改新标题(1–64 字符)," +
+      "标题与正文同一事务落库。作者编辑语义:只能编辑令牌绑定管理员**自己发布**的主题," +
+      "玩家主题越权返回 NOT_AUTHOR(不做管理员越权改帖);闭帖(THREAD_CLOSED)、" +
+      "已下架、存量迁移主题(LEGACY_READONLY)拒绝。前台显示「已编辑于」,审计只记 id 与标题新旧,正文不落。",
+    scope: MCP_SCOPE.WRITE,
+    schema: editThreadContentSchema,
+    run: async (args, ctx) => {
+      const actor = requireActor(ctx);
+      if (!actor.ok) return actor;
+      const parsed = parseId(args.id);
+      if (!parsed.ok) return parsed;
+      const editorName = await getSiteUsername(actor.actorUserId);
+      if (!editorName) {
+        return {
+          ok: false,
+          code: "VALIDATION_FAILED",
+          message: "令牌绑定的管理员账号不存在,无法编辑。",
+          field: "author",
+        };
+      }
+      const result = await editThread({
+        threadId: parsed.id,
+        editor: { id: actor.actorUserId, name: editorName },
+        content: args.content,
+        ...(args.title !== undefined ? { title: args.title } : {}),
+      });
+      return {
+        ok: true,
+        data: {
+          updated: true,
+          threadId: parsed.id.toString(),
+          titleChanged: result.titleChanged,
+          contentChanged: result.contentChanged,
+        },
+        targetId: parsed.id.toString(),
+      };
+    },
+  }),
+
+  defineTool({
+    name: MCP_TOOL.UPDATE_FORUM_POST_CONTENT,
+    title: "编辑论坛楼层正文",
+    description:
+      "编辑主题中的单条回复楼层正文(Markdown 2–20000 字符)。主贴(floor=1)不用本工具," +
+      "改用 update_forum_thread_content。作者编辑语义:只能编辑令牌绑定管理员**自己发布**的楼层," +
+      "他人楼层返回 NOT_AUTHOR;闭帖(THREAD_CLOSED)、已下架、存量迁移楼层(LEGACY_READONLY)拒绝。" +
+      "前台显示「已编辑于」,审计只记 id 与楼层,正文不落。",
+    scope: MCP_SCOPE.WRITE,
+    schema: editPostContentSchema,
+    run: async (args, ctx) => {
+      const actor = requireActor(ctx);
+      if (!actor.ok) return actor;
+      const postId = parseId(args.postId, "postId");
+      if (!postId.ok) return postId;
+      const editorName = await getSiteUsername(actor.actorUserId);
+      if (!editorName) {
+        return {
+          ok: false,
+          code: "VALIDATION_FAILED",
+          message: "令牌绑定的管理员账号不存在,无法编辑。",
+          field: "author",
+        };
+      }
+      const result = await editPost({
+        postId: postId.id,
+        editor: { id: actor.actorUserId, name: editorName },
+        content: args.content,
+      });
+      return {
+        ok: true,
+        data: {
+          updated: true,
+          postId: postId.id.toString(),
+          floor: result.floor,
+        },
+        targetId: postId.id.toString(),
       };
     },
   }),

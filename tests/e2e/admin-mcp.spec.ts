@@ -13,7 +13,9 @@ import { resolveE2ERedisUrl } from "./redis-url";
  * 论坛工具链:list/get 读帖 → 官方回帖(floor 递增、作者=绑定管理员)→
  * 改标题(审计新旧)→ 状态流转/加精 → 下架软删(前台 404、回收站可见);
  * 官方开新主题(作者=绑定管理员、返回首楼 id)与单条楼层软删
- * (主贴拒绝 INVALID_FLOOR、replyCount 减 1、重复删 NOT_FOUND)。
+ * (主贴拒绝 INVALID_FLOOR、replyCount 减 1、重复删 NOT_FOUND);
+ * 作者编辑(2026-12-03):主题正文/标题同事务(editedAt/editCount 落库、
+ * 审计正文不落)+ 回帖楼层编辑 + 他人主题 NOT_AUTHOR 闸同源透传。
  */
 
 const prisma = new PrismaClient();
@@ -138,7 +140,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(res.json?.error?.data?.code).toBe("UNAUTHORIZED");
   });
 
-  test("接入页取令牌 → initialize / tools/list(16 个) / tools/call list_products", async ({
+  test("接入页取令牌 → initialize / tools/list(18 个) / tools/call list_products", async ({
     page,
     request,
   }) => {
@@ -181,6 +183,8 @@ test.describe.serial("商品运营 MCP 端点", () => {
       "set_forum_thread_featured",
       "set_forum_thread_label",
       "set_product_status",
+      "update_forum_post_content",
+      "update_forum_thread_content",
       "update_forum_thread_title",
       "update_product",
     ]);
@@ -494,6 +498,155 @@ test.describe.serial("商品运营 MCP 端点", () => {
       const delAgain = await call(25, "delete_forum_post", { postId: replyPostId, threadId });
       expect(delAgain.json?.result?.isError).toBe(true);
       expect(payloadOf(delAgain).error).toBe("NOT_FOUND");
+    } finally {
+      await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
+    }
+  });
+
+  test("作者编辑:update_forum_thread_content / update_forum_post_content + NOT_AUTHOR 闸", async ({
+    page,
+    request,
+  }) => {
+    await login(page, "m1admin", "adminpass123");
+    const token = await issueToken(page, "write");
+
+    const patchedQps = await page.request.patch("/api/admin/mcp-token", {
+      data: { qpsLimit: 30 },
+    });
+    expect(patchedQps.status()).toBe(200);
+
+    // 造他人主题(作者=legacyuser):MCP 令牌管理员越权编辑 → NOT_AUTHOR
+    const legacy = await prisma.user.findUniqueOrThrow({
+      where: { username: "legacyuser" },
+      select: { id: true },
+    });
+    const foreignThread = await prisma.forumThread.create({
+      data: {
+        boardId: (await prisma.forumBoard.findUniqueOrThrow({ where: { slug: BOARD_SLUG } })).id,
+        title: `e2e MCP 他人主题 ${RUN}`,
+        authorUserId: legacy.id,
+        authorName: "legacyuser",
+        lastPostAt: new Date(),
+      },
+    });
+    await prisma.forumPost.create({
+      data: {
+        threadId: foreignThread.id,
+        floor: 1,
+        authorUserId: legacy.id,
+        authorName: "legacyuser",
+        contentHtml: "他人主题原始正文",
+      },
+    });
+
+    try {
+      const call = (id: number, name: string, args: Record<string, unknown>) =>
+        mcpPost(request, { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, token);
+      const payloadOf = (res: { json: any }) => JSON.parse(res.json.result.content[0].text);
+
+      // 官方开新主题作为编辑靶子(作者=令牌绑定管理员)
+      const create = await call(30, "create_forum_thread", {
+        boardSlug: BOARD_SLUG,
+        title: "e2e MCP 编辑靶主题",
+        content: "测试计划正文:掉率口径 2%。",
+      });
+      expect(create.json?.result?.isError).toBeFalsy();
+      const threadId = payloadOf(create).threadId as string;
+
+      // 写:编辑主题正文(只改正文,不传 title) → contentChanged=true
+      const editContent = await call(31, "update_forum_thread_content", {
+        id: threadId,
+        content: "测试计划正文:掉率口径修订为 1%,全量 ID 见附表。",
+      });
+      expect(editContent.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(editContent)).toMatchObject({ titleChanged: false, contentChanged: true });
+
+      const afterContent = await prisma.forumThread.findUniqueOrThrow({
+        where: { id: BigInt(threadId) },
+        include: { posts: { where: { floor: 1 } } },
+      });
+      expect(afterContent.editedAt).not.toBeNull();
+      expect(afterContent.editCount).toBe(1);
+      expect(afterContent.posts[0].editedAt).not.toBeNull();
+      expect(afterContent.posts[0].editCount).toBe(1);
+      expect(afterContent.posts[0].contentHtml).toContain("掉率口径修订为 1%");
+
+      // 审计:FORUM_THREAD_EDITED 记 id + contentChanged,正文不落(脱敏口径)
+      const editAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: AUDIT_ACTION.FORUM_THREAD_EDITED, category: AUDIT_CATEGORY.FORUM },
+        orderBy: { id: "desc" },
+      });
+      const editAuditPayload = editAudit.payloadJson as {
+        threadId: string;
+        contentChanged: boolean;
+        oldTitle?: string;
+      };
+      expect(editAuditPayload.threadId).toBe(threadId);
+      expect(editAuditPayload.contentChanged).toBe(true);
+      expect(editAuditPayload.oldTitle).toBeUndefined();
+      expect(JSON.stringify(editAuditPayload)).not.toContain("掉率口径");
+
+      // 写:标题+正文同改 → titleChanged=true(同事务),审计记标题新旧
+      const editBoth = await call(32, "update_forum_thread_content", {
+        id: threadId,
+        title: "e2e MCP 编辑靶主题(修订)",
+        content: "测试计划正文:掉率口径 1%,二轮修订。",
+      });
+      expect(editBoth.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(editBoth)).toMatchObject({ titleChanged: true, contentChanged: true });
+      const afterBoth = await prisma.forumThread.findUniqueOrThrow({
+        where: { id: BigInt(threadId) },
+      });
+      expect(afterBoth.title).toBe("e2e MCP 编辑靶主题(修订)");
+      expect(afterBoth.editCount).toBe(2);
+
+      // 写:无变化(同正文重复提交) → 双 false,不写 editedAt
+      const editNoop = await call(33, "update_forum_thread_content", {
+        id: threadId,
+        content: "测试计划正文:掉率口径 1%,二轮修订。",
+      });
+      expect(editNoop.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(editNoop)).toMatchObject({ titleChanged: false, contentChanged: false });
+      expect(
+        (await prisma.forumThread.findUniqueOrThrow({ where: { id: BigInt(threadId) } })).editCount,
+      ).toBe(2);
+
+      // 写:官方回帖 → 编辑该楼层(floor=2) → 审计 FORUM_POST_EDITED 正文不落
+      const reply = await call(34, "reply_forum_thread", {
+        id: threadId,
+        content: "官方回复:测试反馈请在本帖跟进。",
+      });
+      const replyPostId = payloadOf(reply).postId as string;
+      const editReply = await call(35, "update_forum_post_content", {
+        postId: replyPostId,
+        content: "官方回复(修订):测试反馈请移步公告帖跟进。",
+      });
+      expect(editReply.json?.result?.isError).toBeFalsy();
+      expect(payloadOf(editReply)).toMatchObject({ floor: 2 });
+      const editedReply = await prisma.forumPost.findUniqueOrThrow({
+        where: { id: BigInt(replyPostId) },
+      });
+      expect(editedReply.editedAt).not.toBeNull();
+      expect(editedReply.editCount).toBe(1);
+      const postEditAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: AUDIT_ACTION.FORUM_POST_EDITED, category: AUDIT_CATEGORY.FORUM },
+        orderBy: { id: "desc" },
+      });
+      expect((postEditAudit.payloadJson as { postId: string }).postId).toBe(replyPostId);
+      expect(JSON.stringify(postEditAudit.payloadJson)).not.toContain("移步公告帖");
+
+      // 闸:编辑他人(legacyuser)主题 → NOT_AUTHOR(作者编辑语义,不做管理员越权改帖)
+      const foreign = await call(36, "update_forum_thread_content", {
+        id: foreignThread.id.toString(),
+        content: "越权偷改他人主题正文",
+      });
+      expect(foreign.json?.result?.isError).toBe(true);
+      expect(payloadOf(foreign).error).toBe("NOT_AUTHOR");
+      const untouched = await prisma.forumPost.findFirstOrThrow({
+        where: { threadId: foreignThread.id, floor: 1 },
+      });
+      expect(untouched.contentHtml).toBe("他人主题原始正文");
+      expect(untouched.editedAt).toBeNull();
     } finally {
       await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
     }
