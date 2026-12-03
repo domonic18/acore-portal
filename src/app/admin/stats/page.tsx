@@ -32,11 +32,14 @@ import {
   StatsOnlinePanel,
   StatsRecentVisitsPanel,
 } from "@/components/admin/stats/panels-live";
+import { StatsRegionMapPanel } from "@/components/admin/stats/panels-region";
+import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
 
 /**
  * 统计看板(2026-11-07 重构:仿 WP Statistics 后台,按行业看板布局重做):
  * KPI 概览行(带环比) → 访问趋势(区间切换) → 来源构成 / 访客画像 → 热门页面 / 时段分布
- * → 搜索引擎与引荐 / 搜索词 / 爬虫 → 转化漏斗 / 商品销量 → 页面访问 / 404 / 文章阅读。
+ * → 搜索引擎与引荐 / 搜索词 / 爬虫 → 转化漏斗 / 商品销量 → 页面访问 / 404 / 文章阅读
+ * → 访客归属地分布(2026-12-03 用户反馈,按用户确认的浏览顺序置于末位)。
  *
  * 数据两代并存:WP Statistics 存档(截至 2026-10-23,提供画像/获客/搜索词等历史维度)
  * + 自建 page_view_event 埋点(2026-10-24 起,提供当前趋势与页面访问),两者合并成一条时间线。
@@ -59,7 +62,7 @@ export default async function AdminStatsPage({
     ? new Date(Date.now() - rangeDays * DAY_MS)
     : new Date(0);
 
-  const [overview, data, sales, spider, online, recentVisits] = await Promise.all([
+  const [overview, data, sales, spider, online, recentVisits, region] = await Promise.all([
     getStatsOverview(range),
     getDashboard(),
     getProductSales({
@@ -82,6 +85,12 @@ export default async function AdminStatsPage({
       rows: [],
     })),
     getRecentPageViews().catch(() => []),
+    getVisitorRegionView({ since: rangeStart }).catch(() => ({
+      totalPv: 0,
+      provinces: [],
+      overseas: [],
+      unknownPv: 0,
+    })),
   ]);
 
   const pvSpark = overview.timeline.map((p) => p.pv);
@@ -207,6 +216,9 @@ export default async function AdminStatsPage({
         <StatsPageViewPanel className="xl:col-span-4" pageView={data.pageView} />
         <StatsNotFoundPanel className="xl:col-span-4" items={data.notFoundTop} />
         <StatsArticleTopPanel className="xl:col-span-4" items={data.articleTop} />
+
+        {/* 访客归属地分布(2026-12-03):按用户确认的浏览顺序置于页面末位 */}
+        <StatsRegionMapPanel className="xl:col-span-12" region={region} />
       </div>
     </div>
   );
