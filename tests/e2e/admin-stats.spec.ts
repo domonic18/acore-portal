@@ -145,7 +145,7 @@ test.describe("US4 统计看板(T027)", () => {
       await expect(page.getByTestId(testid)).toBeVisible();
     }
 
-    // 流量类面板 + 实时面板 + 业务类面板
+    // 流量类面板 + 实时面板 + 业务类面板 + 归属地地图(2026-12-03 用户反馈)
     for (const testid of [
       "stats-article-top",
       "stats-product-sales",
@@ -162,9 +162,19 @@ test.describe("US4 统计看板(T027)", () => {
       "stats-spider",
       "stats-online",
       "stats-recent-visits",
+      "stats-region-map",
     ]) {
       await expect(page.getByTestId(testid)).toBeVisible();
     }
+
+    // 归属地地图在末位(2026-12-03 用户确认的浏览顺序:…文章阅读之后才是归属地地图)
+    const regionTop = await page
+      .getByTestId("stats-region-map")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    const articleTop = await page
+      .getByTestId("stats-article-top")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(regionTop).toBeGreaterThan(articleTop);
 
     // 商品销量榜:累计/近 30 天切换链接
     await expect(

@@ -26,6 +26,13 @@ function PageCell({ path }: { path: string }) {
   );
 }
 
+/**
+ * 在线/最近访问列表限高滚动(2026-12-03 用户反馈:在线峰值 50+ 时列表把整页拉长)。
+ * 上限以内不露滚动条,超出才滚动;KPI 行在容器外恒可见。
+ */
+const LIST_SCROLL =
+  "max-h-[308px] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#1d3252_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#1d3252]";
+
 /** 账号单元格:登录账号亮显,游客灰显 */
 function AccountCell({ username }: { username: string | null }) {
   if (!username) {
@@ -91,24 +98,26 @@ export function StatsOnlinePanel({
               账号 {online.userCount} · 游客 {online.guestCount}
             </span>
           </div>
-          <ul className="flex flex-col">
-            {online.rows.map((r, i) => (
-              <li
-                key={`${r.isUser ? r.username ?? `u${i}` : r.ip ?? `g${i}`}-${r.path}-${i}`}
-                className="flex items-center gap-2.5 border-t border-[#1d3252]/60 py-1.5 first:border-t-0"
-              >
-                <span className="min-w-0 flex-[3]">
-                  <PageCell path={r.path} />
-                </span>
-                <span className="min-w-0 flex-[2] truncate">
-                  <AccountCell username={r.username} />
-                </span>
-                <span className="w-[120px] shrink-0 truncate text-right">
-                  <IpCell ip={r.ip} region={r.region} />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className={LIST_SCROLL}>
+            <ul className="flex flex-col">
+              {online.rows.map((r, i) => (
+                <li
+                  key={`${r.isUser ? r.username ?? `u${i}` : r.ip ?? `g${i}`}-${r.path}-${i}`}
+                  className="flex items-center gap-2.5 border-t border-[#1d3252]/60 py-1.5 first:border-t-0"
+                >
+                  <span className="min-w-0 flex-[3]">
+                    <PageCell path={r.path} />
+                  </span>
+                  <span className="min-w-0 flex-[2] truncate">
+                    <AccountCell username={r.username} />
+                  </span>
+                  <span className="w-[120px] shrink-0 truncate text-right">
+                    <IpCell ip={r.ip} region={r.region} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
     </Panel>
@@ -139,27 +148,29 @@ export function StatsRecentVisitsPanel({
       {recent.length === 0 ? (
         <p className="text-[13px] text-[#6482a3]">暂无访问记录。</p>
       ) : (
-        <ul className="flex flex-col">
-          {recent.map((r, i) => (
-            <li
-              key={`${r.createdAt.getTime()}-${r.path}-${i}`}
-              className="flex items-center gap-2.5 border-t border-[#1d3252]/60 py-1.5 first:border-t-0"
-            >
-              <span className="w-[70px] shrink-0 font-mono text-[12px] text-[#6482a3]">
-                {formatTime(r.createdAt)}
-              </span>
-              <span className="min-w-0 flex-[3]">
-                <PageCell path={r.path} />
-              </span>
-              <span className="min-w-0 flex-[2] truncate">
-                <AccountCell username={r.username} />
-              </span>
-              <span className="w-[120px] shrink-0 truncate text-right">
-                <IpCell ip={r.ip} region={r.region} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className={LIST_SCROLL}>
+          <ul className="flex flex-col">
+            {recent.map((r, i) => (
+              <li
+                key={`${r.createdAt.getTime()}-${r.path}-${i}`}
+                className="flex items-center gap-2.5 border-t border-[#1d3252]/60 py-1.5 first:border-t-0"
+              >
+                <span className="w-[70px] shrink-0 font-mono text-[12px] text-[#6482a3]">
+                  {formatTime(r.createdAt)}
+                </span>
+                <span className="min-w-0 flex-[3]">
+                  <PageCell path={r.path} />
+                </span>
+                <span className="min-w-0 flex-[2] truncate">
+                  <AccountCell username={r.username} />
+                </span>
+                <span className="w-[120px] shrink-0 truncate text-right">
+                  <IpCell ip={r.ip} region={r.region} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Panel>
   );
