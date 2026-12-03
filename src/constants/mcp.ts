@@ -45,6 +45,12 @@ export const MCP_TOOL = {
   /** 作者编辑回帖楼层(复用 write.ts editPost;主贴 floor=1 走主题编辑,不在此工具面) */
   UPDATE_FORUM_POST_CONTENT: "update_forum_post_content",
   DELETE_FORUM_THREAD: "delete_forum_thread",
+  /** 内容域(2026-12-03,issue #306):公告/文章发布与编辑,写入走 services/content 同一入口 */
+  LIST_ARTICLES: "list_articles",
+  GET_ARTICLE: "get_article",
+  CREATE_ARTICLE: "create_article",
+  /** 下架 = status→draft(可逆);删除是硬删,不暴露(规则 35④) */
+  UPDATE_ARTICLE: "update_article",
 } as const;
 
 export type McpToolName = (typeof MCP_TOOL)[keyof typeof MCP_TOOL];
