@@ -83,7 +83,7 @@ describe("pruneEdgeRequestAgg", () => {
 });
 
 describe("getEdgeSpiderView", () => {
-  it("汇总今日量/厂商/路径/状态码/24h 趋势/心跳", async () => {
+  it("汇总今日量/厂商/状态码/心跳(2026-12-03 整合矮条:不再输出趋势与 Top 路径)", async () => {
     const VENDOR = `run-${RUN}`; // 厂商分布按窗口内全路径汇总,须用 RUN 唯一厂商隔离
     const since = new Date(Date.now() - HOUR_MS);
     const before = await getEdgeSpiderView({ since });
@@ -98,10 +98,8 @@ describe("getEdgeSpiderView", () => {
     expect(view.today.botRequests - before.today.botRequests).toBe(6);
     expect(view.today.totalRequests - before.today.totalRequests).toBe(12);
 
-    // 厂商/路径/状态码分布受 since 窗口过滤(fixture 全部在窗口内)
+    // 厂商/状态码分布受 since 窗口过滤(fixture 全部在窗口内)
     expect(view.vendors.find((v) => v.vendor === VENDOR)?.count).toBe(6);
-    expect(view.topPaths.find((p) => p.path === P("v-shop"))?.count).toBe(6);
-    expect(view.topPaths.find((p) => p.path === P("v-home"))).toBeUndefined(); // 真人路径不入爬虫 Top
     // 状态码分布是全表口径,取差值断言
     expect(
       (view.statuses.find((s) => s.status === "200")?.count ?? 0) -
@@ -111,10 +109,6 @@ describe("getEdgeSpiderView", () => {
       (view.statuses.find((s) => s.status === "404")?.count ?? 0) -
         (before.statuses.find((s) => s.status === "404")?.count ?? 0),
     ).toBe(2);
-
-    // 24h 趋势 24 桶齐全且含非零桶(fresh fixture 在最近一小时)
-    expect(view.trend).toHaveLength(24);
-    expect(view.trend.some((t) => t.count > 0)).toBe(true);
 
     // 心跳:MAX(updated_at) 非空
     expect(view.lastIngestAt).not.toBeNull();

@@ -7,13 +7,14 @@ import { resolveE2ERedisUrl } from "./redis-url";
  * M4 US4 统计看板 E2E(T027,quickstart S4):
  * ① 权限口径:游客与 user 访问 /admin/stats → edge 角色校验拦截回登录页;
  * ② 404 采集闭环:浏览器访问不存在路径 → 全局 404 页 beacon 上报 →
- *    admin 看板「404 路径 Top 10」出现该路径(FR-312 端到端);
+ *    安全看板「404 路径 Top」出现该路径(FR-312 端到端;2026-12-03 从统计看板移入安全看板);
  * ②' 页面访问采集闭环:前台访问 → 客户端 beacon 上报 → page_view_event 落库
  *    → admin 看板「页面访问」区块可见(自建统计替代 umami);
- * ③ 看板整页(2026-11-07 重构后布局):ADMIN_NAV「看板」入口 + KPI 概览行 +
- *    流量类面板(趋势/来源/画像/热门页面/时段/搜索引擎/搜索词/蜘蛛)+
+ * ③ 看板整页(2026-12-03 布局重构后):ADMIN_NAV「看板」入口 + KPI 概览行 +
+ *    流量类面板(趋势/来源/画像/热门页面/时段/搜索引擎·搜索词并入)+
  *    实时面板(网站在线/最近访问,2026-11-17)+
- *    业务类面板(漏斗/销量/页面访问/404/文章)+ 区间切换 + 手动刷新。
+ *    业务类面板(销量/页面访问/文章)+ 爬虫矮条 + 归属地地图 + 区间切换 + 手动刷新。
+ *    (转化漏斗已从统计页移除,/admin 首页仍消费;404 Top 移入安全看板)
  * ④ 实时面板闭环:游客+登录先后访问前台 → beacon 落 IP/账号 →
  *    「网站在线」出现该账号(登录按账号去重)、「最近访问」出现账号与路径。
  * redis 404/在线键族跑前全清、用后清理。
@@ -78,7 +79,7 @@ test.describe("US4 统计看板(T027)", () => {
     await expect(page.getByRole("heading", { name: "看板" })).toHaveCount(0);
   });
 
-  test("404 采集闭环:404 页 beacon 上报 → 看板 404 Top 榜出现该路径(FR-312)", async ({
+  test("404 采集闭环:404 页 beacon 上报 → 安全看板 404 Top 榜出现该路径(FR-312)", async ({
     page,
   }) => {
     const beacon = page.waitForResponse(
@@ -89,8 +90,8 @@ test.describe("US4 统计看板(T027)", () => {
     expect((await beacon).status()).toBe(200);
 
     await login(page, "m1admin", "adminpass123");
-    await page.goto("/admin/stats");
-    const block = page.getByTestId("stats-notfound-top");
+    await page.goto("/admin/stats/security");
+    const block = page.getByTestId("security-notfound-top");
     await expect(block).toBeVisible();
     await expect(block).toContainText(MISSING_PATH);
   });
@@ -145,12 +146,10 @@ test.describe("US4 统计看板(T027)", () => {
       await expect(page.getByTestId(testid)).toBeVisible();
     }
 
-    // 流量类面板 + 实时面板 + 业务类面板 + 归属地地图(2026-12-03 用户反馈)
+    // 流量类面板 + 实时面板 + 业务类面板 + 爬虫矮条 + 归属地地图(2026-12-03 布局重构)
     for (const testid of [
       "stats-article-top",
       "stats-product-sales",
-      "stats-notfound-top",
-      "stats-funnel",
       "stats-pageview",
       "stats-traffic-trend",
       "stats-traffic-source",
@@ -158,7 +157,6 @@ test.describe("US4 统计看板(T027)", () => {
       "stats-top-pages",
       "stats-hourly",
       "stats-search-engines",
-      "stats-search-terms",
       "stats-spider",
       "stats-online",
       "stats-recent-visits",
@@ -166,6 +164,11 @@ test.describe("US4 统计看板(T027)", () => {
     ]) {
       await expect(page.getByTestId(testid)).toBeVisible();
     }
+
+    // 已移除/迁出的面板不得再出现(漏斗→/admin 首页;404→安全看板;搜索词并入引荐面板)
+    await expect(page.getByTestId("stats-funnel")).toHaveCount(0);
+    await expect(page.getByTestId("stats-notfound-top")).toHaveCount(0);
+    await expect(page.getByTestId("stats-search-terms")).toHaveCount(0);
 
     // 归属地地图在末位(2026-12-03 用户确认的浏览顺序:…文章阅读之后才是归属地地图)
     const regionTop = await page
