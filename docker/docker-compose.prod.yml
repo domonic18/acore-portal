@@ -74,6 +74,9 @@ services:
     volumes:
       # 无 COS 时的媒体本地上传回退(COS 已配则此目录只兜底)
       - ../workspace/uploads:/app/workspace/uploads
+      # 与 caddy 共挂访问日志目录:cron 消费脚本在本容器内「读到 EOF → 聚合落库 → 截断为 0」
+      # (#303 爬虫统计;web 以 root 运行,可截断 caddy 写入的文件)
+      - ../workspace/caddy-logs:/logs
       # **不挂旧站目录**:旧 WP 栈已于 2026-11-14 随切换下线,其 uploads 目录不再存在;
       # 留这个挂载会让宿主上的符号链接悬空 ⇒ 容器创建阶段 mkdir 失败 ⇒ 换容器即整站中断
       # (2026-11-15 生产事故根因)。迁移链的媒体组是一次性动作(切换时已跑完),
@@ -159,6 +162,9 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../workspace/caddy-data:/data # 证书与 ACME 账号,必须持久化(否则每次重建重签)
       - ../workspace/caddy-config:/config
+      # 访问日志(JSON)写宿主目录,与 web 共挂同一 bind mount:web 侧 cron 每 5 分钟
+      # 消费聚合落库并截断(#303 爬虫统计)——访问日志不进容器 stdout,避免两套口径
+      - ../workspace/caddy-logs:/logs
     depends_on:
       - web
     restart: unless-stopped

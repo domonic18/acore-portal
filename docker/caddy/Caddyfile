@@ -29,9 +29,13 @@
 		-Server
 	}
 
+	# 访问日志落文件(JSON):爬虫不执行 JS、埋点看不见,边缘日志是爬虫统计的唯一数据源(#303)。
+	# 消费协议:web 容器内 cron 每 5 分钟读到 EOF → 聚合落库 → 截断为 0(caddy 以 O_APPEND 写,
+	# 截断后新写入回到文件头)。/logs 与 web 共挂 workspace/caddy-logs(prod compose)。
+	# 不配 roll:消费截断本身就是滚动;管道停摆由看板「数据更新于」停止移动暴露。
 	log {
-		output stdout
-		format console
+		output file /logs/access.json
+		format json
 	}
 
 	# HSTS 注释说明:全站 HTTPS 稳定后再开 includeSubDomains
