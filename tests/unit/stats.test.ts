@@ -13,9 +13,13 @@ import {
   STATS_RANGE_LABEL,
 } from "@/constants/stats";
 import {
+  mergeHourlyLists,
+  mergeNamedCounts,
+  mergeTopPageLists,
   normalizeSearchTerm,
+  parseReferrerSignal,
   parseSearchTerm,
-} from "@/server/services/stats/archive";
+} from "@/lib/stats-dimension";
 import {
   bucketTimeline,
   pickBucketDays,
@@ -163,5 +167,109 @@ describe("bucketTimeline", () => {
 
   it("空输入返回空数组", () => {
     expect(bucketTimeline([], 7)).toEqual([]);
+  });
+});
+
+/** 引荐信号分类(2026-12-03 去存档化):埋点入库落 referrer_host/search_term 的判定 */
+describe("parseReferrerSignal", () => {
+  it("空/缺失 referrer → direct(host/term 双 null,非 self)", () => {
+    expect(parseReferrerSignal("")).toEqual({ host: null, term: null, isSelf: false });
+    expect(parseReferrerSignal(null)).toEqual({ host: null, term: null, isSelf: false });
+    expect(parseReferrerSignal(undefined)).toEqual({ host: null, term: null, isSelf: false });
+  });
+
+  it("搜索引擎引荐 → host + 搜索词", () => {
+    expect(parseReferrerSignal("https://www.baidu.com/s?wd=怀旧服开服")).toEqual({
+      host: "www.baidu.com",
+      term: "怀旧服开服",
+      isSelf: false,
+    });
+    expect(parseReferrerSignal("https://www.bing.com/search?q=azerothcore")).toMatchObject({
+      host: "www.bing.com",
+      term: "azerothcore",
+    });
+  });
+
+  it("非搜索引擎外部引荐 → host,无词", () => {
+    expect(parseReferrerSignal("https://news.example.com/article?id=1")).toEqual({
+      host: "news.example.com",
+      term: null,
+      isSelf: false,
+    });
+  });
+
+  it("自家站点跳转(旧站域名及子域)→ isSelf,term 丢弃", () => {
+    expect(parseReferrerSignal("https://lokta.cn/forum/")).toEqual({
+      host: "lokta.cn",
+      term: null,
+      isSelf: true,
+    });
+    expect(parseReferrerSignal("https://www.lokta.cn/post/x")).toMatchObject({ isSelf: true });
+  });
+
+  it("非法 URL → direct(host null)", () => {
+    expect(parseReferrerSignal("not a url at all")).toEqual({
+      host: null,
+      term: null,
+      isSelf: false,
+    });
+  });
+});
+
+/** 维度合并(存档与活数据按展示名合成同一条列表) */
+describe("mergeNamedCounts", () => {
+  it("同名累加,计数降序", () => {
+    expect(
+      mergeNamedCounts([
+        { name: "手机", count: 3 },
+        { name: "电脑", count: 5 },
+        { name: "手机", count: 1 },
+      ]),
+    ).toEqual([
+      { name: "电脑", count: 5 },
+      { name: "手机", count: 4 },
+    ]);
+  });
+});
+
+describe("mergeHourlyLists", () => {
+  it("按小时累加,小时升序", () => {
+    expect(
+      mergeHourlyLists([
+        [
+          { hour: 9, count: 3 },
+          { hour: 20, count: 1 },
+        ],
+        [
+          { hour: 9, count: 2 },
+          { hour: 21, count: 4 },
+        ],
+      ]),
+    ).toEqual([
+      { hour: 9, count: 5 },
+      { hour: 20, count: 1 },
+      { hour: 21, count: 4 },
+    ]);
+  });
+
+  it("空列表合并为空", () => {
+    expect(mergeHourlyLists([[], []])).toEqual([]);
+  });
+});
+
+describe("mergeTopPageLists", () => {
+  it("按 uri 累加计数,type 取首个非空值,计数降序", () => {
+    expect(
+      mergeTopPageLists([
+        [{ uri: "/post/a", type: "post", hits: 5 }],
+        [
+          { uri: "/post/a", type: "", hits: 2 },
+          { uri: "/forum", type: "", hits: 9 },
+        ],
+      ]),
+    ).toEqual([
+      { uri: "/forum", type: "", hits: 9 },
+      { uri: "/post/a", type: "post", hits: 7 },
+    ]);
   });
 });

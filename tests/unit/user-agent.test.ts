@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyUserAgent } from "@/lib/user-agent";
+import { classifyUserAgent, parseUaDimensions } from "@/lib/user-agent";
 
 /** UA 爬虫识别(#303):已知厂商指纹 + 泛词兜底 + 真人放行 */
 describe("classifyUserAgent", () => {
@@ -73,6 +73,77 @@ describe("classifyUserAgent", () => {
     expect(classifyUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:127.0) Gecko/20100101 Firefox/127.0")).toEqual({
       isBot: false,
       vendor: null,
+    });
+  });
+});
+
+/** UA 维度解析(2026-12-03 去存档化):埋点入库时分类设备/系统/浏览器 canonical key */
+describe("parseUaDimensions", () => {
+  const CHROME_DESKTOP =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+  it("UA 缺失/空白 → 三维全 null(入库列保持 NULL,看板归「未知」)", () => {
+    expect(parseUaDimensions(null)).toEqual({ device: null, platform: null, browser: null });
+    expect(parseUaDimensions("   ")).toEqual({ device: null, platform: null, browser: null });
+  });
+
+  it("Windows Chrome 桌面;套壳浏览器先于内核判定(Edge/微信)", () => {
+    expect(parseUaDimensions(CHROME_DESKTOP)).toEqual({
+      device: "desktop",
+      platform: "windows",
+      browser: "chrome",
+    });
+    expect(
+      parseUaDimensions(
+        CHROME_DESKTOP.replace("Chrome/131.0.0.0", "Chrome/131.0.0.0 Edg/131.0.0.0"),
+      ),
+    ).toMatchObject({ browser: "edge" });
+    expect(
+      parseUaDimensions(
+        "Mozilla/5.0 (Linux; Android 14; Redmi K60) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.49",
+      ),
+    ).toEqual({ device: "mobile", platform: "android", browser: "wechat" });
+  });
+
+  it("iPhone → mobile/ios;安卓无 Mobile token → tablet;Windows Phone 归 windows/mobile", () => {
+    expect(
+      parseUaDimensions(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+      ),
+    ).toEqual({ device: "mobile", platform: "ios", browser: "safari" });
+    expect(
+      parseUaDimensions(
+        "Mozilla/5.0 (Linux; Android 13; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      ),
+    ).toEqual({ device: "tablet", platform: "android", browser: "chrome" });
+    expect(parseUaDimensions("Mozilla/5.0 (Windows Phone 10; Android 16) Mobile")).toMatchObject({
+      device: "mobile",
+      platform: "windows",
+    });
+  });
+
+  it("Macintosh 无 Mobile → desktop/macos;iPad 显式 tablet(即使带 Macintosh 伪装)", () => {
+    expect(
+      parseUaDimensions(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+      ),
+    ).toEqual({ device: "desktop", platform: "macos", browser: "safari" });
+    expect(parseUaDimensions("Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15")).toMatchObject({
+      device: "tablet",
+      platform: "ios",
+    });
+  });
+
+  it("未知内核回落 linux/other(兜底,不丢维度)", () => {
+    expect(parseUaDimensions("SomeUnknownClient/1.0")).toEqual({
+      device: "desktop",
+      platform: "linux",
+      browser: "other",
+    });
+    expect(parseUaDimensions("Mozilla/5.0 (X11; Linux x86_64) Firefox/127.0")).toEqual({
+      device: "desktop",
+      platform: "linux",
+      browser: "firefox",
     });
   });
 });
