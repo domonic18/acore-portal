@@ -1,13 +1,19 @@
 import { Badge } from "@/components/ui/badge";
 import { FilterChip } from "@/components/ui/filter-chip";
-import { STATS_RANGE_KEYS, STATS_RANGE_LABEL, type StatsRangeKey } from "@/constants/stats";
-import { splitSiteUrl, decodeUrlForDisplay } from "@/lib/url-path";
+import {
+  EDGE_VENDOR_LABEL,
+  STATS_RANGE_KEYS,
+  STATS_RANGE_LABEL,
+  type StatsRangeKey,
+} from "@/constants/stats";
+import { formatTime } from "@/lib/format";
 import { ColumnChart, DonutChart, TrendChart, type TrendPoint } from "./charts";
 import { Panel, ShareList, SubTitle } from "./parts";
 
 /**
- * 流量类看板面板(2026-11-07 数据看板重构):
- * 趋势 / 来源构成 / 访客画像 / 热门页面 / 时段分布 / 搜索引擎与引荐 / 搜索词 / 爬虫。
+ * 流量类看板面板(2026-11-07 数据看板重构;2026-12-03 布局/可视化重构):
+ * 趋势 / 来源构成(图例占比条)/ 访客画像(占比列)/ 热门页面 / 时段分布(峰值高亮)/
+ * 搜索引擎与引荐(搜索词并入)/ 爬虫边缘流量状态条。
  * 结构类型与服务层 services/stats/overview·archive 返回同形(components 禁 import server)。
  */
 
@@ -102,7 +108,7 @@ export function StatsAcquisitionPanel({
   );
 }
 
-/** 访客画像:设备 / 操作系统 / 浏览器 / 地区 */
+/** 访客画像:设备 / 操作系统 / 浏览器 / 地区(2026-12-03:行加占比列) */
 export function StatsAudiencePanel({
   audience,
   archiveLastDate,
@@ -135,7 +141,7 @@ export function StatsAudiencePanel({
         {groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-2">
             <SubTitle>{g.label}</SubTitle>
-            <ShareList items={g.items} />
+            <ShareList items={g.items} pct />
           </div>
         ))}
       </div>
@@ -202,7 +208,7 @@ export function StatsTopPagesPanel({
   );
 }
 
-/** 访客时段分布(24 小时) */
+/** 访客时段分布(24 小时;2026-12-03 用户反馈:面板加宽 + 每 2h 刻度/竖网格线/峰值高亮/深夜压暗) */
 export function StatsHourlyPanel({
   hourly,
   archiveLastDate,
@@ -214,7 +220,7 @@ export function StatsHourlyPanel({
 }) {
   const byHour = new Map(hourly.map((h) => [h.hour, h.count]));
   const points = Array.from({ length: 24 }, (_, h) => ({
-    label: h % 3 === 0 ? `${h}时` : "",
+    label: h % 2 === 0 ? `${h}` : "",
     tip: `${h}:00–${h + 1}:00`,
     value: byHour.get(h) ?? 0,
   }));
@@ -230,16 +236,16 @@ export function StatsHourlyPanel({
       actions={<ArchiveBadge lastDate={archiveLastDate} />}
       hint={
         peak.count > 0
-          ? `按最后一次访问的小时统计,高峰在 ${peak.hour}:00–${peak.hour + 1}:00。`
+          ? `按最后一次访问的小时统计,高峰在 ${peak.hour}:00–${peak.hour + 1}:00(金色柱);深夜时段底色压暗。`
           : "按最后一次访问的小时统计。"
       }
     >
-      <ColumnChart points={points} valueLabel="访客" />
+      <ColumnChart points={points} valueLabel="访客" highlightPeak dimRanges={[[0, 6], [22, 24]]} />
     </Panel>
   );
 }
 
-/** 搜索引擎与外部引荐 */
+/** 搜索引擎与外部引荐(2026-12-03:搜索词并入底部小节,无数据不渲染——独立面板基本为空,不再单独占格) */
 export function StatsSearchEnginePanel({
   acquisition,
   archiveLastDate,
@@ -254,13 +260,14 @@ export function StatsSearchEnginePanel({
   archiveLastDate: string | null;
   className?: string;
 }) {
+  const termMax = Math.max(1, ...acquisition.terms.map((t) => t.count));
   return (
     <Panel
       className={className}
       title="搜索引擎与外部引荐"
       testid="stats-search-engines"
       actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="搜索引擎为存档 source_name;外部引荐为非搜索引擎的引荐域名,已排除自家站点。"
+      hint="搜索引擎为存档 source_name;外部引荐为非搜索引擎的引荐域名,已排除自家站点;搜索词从引荐链接查询参数解析(百度 wd / 多数引擎 q),已过滤随机串型垃圾词。"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
@@ -272,48 +279,28 @@ export function StatsSearchEnginePanel({
           <ShareList items={acquisition.referrers} />
         </div>
       </div>
-    </Panel>
-  );
-}
-
-/** 搜索词 Top(从搜索引擎引荐 URL 的查询参数解析) */
-export function StatsSearchTermsPanel({
-  terms,
-  archiveLastDate,
-  className,
-}: {
-  terms: { term: string; count: number }[];
-  archiveLastDate: string | null;
-  className?: string;
-}) {
-  const max = Math.max(1, ...terms.map((t) => t.count));
-  return (
-    <Panel
-      className={className}
-      title="搜索词 Top"
-      testid="stats-search-terms"
-      actions={<ArchiveBadge lastDate={archiveLastDate} />}
-      hint="从搜索引擎引荐链接的查询参数解析(百度 wd / 多数引擎 q);已过滤字母+数字混排的随机串型垃圾词。"
-    >
-      {terms.length === 0 ? (
-        <p className="text-[13px] text-[#6482a3]">暂无可解析的搜索词。</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {terms.map((t) => (
-            <li key={t.term} className="flex items-center gap-2.5">
-              <span className="min-w-0 flex-1 truncate text-[13px] text-[#c4d9ec]">{t.term}</span>
-              <span className="w-14 shrink-0 text-right font-mono text-[12.5px] text-[#dcebf7]">
-                {t.count.toLocaleString("zh-CN")}
-              </span>
-              <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-[#1d3252]">
-                <span
-                  className="block h-full rounded-full bg-[#e8c877]/70"
-                  style={{ width: `${Math.max(3, (t.count / max) * 100)}%` }}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+      {acquisition.terms.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-[#1d3252] pt-3">
+          <SubTitle>搜索词 Top</SubTitle>
+          <ul className="flex flex-col gap-2">
+            {acquisition.terms.map((t) => (
+              <li key={t.term} className="flex items-center gap-2.5">
+                <span className="min-w-0 flex-1 truncate text-[13px] text-[#c4d9ec]">
+                  {t.term}
+                </span>
+                <span className="w-14 shrink-0 text-right font-mono text-[12.5px] text-[#dcebf7]">
+                  {t.count.toLocaleString("zh-CN")}
+                </span>
+                <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-[#1d3252]">
+                  <span
+                    className="block h-full rounded-full bg-[#e8c877]/70"
+                    style={{ width: `${Math.max(3, (t.count / termMax) * 100)}%` }}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Panel>
   );
@@ -326,97 +313,80 @@ function spiderTone(code: string): "ok" | "warn" | "danger" | "muted" {
   return "muted";
 }
 
-/** 蜘蛛 URL 展示:域名前缀灰显 + 路径主显(完整 URL 截断后可见部分只剩域名,#用户反馈 2026-11-17) */
-function SpiderUrlRow({ url, count, max }: { url: string; count: number; max: number }) {
-  const { origin, path } = splitSiteUrl(url);
-  const display = decodeUrlForDisplay(path);
-  return (
-    <li className="flex items-center gap-2.5">
-      <code
-        className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#dcebf7]"
-        title={url}
-      >
-        {origin && <span className="text-[#4f6a8a]">{origin}</span>}
-        {display || "/"}
-      </code>
-      <span className="w-14 shrink-0 text-right font-mono text-[12.5px] text-[#dcebf7]">
-        {count.toLocaleString("zh-CN")}
-      </span>
-      <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-[#1d3252]">
-        <span
-          className="block h-full rounded-full bg-[#6fb7e0]/70"
-          style={{ width: `${Math.max(3, (count / max) * 100)}%` }}
-        />
-      </span>
-    </li>
-  );
-}
-
-/** 百度蜘蛛抓取(状态码分布 + 抓取 URL Top + 404 路径) */
+/**
+ * 爬虫与边缘流量(#303;2026-12-03 用户反馈:独立大板块突兀,整合为全宽状态条):
+ * 今日爬虫请求数与占比 + 厂商 Top3 + 状态码 chips + 管道心跳;
+ * 24h 趋势图与爬虫 Top 路径不再展示(厂商与状态码已足够判读「爬虫是否在正常抓取」)。
+ */
 export function StatsSpiderPanel({
   spider,
   className,
 }: {
   spider: {
-    statuses: { code: string; count: number }[];
-    topUrls: { url: string; count: number }[];
-    top404: { url: string; count: number }[];
-    lastCrawl: string | null;
+    lastIngestAt: string | null;
+    today: { botRequests: number; totalRequests: number; botShare: number };
+    vendors: { vendor: string; count: number }[];
+    statuses: { status: string; count: number }[];
   };
   className?: string;
 }) {
+  const topVendors = spider.vendors.slice(0, 3);
   return (
     <Panel
       className={className}
-      title="百度蜘蛛抓取"
+      title="爬虫与边缘流量"
       testid="stats-spider"
-      hint="来自百度 SEO 插件的蜘蛛日志;URL 只显示路径(域名前缀灰显),抓取量按同 URL/IP 聚合次数计。"
+      hint="Caddy 边缘日志聚合(5 分钟消费一次),按 User-Agent 识别爬虫;PV/UV 为真人埋点口径不含爬虫,爬虫看这里。更新时刻兼作日志管道心跳。"
     >
-      {spider.statuses.length === 0 ? (
-        <p className="text-[13px] text-[#6482a3]">暂无数据。</p>
+      {spider.lastIngestAt === null ? (
+        <p className="text-[13px] text-[#6482a3]">暂无边缘数据(等待日志管道首次消费)。</p>
       ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            {spider.statuses.map((s) => (
-              <Badge key={s.code} tone={spiderTone(s.code)}>
-                {s.code}: {s.count.toLocaleString("zh-CN")}
-              </Badge>
-            ))}
-          </div>
-          {spider.lastCrawl && (
-            <p className="text-[11.5px] text-[#6482a3]">最近抓取:{spider.lastCrawl}</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="flex items-baseline gap-1.5">
+            <span
+              className="font-mono text-[20px] font-semibold leading-none text-[#6fb7e0]"
+              data-testid="stats-spider-today"
+            >
+              {spider.today.botRequests.toLocaleString("zh-CN")}
+            </span>
+            <span className="text-[12px] text-[#6482a3]">
+              今日爬虫请求 · 占边缘流量 {spider.today.botShare}%(总{" "}
+              {spider.today.totalRequests.toLocaleString("zh-CN")})
+            </span>
+          </span>
+          {topVendors.length > 0 && (
+            <span
+              className="flex flex-wrap items-center gap-1.5"
+              title={spider.vendors
+                .map((v) => `${EDGE_VENDOR_LABEL[v.vendor] ?? v.vendor} ${v.count.toLocaleString("zh-CN")}`)
+                .join(" · ")}
+            >
+              <span className="text-[11px] text-[#6482a3]">厂商</span>
+              {topVendors.map((v) => (
+                <span
+                  key={v.vendor}
+                  className="rounded-full bg-[#1d3252] px-2.5 py-0.5 text-[11.5px] text-[#c4d9ec]"
+                >
+                  {EDGE_VENDOR_LABEL[v.vendor] ?? v.vendor}{" "}
+                  <span className="font-mono">{v.count.toLocaleString("zh-CN")}</span>
+                </span>
+              ))}
+            </span>
           )}
-          {spider.topUrls.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <SubTitle>抓取 URL Top {spider.topUrls.length}</SubTitle>
-              <ul className="flex flex-col gap-2">
-                {spider.topUrls.map((r) => (
-                  <SpiderUrlRow
-                    key={r.url}
-                    url={r.url}
-                    count={r.count}
-                    max={Math.max(1, ...spider.topUrls.map((x) => x.count))}
-                  />
-                ))}
-              </ul>
-            </div>
+          {spider.statuses.length > 0 && (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-[#6482a3]">状态码</span>
+              {spider.statuses.map((s) => (
+                <Badge key={s.status} tone={spiderTone(s.status)}>
+                  {s.status} · {s.count.toLocaleString("zh-CN")}
+                </Badge>
+              ))}
+            </span>
           )}
-          {spider.top404.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <SubTitle>蜘蛛命中的 404 路径</SubTitle>
-              <ul className="flex flex-col gap-2">
-                {spider.top404.map((r) => (
-                  <SpiderUrlRow
-                    key={r.url}
-                    url={r.url}
-                    count={r.count}
-                    max={Math.max(1, ...spider.top404.map((x) => x.count))}
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
+          <span className="ml-auto text-[11.5px] text-[#6482a3]">
+            数据更新于 {formatTime(new Date(spider.lastIngestAt))}
+          </span>
+        </div>
       )}
     </Panel>
   );

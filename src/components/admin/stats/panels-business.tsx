@@ -1,20 +1,12 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Panel, ShareList, SubTitle } from "./parts";
 
 /**
- * 业务类看板面板(2026-11-07 数据看板重构):
- * 转化漏斗 / 商品销量 / 页面访问 / 404 路径 / 文章阅读。
- * 结构类型与服务层 services/stats/funnel·sales·dashboard 返回同形。
+ * 业务类看板面板(2026-11-07 数据看板重构;2026-12-03 布局重构):
+ * 商品销量 / 页面访问 / 文章阅读。
+ * 转化漏斗与 404 路径 Top 已从统计页移除(漏斗看销量榜即可;404 移安全看板)。
+ * 结构类型与服务层 services/stats/sales·dashboard 返回同形。
  */
-
-type FunnelData = {
-  productView: number;
-  addCart: number;
-  order: number;
-  viewToCart: number;
-  cartToOrder: number;
-};
 
 type SalesData = {
   totalUnits: number;
@@ -33,51 +25,6 @@ type PageViewData = {
   uv: number;
   topPages: { path: string; count: number; share: number }[];
 };
-
-/** 转化漏斗:三级漏斗 + 逐步转化率 */
-export function StatsFunnelPanel({
-  funnel,
-  className,
-}: {
-  funnel: FunnelData;
-  className?: string;
-}) {
-  const steps = [
-    { label: "商品浏览", value: funnel.productView, rate: null as string | null },
-    { label: "加入购物车", value: funnel.addCart, rate: `${funnel.viewToCart}%` },
-    { label: "提交订单", value: funnel.order, rate: `${funnel.cartToOrder}%` },
-  ];
-  const base = Math.max(1, steps[0]!.value);
-  const colors = ["bg-[#6fb7e0]/70", "bg-[#6fb7e0]/55", "bg-[#e8c877]/60"];
-  return (
-    <Panel
-      className={className}
-      title="转化漏斗(近 24h)"
-      testid="stats-funnel"
-      hint="埋点口径:商品浏览 → 加入购物车 → 提交订单;右侧为相对上一环节的转化率。"
-    >
-      <ul className="flex flex-col gap-2.5">
-        {steps.map((s, i) => (
-          <li key={s.label} className="flex items-center gap-3">
-            <span className="w-[68px] shrink-0 text-[12.5px] text-[#93b2ce]">{s.label}</span>
-            <span className="h-7 min-w-0 flex-1 overflow-hidden rounded-md bg-[#1d3252]">
-              <span
-                className={`block h-full rounded-md ${colors[i]}`}
-                style={{ width: `${Math.max(2, (s.value / base) * 100)}%` }}
-              />
-            </span>
-            <span className="w-14 shrink-0 text-right font-mono text-[13px] text-[#dcebf7]">
-              {s.value.toLocaleString("zh-CN")}
-            </span>
-            <span className="w-16 shrink-0 text-right text-[11.5px] text-[#6482a3]">
-              {s.rate ?? "—"}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
-}
 
 /** 商品销量榜(区间口径) */
 export function StatsSalesPanel({
@@ -194,27 +141,10 @@ export function StatsPageViewPanel({
   );
 }
 
-/** 404 路径 Top(近 7 日,Redis 采集) */
-export function StatsNotFoundPanel({
-  items,
-  className,
-}: {
-  items: { path: string; count: number }[];
-  className?: string;
-}) {
-  return (
-    <Panel
-      className={className}
-      title="404 路径 Top(近 7 日)"
-      testid="stats-notfound-top"
-      hint="由全局 404 页上报采集,按日写入 Redis 计数。"
-    >
-      <ShareList items={items.map((n) => ({ name: n.path, count: n.count }))} mono />
-    </Panel>
-  );
-}
-
-/** 文章阅读 Top(站内文章自建阅读数) */
+/**
+ * 文章阅读 Top(站内文章自建阅读数)。
+ * 2026-12-03 用户反馈:改与「热门页面 Top」同款排行形态——标题(可点击跳前台)+ 路径次行 + 阅读量条。
+ */
 export function StatsArticleTopPanel({
   items,
   className,
@@ -222,22 +152,44 @@ export function StatsArticleTopPanel({
   items: { slug: string; title: string; views: number }[];
   className?: string;
 }) {
+  const max = Math.max(1, ...items.map((a) => a.views));
   return (
     <Panel
       className={className}
       title="文章阅读 Top"
       testid="stats-article-top"
-      hint="按站内文章累计阅读数排序(仅已发布)。"
+      hint="按站内文章累计阅读数排序(仅已发布);标题可点击跳前台文章。"
     >
       {items.length === 0 ? (
         <p className="text-[13px] text-[#6482a3]">暂无数据。</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {items.map((a, i) => (
-            <li key={a.slug} className="flex items-center gap-2.5">
-              <span className="w-5 shrink-0 text-right text-[12px] text-[#6482a3]">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-[#c4d9ec]">{a.title}</span>
-              <Badge tone="muted">{a.views.toLocaleString("zh-CN")}</Badge>
+            <li key={a.slug} className="flex items-start gap-2.5">
+              <span className="w-5 shrink-0 pt-0.5 text-right text-[12px] text-[#6482a3]">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/post/${a.slug}`}
+                  className="block truncate text-[13px] text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline"
+                  title={a.title}
+                >
+                  {a.title}
+                </Link>
+                <code className="block truncate font-mono text-[11px] leading-4 text-[#4f6a8a]">
+                  /post/{a.slug}
+                </code>
+              </div>
+              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-[12.5px] text-[#dcebf7]">
+                {a.views.toLocaleString("zh-CN")}
+              </span>
+              <span className="mt-1.5 h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[#1d3252]">
+                <span
+                  className="block h-full rounded-full bg-[#6fb7e0]/70"
+                  style={{ width: `${Math.max(3, (a.views / max) * 100)}%` }}
+                />
+              </span>
             </li>
           ))}
         </ul>
