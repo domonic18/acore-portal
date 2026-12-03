@@ -169,6 +169,8 @@ test.describe("US4 统计看板(T027)", () => {
     await expect(page.getByTestId("stats-funnel")).toHaveCount(0);
     await expect(page.getByTestId("stats-notfound-top")).toHaveCount(0);
     await expect(page.getByTestId("stats-search-terms")).toHaveCount(0);
+    // 「存档截至」徽标已随去存档化移除(2026-12-03):维度=存档+埋点合并,持续增长
+    await expect(page.getByText(/存档截至/)).toHaveCount(0);
 
     // 归属地地图在末位(2026-12-03 用户确认的浏览顺序:…文章阅读之后才是归属地地图)
     const regionTop = await page
