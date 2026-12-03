@@ -94,7 +94,7 @@ enum AuditCategory {
 
 // ===== M3 内容/渐进/论坛枚举(data-model §1.2) =====
 
-/// 文章与静态页共用发布状态机(§7.1:发布写 publishedAt,下稿置空)
+/// 文章与静态页共用发布状态机(§7.1:首次发布写 publishedAt;2026-12-03 #306 修订:下架保留首发时刻不再置空)
 enum ContentStatus {
   draft
   published
