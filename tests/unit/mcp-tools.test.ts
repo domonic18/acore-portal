@@ -15,7 +15,7 @@ import {
 
 /**
  * MCP 工具注册表单测(二期 M6;规格 §17.2;M6 增补论坛运营):
- * ① 工具白名单恒为 16 个(名字与常量一致,不多不少);
+ * ① 工具白名单恒为 18 个(名字与常量一致,不多不少);
  * ② 作用域标签正确(读写各归其位);
  * ③ 守卫:写入必须走 catalog/forum 同一入口,不得在工具层自写 SKU 或直连数据库。
  */
@@ -29,8 +29,8 @@ const TOOLS_SRC = readdirSync(TOOLS_DIR)
   .join("\n");
 
 describe("MCP 工具注册表", () => {
-  it("白名单恒为 16 个工具", () => {
-    expect(MCP_TOOLS).toHaveLength(16);
+  it("白名单恒为 18 个工具", () => {
+    expect(MCP_TOOLS).toHaveLength(18);
     expect(MCP_TOOLS.map((t) => t.name).sort()).toEqual(
       [
         MCP_TOOL.LIST_PRODUCTS,
@@ -49,6 +49,8 @@ describe("MCP 工具注册表", () => {
         MCP_TOOL.DELETE_FORUM_THREAD,
         MCP_TOOL.CREATE_FORUM_THREAD,
         MCP_TOOL.DELETE_FORUM_POST,
+        MCP_TOOL.UPDATE_FORUM_THREAD_CONTENT,
+        MCP_TOOL.UPDATE_FORUM_POST_CONTENT,
       ].sort(),
     );
   });
@@ -62,7 +64,7 @@ describe("MCP 工具注册表", () => {
     expect(findMcpTool("no_such_tool")).toBeUndefined();
   });
 
-  it("作用域标签:十个写工具 + 六个只读工具", () => {
+  it("作用域标签:十二个写工具 + 六个只读工具", () => {
     const scopeOf = (name: string) => findMcpTool(name)?.scope;
     expect(scopeOf(MCP_TOOL.CREATE_PRODUCT)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.UPDATE_PRODUCT)).toBe(MCP_SCOPE.WRITE);
@@ -74,6 +76,8 @@ describe("MCP 工具注册表", () => {
     expect(scopeOf(MCP_TOOL.DELETE_FORUM_THREAD)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.CREATE_FORUM_THREAD)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.DELETE_FORUM_POST)).toBe(MCP_SCOPE.WRITE);
+    expect(scopeOf(MCP_TOOL.UPDATE_FORUM_THREAD_CONTENT)).toBe(MCP_SCOPE.WRITE);
+    expect(scopeOf(MCP_TOOL.UPDATE_FORUM_POST_CONTENT)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.LIST_PRODUCTS)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.GET_PRODUCT)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.LIST_CATEGORIES)).toBe(MCP_SCOPE.READ);
@@ -122,6 +126,8 @@ describe("工具层接线守卫", () => {
     expect(TOOLS_SRC).toContain("updateThreadTitle");
     expect(TOOLS_SRC).toContain("deleteThread");
     expect(TOOLS_SRC).toContain("deletePost");
+    expect(TOOLS_SRC).toContain("editThread");
+    expect(TOOLS_SRC).toContain("editPost");
   });
 
   it("工具层禁直连数据库", () => {

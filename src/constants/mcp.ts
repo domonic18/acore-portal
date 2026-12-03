@@ -40,6 +40,10 @@ export const MCP_TOOL = {
   CREATE_FORUM_THREAD: "create_forum_thread",
   /** 单条楼层软删(官方回复撤回用;可逆软删,复用 moderate.ts deletePost) */
   DELETE_FORUM_POST: "delete_forum_post",
+  /** 作者编辑主题正文/标题(2026-12-03;复用 write.ts editThread,仅令牌绑定管理员自己的主题) */
+  UPDATE_FORUM_THREAD_CONTENT: "update_forum_thread_content",
+  /** 作者编辑回帖楼层(复用 write.ts editPost;主贴 floor=1 走主题编辑,不在此工具面) */
+  UPDATE_FORUM_POST_CONTENT: "update_forum_post_content",
   DELETE_FORUM_THREAD: "delete_forum_thread",
 } as const;
 
