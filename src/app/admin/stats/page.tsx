@@ -16,15 +16,12 @@ import {
   StatsAudiencePanel,
   StatsHourlyPanel,
   StatsSearchEnginePanel,
-  StatsSearchTermsPanel,
   StatsSpiderPanel,
   StatsTopPagesPanel,
   StatsTrendPanel,
 } from "@/components/admin/stats/panels-traffic";
 import {
   StatsArticleTopPanel,
-  StatsFunnelPanel,
-  StatsNotFoundPanel,
   StatsPageViewPanel,
   StatsSalesPanel,
 } from "@/components/admin/stats/panels-business";
@@ -36,10 +33,14 @@ import { StatsRegionMapPanel } from "@/components/admin/stats/panels-region";
 import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
 
 /**
- * 统计看板(2026-11-07 重构:仿 WP Statistics 后台,按行业看板布局重做):
- * KPI 概览行(带环比) → 访问趋势(区间切换) → 来源构成 / 访客画像 → 热门页面 / 时段分布
- * → 搜索引擎与引荐 / 搜索词 / 爬虫 → 转化漏斗 / 商品销量 → 页面访问 / 404 / 文章阅读
- * → 访客归属地分布(2026-12-03 用户反馈,按用户确认的浏览顺序置于末位)。
+ * 统计看板(2026-11-07 重构:仿 WP Statistics 后台,按行业看板布局重做;
+ * 2026-12-03 布局/可视化重构,按用户反馈与确认稿):
+ * KPI 概览行(带环比) → 访问趋势(区间切换) → 当前在线 / 最近访问
+ * → 页面访问(24h) / 访客时段分布 → 流量来源 / 访客画像
+ * → 热门页面 / 搜索引擎与引荐(搜索词并入) → 文章阅读 Top / 商品销量
+ * → 爬虫与边缘流量(全宽矮条) → 访客归属地分布(末位)。
+ * 转化漏斗已从统计页移除(/admin 首页仍消费 getDashboard().funnel);
+ * 404 路径 Top 移入安全看板(/admin/stats/security)。
  *
  * 数据两代并存:WP Statistics 存档(截至 2026-10-23,提供画像/获客/搜索词等历史维度)
  * + 自建 page_view_event 埋点(2026-10-24 起,提供当前趋势与页面访问),两者合并成一条时间线。
@@ -74,9 +75,7 @@ export default async function AdminStatsPage({
       lastIngestAt: null,
       today: { botRequests: 0, totalRequests: 0, botShare: 0 },
       vendors: [],
-      topPaths: [],
       statuses: [],
-      trend: [],
     })),
     getOnlineVisitors().catch(() => ({
       total: 0,
@@ -172,6 +171,13 @@ export default async function AdminStatsPage({
         <StatsOnlinePanel className="xl:col-span-6" online={online} />
         <StatsRecentVisitsPanel className="xl:col-span-6" recent={recentVisits} />
 
+        <StatsPageViewPanel className="xl:col-span-5" pageView={data.pageView} />
+        <StatsHourlyPanel
+          className="xl:col-span-7"
+          hourly={overview.hourly}
+          archiveLastDate={overview.archive.lastDate}
+        />
+
         <StatsAcquisitionPanel
           className="xl:col-span-5"
           acquisition={overview.acquisition}
@@ -188,34 +194,21 @@ export default async function AdminStatsPage({
           topPages={overview.topPages}
           archiveLastDate={overview.archive.lastDate}
         />
-        <StatsHourlyPanel
-          className="xl:col-span-5"
-          hourly={overview.hourly}
-          archiveLastDate={overview.archive.lastDate}
-        />
-
         <StatsSearchEnginePanel
-          className="xl:col-span-6"
+          className="xl:col-span-5"
           acquisition={overview.acquisition}
           archiveLastDate={overview.archive.lastDate}
         />
-        <StatsSearchTermsPanel
-          className="xl:col-span-3"
-          terms={overview.acquisition.terms}
-          archiveLastDate={overview.archive.lastDate}
-        />
-        <StatsSpiderPanel className="xl:col-span-6" spider={spider} />
 
-        <StatsFunnelPanel className="xl:col-span-4" funnel={data.funnel} />
+        <StatsArticleTopPanel className="xl:col-span-6" items={data.articleTop} />
         <StatsSalesPanel
-          className="xl:col-span-8"
+          className="xl:col-span-6"
           sales={sales}
           salesRange={salesRange}
         />
 
-        <StatsPageViewPanel className="xl:col-span-4" pageView={data.pageView} />
-        <StatsNotFoundPanel className="xl:col-span-4" items={data.notFoundTop} />
-        <StatsArticleTopPanel className="xl:col-span-4" items={data.articleTop} />
+        {/* 爬虫与边缘流量(2026-12-03 用户反馈:独立大板块突兀,整合为全宽状态条) */}
+        <StatsSpiderPanel className="xl:col-span-12" spider={spider} />
 
         {/* 访客归属地分布(2026-12-03):按用户确认的浏览顺序置于页面末位 */}
         <StatsRegionMapPanel className="xl:col-span-12" region={region} />

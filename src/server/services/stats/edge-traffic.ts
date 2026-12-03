@@ -149,22 +149,19 @@ export type EdgeSpiderView = {
   /** 今日(北京自然日)爬虫请求量 / 边缘总请求量 / 爬虫占比% */
   today: { botRequests: number; totalRequests: number; botShare: number };
   vendors: { vendor: string; count: number }[];
-  topPaths: { path: string; count: number }[];
   statuses: { status: string; count: number }[];
-  /** 近 24 小时爬虫请求趋势(北京小时 0-23,空桶补零,升序) */
-  trend: { hour: number; count: number }[];
 };
 
 /**
- * 看板爬虫板块视图。since 控制厂商/路径/状态码分布的时间窗
- * (stats 页随 range 切换);今日量与 24h 趋势固定口径。
+ * 看板爬虫板块视图(2026-12-03 整合为全宽矮条:删 24h 趋势与 Top 路径,
+ * 厂商与状态码已足够判读「爬虫是否在正常抓取」)。since 控制厂商/状态码分布
+ * 的时间窗(stats 页随 range 切换);今日量固定口径。
  */
 export async function getEdgeSpiderView(opts?: { since?: Date }): Promise<EdgeSpiderView> {
   const since = opts?.since ?? new Date(Date.now() - 30 * 24 * 3600 * 1000);
   const todayStart = beijingDayStart();
-  const trendSince = new Date(Math.floor(Date.now() / 3600_000) * 3600_000 - 23 * 3600_000);
 
-  const [totals, vendorRows, pathRows, statusRows, trendRows, lastRows] = await Promise.all([
+  const [totals, vendorRows, statusRows, lastRows] = await Promise.all([
     prisma.$queryRaw<{ total: Num; bot: Num }[]>`
       SELECT COALESCE(SUM(request_count), 0) AS total,
              COALESCE(SUM(CASE WHEN is_bot THEN request_count ELSE 0 END), 0) AS bot
@@ -179,14 +176,6 @@ export async function getEdgeSpiderView(opts?: { since?: Date }): Promise<EdgeSp
       ORDER BY c DESC
       LIMIT 10
     `,
-    prisma.$queryRaw<{ path: string; c: Num }[]>`
-      SELECT path, COALESCE(SUM(request_count), 0) AS c
-      FROM edge_request_agg
-      WHERE is_bot = TRUE AND bucket_hour >= ${since}
-      GROUP BY path
-      ORDER BY c DESC
-      LIMIT 10
-    `,
     prisma.$queryRaw<{ status: Num; c: Num }[]>`
       SELECT status, COALESCE(SUM(request_count), 0) AS c
       FROM edge_request_agg
@@ -194,20 +183,11 @@ export async function getEdgeSpiderView(opts?: { since?: Date }): Promise<EdgeSp
       GROUP BY status
       ORDER BY c DESC
     `,
-    prisma.$queryRaw<{ h: string; c: Num }[]>`
-      SELECT EXTRACT(HOUR FROM CONVERT_TZ(bucket_hour, '+00:00', '+08:00')) AS h,
-             COALESCE(SUM(request_count), 0) AS c
-      FROM edge_request_agg
-      WHERE is_bot = TRUE AND bucket_hour >= ${trendSince}
-      GROUP BY bucket_hour
-      ORDER BY bucket_hour ASC
-    `,
     prisma.$queryRaw<{ t: Date | null }[]>`
       SELECT MAX(updated_at) AS t FROM edge_request_agg
     `,
   ]);
 
-  const byHour = new Map(trendRows.map((r) => [Number(r.h), toNumber(r.c)]));
   const total = toNumber(totals[0]?.total);
   const bot = toNumber(totals[0]?.bot);
 
@@ -219,8 +199,6 @@ export async function getEdgeSpiderView(opts?: { since?: Date }): Promise<EdgeSp
       botShare: total > 0 ? Number(((bot / total) * 100).toFixed(1)) : 0,
     },
     vendors: vendorRows.map((r) => ({ vendor: r.vendor, count: toNumber(r.c) })),
-    topPaths: pathRows.map((r) => ({ path: r.path, count: toNumber(r.c) })),
     statuses: statusRows.map((r) => ({ status: String(toNumber(r.status)), count: toNumber(r.c) })),
-    trend: Array.from({ length: 24 }, (_, h) => ({ hour: h, count: byHour.get(h) ?? 0 })),
   };
 }
