@@ -243,7 +243,9 @@ export function TrendChart({
   );
 }
 
-/** 构成环形图(含图例);单类目时画整环;图例带占比条(2026-12-03 看板可视化增强) */
+/** 构成环形图(含图例);单类目时画整环;图例带占比条(2026-12-03 看板可视化增强)。
+ * 窄屏(<640px)纵向堆叠:环图固定 168px,若与图例同行,图例会被挤到小于
+ * 其行内固定宽(色块+占比条+数值+百分比),内容溢出面板背景(2026-12-06 用户反馈)。 */
 export function DonutChart({
   items,
   size = 168,
@@ -296,7 +298,7 @@ export function DonutChart({
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-4">
       <svg
         width={size}
         height={size}
