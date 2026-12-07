@@ -299,14 +299,17 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 >   node_modules/.bin/tsx --conditions=react-server scripts/cron/assistant-cleanup.ts
 > ```
 
-> **边缘日志消费(#303 爬虫统计,2026-12-03)**:Caddy access log(JSON)经
-> web 容器内脚本读到 EOF → 聚合落 `edge_request_agg` → 截断日志文件;
-> 落库失败不截断(下轮原样重读,不丢不重)。告警口径与低频任务相反:
+> **边缘日志消费(#303 爬虫统计,2026-12-03;2026-12-07 改增量游标协议)**:Caddy
+> access log(JSON)经 web 容器内脚本从游标偏移**增量读到 EOF** → 聚合落
+> `edge_request_agg` → 推进游标(不截断文件);落库失败游标不动(下轮原样重读,不丢不重)。
+> 游标文件 `<日志>.cursor` 与日志同目录(共挂卷),滚动文件
+> `access-<时间戳>-size.json.gz`(caddy roll 滚出,Caddyfile `roll_size 50mb` 兜底逻辑大小)
+> 由消费端落库后删除。告警口径与低频任务相反:
 > **只在失败时发红卡**(5 分钟高频,成功发卡等于噪音刷屏);
 > 「管道活着」的心跳做进看板——后台「流量」板块爬虫区的
 > 「数据更新于」取聚合表 MAX(updated_at),长时间不动即管道停摆
 > (crontab 没挂 / 容器起不来 / 脚本被改坏都会静默不跑,先查这里)。
-> 数据源目录 `workspace/caddy-logs` 由 prod compose 在 caddy(写)与 web(消费截断)
+> 数据源目录 `workspace/caddy-logs` 由 prod compose 在 caddy(写)与 web(消费)
 > 两个容器共挂,首次发布时 compose 自动创建宿主目录。
 > 手动补跑:
 >
@@ -324,6 +327,24 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > 两步都做完手动补跑一次 ingest 验证全链(看板爬虫区「数据更新于」开始移动)。
 > 教训:**边缘写端(caddy)与消费端(web)的启用动作不在发布脚本覆盖范围内,
 > 交付时须对照本节逐项核对,不能只看 CI 绿。**
+>
+> **truncate 协议 → 增量游标协议的一次性切换(2026-12-07)**:
+> 旧「读到 EOF → 截断为 0」协议依赖「caddy 以 O_APPEND 写文件」,被实测证伪——
+> truncate 后 caddy 的 fd 写偏移不回卷,继续从旧偏移追加 ⇒ 文件头留下 NUL 稀疏洞,
+> 逻辑大小单调增长(生产实测 94MB 逻辑 / 136KB 磁盘,~27MB/天;数据本身没丢没重,
+> 只是消费端空扫描逐日恶化)。新版随镜像发布后,**宿主机一次性做**:
+> ① `mv workspace/caddy-logs/access.json workspace/caddy-logs/access.json.sparse-old`
+>   (caddy 旧 fd 继续写被改名文件,mv 到下一步重建之间的请求行随改名文件丢弃——
+>   秒级爬虫统计误差,可接受);
+> ② 重建 caddy(加载带 `roll_size` 的新 Caddyfile,新 access.json 从 0 写):
+>   `sudo -n docker compose --env-file .env.prod -f docker/docker-compose.prod.yml up -d caddy`
+>   (1~3 秒线上闪断);
+> ③ 手动补跑一次 ingest 验证:首跑游标不存在 ⇒ 全量消费当前文件后游标落 EOF;
+>   或检测到「游标偏移 > 文件大小 / 存在滚动文件」⇒ 游标归零重读——两种时序都收敛到
+>   干净状态;看板「数据更新于」开始移动;
+> ④ 核对 `access.json.sparse-old` 无增长后删除(内容已全部在聚合表)。
+> 游标文件损坏的处理:脚本会失败并红卡,不会静默全量重消费(那会重复计数);
+> 人工核对后删除游标文件即认可重消费(接受一轮重复计数)或恢复其内容。
 
 ## 6. 从旧 WP 栈切换
 
