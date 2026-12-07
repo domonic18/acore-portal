@@ -63,38 +63,69 @@ export function isRolledGzFile(name: string, logStem: string): boolean {
  * 行扫描器:跨 chunk 行拼接,只消费「截至最后一个完整 \n」的字节(尾随半行留下轮)。
  * consumedBytes 是字节口径;chunk 边界切在 UTF-8 多字节字符中间时由缓冲拼接兜住
  * (\n 0x0A 不会出现在多字节序列内部,按字节找行边界安全)。
+ *
+ * 超长无换行段丢弃(2026-12-07 生产事故):caddy roll 会把**含 NUL 稀疏洞的主文件**
+ * 整个 gzip(洞可压 ~1000:1),解压回来是上百 MB **无换行符的 NUL 流**——缓冲会
+ * 无限增长且每次 concat 全量拷贝(O(n²)),生产实测烧 CPU 卡死 5 分钟以上。
+ * 真实访问日志行几 KB 顶天,无换行累积超过 MAX_LINE_BYTES 即整段丢弃:
+ * 行不产出,但字节数**计入 consumedBytes**(主文件游标是物理偏移,不推进过洞
+ * 会让游标永远卡在洞前每轮重读);丢弃量经 droppedBytes() 供脚本日志观测。
  */
+export const MAX_LINE_BYTES = 1024 * 1024;
+
 export function createLineSplitter() {
   let buf: Buffer = Buffer.alloc(0);
   let consumed = 0;
+  let dropped = 0;
+  const dropOversize = (): void => {
+    dropped += buf.length;
+    consumed += buf.length;
+    buf = Buffer.alloc(0);
+  };
   return {
     push(chunk: Buffer): string[] {
       buf = buf.length === 0 ? chunk : Buffer.concat([buf, chunk]);
       const last = buf.lastIndexOf(0x0a);
-      if (last === -1) return [];
+      if (last === -1) {
+        if (buf.length > MAX_LINE_BYTES) dropOversize();
+        return [];
+      }
       const segment = buf.subarray(0, last + 1);
       buf = buf.subarray(last + 1);
       consumed += last + 1;
-      return segment
-        .toString("utf8")
-        .split("\n")
-        .filter((line) => line.length > 0);
+      if (buf.length > MAX_LINE_BYTES) dropOversize();
+      const lines: string[] = [];
+      for (const part of segment.toString("utf8").split("\n")) {
+        if (part.length === 0) continue;
+        if (part.includes("\0")) {
+          // 洞段残留(<1MB 未触发整段丢弃)与洞后首行粘连的垃圾行:
+          // caddy JSON 日志行不含裸 NUL,整行弃置(字节数已随 segment 计入消费)
+          dropped += Buffer.byteLength(part) + 1;
+          continue;
+        }
+        lines.push(part);
+      }
+      return lines;
     },
-    /** 已消费字节数(完整行部分;半行不计) */
+    /** 已消费字节数(完整行 + 丢弃的洞段;半行不计) */
     consumedBytes(): number {
       return consumed;
+    },
+    /** 已丢弃字节(超长无换行段 + 含 NUL 粘连行;观测口径,不影响协议) */
+    droppedBytes(): number {
+      return dropped;
     },
   };
 }
 
 /**
  * 主文件增量读:从 start 偏移流式读到 EOF,返回完整行与已消费字节数
- * (调用方的新游标 = start + bytes;bytes 恒落在完整行边界)。
+ * (调用方的新游标 = start + bytes;bytes 恒落在完整行边界,含丢弃的洞段)。
  */
 export async function readNewLines(
   filePath: string,
   start: number,
-): Promise<{ lines: string[]; bytes: number }> {
+): Promise<{ lines: string[]; bytes: number; dropped: number }> {
   const splitter = createLineSplitter();
   const lines: string[] = [];
   const stream = createReadStream(filePath, { start });
@@ -102,7 +133,7 @@ export async function readNewLines(
     lines.push(...splitter.push(chunk as Buffer));
   }
   // EOF:尾随半行留在缓冲外不消费(游标不推进过它),下轮从头重读
-  return { lines, bytes: splitter.consumedBytes() };
+  return { lines, bytes: splitter.consumedBytes(), dropped: splitter.droppedBytes() };
 }
 
 /**
@@ -111,7 +142,7 @@ export async function readNewLines(
  */
 export async function readRolledGzLines(
   filePath: string,
-): Promise<{ lines: string[]; bytes: number }> {
+): Promise<{ lines: string[]; bytes: number; dropped: number }> {
   const splitter = createLineSplitter();
   const lines: string[] = [];
   let decompressed = 0;
@@ -126,5 +157,5 @@ export async function readRolledGzLines(
       },
     }),
   );
-  return { lines, bytes: decompressed };
+  return { lines, bytes: decompressed, dropped: splitter.droppedBytes() };
 }
