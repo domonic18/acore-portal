@@ -21,7 +21,7 @@ export function buildEdgeIngestFailureCard(input: EdgeIngestFailureCardInput): F
     template: "red",
     fields: [
       { label: "失败时间", value: formatDateTime(input.at ?? new Date()) },
-      { label: "影响", value: "本轮日志未入库;文件未截断,下轮自动重试" },
+      { label: "影响", value: "本轮日志未入库;游标未推进,下轮自动重试" },
     ],
     body: `**失败原因**\n${input.reason || "(未记录)"}`,
     note: "老克塔运营告警 · 边缘日志管道 · 持续失败请检查 crontab 与 /logs 挂载",
