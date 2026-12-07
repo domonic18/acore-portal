@@ -7,7 +7,10 @@
  * 消费协议(2026-12-07 增量游标,取代「读到 EOF → 截断」——caddy 的 file writer
  * 并非 O_APPEND:truncate 后 fd 写偏移不回卷,文件头留下 NUL 稀疏洞且逻辑大小
  * 单调增长,生产实测 94MB/136KB。协议细节见 edge-log-cursor.ts 头注释):
- *   1. 主文件从游标偏移增量读到 EOF,只消费完整行(半行留下轮);
+ *   1. 主文件从游标偏移增量读到 EOF,只消费完整行(半行留下轮);超长无换行段/
+ *      含 NUL 行按洞垃圾丢弃但游标照常推进——caddy roll 会把**含 NUL 稀疏洞的
+ *      主文件**整个 gzip,解压是上百 MB 无换行 NUL 流(2026-12-07 生产卡死事故,
+ *      详见 edge-log-cursor.ts 的 createLineSplitter);
  *   2. 滚动文件(<stem>-<时间戳>-size.json.gz)按文件名序全量消费;
  *   3. 事务批量 upsert,失败即回滚且**游标不动**,下轮原样重读——不丢数据、不重复计数;
  *   4. 落库成功后推进游标(原子替换)+ 删除已消费的滚动文件。
@@ -163,13 +166,18 @@ async function main() {
     const lines: EdgeAccessLine[] = [];
     const consumedGz: string[] = [];
     for (const name of pendingGz) {
-      const { lines: raw, bytes } = await readRolledGzLines(path.join(LOG_DIR, name));
+      const { lines: raw, bytes, dropped } = await readRolledGzLines(path.join(LOG_DIR, name));
       lines.push(...(await parseLines(raw)));
       consumedGz.push(name);
-      console.log(`[edge-traffic-ingest] 滚动文件 ${name}:解压 ${bytes} 字节`);
+      console.log(
+        `[edge-traffic-ingest] 滚动文件 ${name}:解压 ${bytes} 字节${dropped > 0 ? `(含洞垃圾丢弃 ${dropped})` : ""}`,
+      );
     }
-    const { lines: raw, bytes } = await readNewLines(LOG_PATH, offset);
+    const { lines: raw, bytes, dropped: mainDropped } = await readNewLines(LOG_PATH, offset);
     lines.push(...(await parseLines(raw)));
+    if (mainDropped > 0) {
+      console.log(`[edge-traffic-ingest] 主文件洞垃圾丢弃 ${mainDropped} 字节`);
+    }
 
     // 先落库后推进游标:落库失败(事务回滚)游标不动,下轮原样重读
     const rows = aggregateEdgeLines(lines);

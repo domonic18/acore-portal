@@ -102,6 +102,46 @@ describe("createLineSplitter", () => {
     const s = createLineSplitter();
     expect(s.push(Buffer.from("a\n\nb\n"))).toEqual(["a", "b"]);
   });
+
+  it("超长无换行段(稀疏洞 NUL 流)整段丢弃:不产出行,但字节计入消费推进游标", () => {
+    const s = createLineSplitter();
+    // >1MB 无换行(NUL 洞形态)——分段喂,模拟流式 chunk
+    const hole = Buffer.alloc(600 * 1024, 0);
+    expect(s.push(hole)).toEqual([]);
+    expect(s.push(hole)).toEqual([]); // 累计 1.2MB,超出 MAX_LINE_BYTES 即丢弃
+    expect(s.droppedBytes()).toBe(1200 * 1024);
+    expect(s.consumedBytes()).toBe(1200 * 1024); // 游标口径必须推进过洞
+    // 洞后真实行照常消费
+    expect(s.push(Buffer.from("real\n"))).toEqual(["real"]);
+    expect(s.consumedBytes()).toBe(1200 * 1024 + 5);
+  });
+
+  it("换行后的残留超长段同样丢弃(洞紧跟完整行尾部)", () => {
+    const s = createLineSplitter();
+    const hole = Buffer.alloc(1200 * 1024, 0);
+    expect(s.push(Buffer.from("ok\n"))).toEqual(["ok"]);
+    expect(s.push(hole)).toEqual([]); // chunk 内无换行且缓冲超限 → 在 push 末尾丢弃
+    expect(s.droppedBytes()).toBe(1200 * 1024);
+    expect(s.consumedBytes()).toBe(3 + 1200 * 1024);
+  });
+
+  it("正常日志行(几 KB)远低于上限,不受丢弃逻辑影响", () => {
+    const s = createLineSplitter();
+    const line = `{"log":"${"x".repeat(10 * 1024)}"}\n`;
+    expect(s.push(Buffer.from(line))).toEqual([line.slice(0, -1)]);
+    expect(s.droppedBytes()).toBe(0);
+    expect(s.consumedBytes()).toBe(line.length);
+  });
+
+  it("洞残留(<上限)与真实行粘连的含 NUL 行被过滤,后续行不受影响", () => {
+    const s = createLineSplitter();
+    const residue = Buffer.alloc(512 * 1024, 0); // < 1MB,不触发整段丢弃
+    expect(s.push(residue)).toEqual([]);
+    expect(s.droppedBytes()).toBe(0);
+    expect(s.push(Buffer.from('{"a":1}\n{"b":2}\n'))).toEqual(['{"b":2}']); // 首行粘 NUL 被滤
+    expect(s.droppedBytes()).toBe(512 * 1024 + 8); // 粘连行(524288+7+换行)计入观测口径
+    expect(s.consumedBytes()).toBe(512 * 1024 + 16); // 游标口径推进过全部字节
+  });
 });
 
 describe("readNewLines(真实文件)", () => {
@@ -116,15 +156,15 @@ describe("readNewLines(真实文件)", () => {
     await writeFile(file, "line1\nline2\n");
 
     const first = await readNewLines(file, 0);
-    expect(first).toEqual({ lines: ["line1", "line2"], bytes: 12 });
+    expect(first).toEqual({ lines: ["line1", "line2"], bytes: 12, dropped: 0 });
 
     await writeFile(file, "line1\nline2\nline3\nhalf-line");
     const second = await readNewLines(file, first.bytes);
-    expect(second).toEqual({ lines: ["line3"], bytes: 6 });
+    expect(second).toEqual({ lines: ["line3"], bytes: 6, dropped: 0 });
 
     await writeFile(file, "line1\nline2\nline3\nhalf-line\nline4\n");
     const third = await readNewLines(file, first.bytes + second.bytes);
-    expect(third).toEqual({ lines: ["half-line", "line4"], bytes: 16 });
+    expect(third).toEqual({ lines: ["half-line", "line4"], bytes: 16, dropped: 0 });
   });
 
   it("start 偏移到 EOF 无新数据时返回空", async () => {
@@ -132,7 +172,7 @@ describe("readNewLines(真实文件)", () => {
     const file = path.join(dir, "access.json");
     await writeFile(file, "only\n");
     const res = await readNewLines(file, 5);
-    expect(res).toEqual({ lines: [], bytes: 0 });
+    expect(res).toEqual({ lines: [], bytes: 0, dropped: 0 });
   });
 });
 
@@ -149,6 +189,25 @@ describe("readRolledGzLines(真实 gz)", () => {
     await writeFile(gzPath, gzipSync(Buffer.from(content)));
     const res = await readRolledGzLines(gzPath);
     expect(res.lines).toEqual(["a", "bb", "ccc"]);
+    expect(res.bytes).toBe(content.length);
+    expect(res.dropped).toBe(0);
+  });
+
+  it("含稀疏洞的滚动 gz(生产事故形态):洞段丢弃不产出行,洞后真实行照常解析", async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "edge-cursor-"));
+    const gzPath = path.join(dir, "access-2026-12-07T01-01-33.117-size.json.gz");
+    // caddy roll 把含洞主文件整个 gzip:洞(NUL 流,无换行)夹着真实行;
+    // 洞残留与首条真实行的粘连行(含 NUL)被过滤,后续行不受影响。
+    // 丢弃量与解压 chunk 边界相关,只断言 > 0。
+    const content = Buffer.concat([
+      Buffer.alloc(1200 * 1024, 0),
+      Buffer.from(`{"status":200}\n{"status":404}\n`),
+    ]);
+    await writeFile(gzPath, gzipSync(content));
+    const res = await readRolledGzLines(gzPath);
+    expect(res.lines).toEqual([`{"status":404}`]);
+    expect(res.dropped).toBeGreaterThan(0);
+    expect(res.dropped).toBeLessThan(content.length);
     expect(res.bytes).toBe(content.length);
   });
 });
