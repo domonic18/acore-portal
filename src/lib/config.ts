@@ -3,6 +3,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/business";
 import { STATUS_CONFIG_KEYS } from "@/constants/status";
 import { DEFAULT_THEME, THEME_IDS, isThemeId } from "@/constants/theme";
+import {
+  SERVICE_TRAFFIC_SOURCES_KEY,
+  SERVICE_TRAFFIC_SOURCE_ID_PATTERN,
+} from "@/constants/service-traffic";
 
 /**
  * 系统配置唯一入口:SMTP/SOAP/游戏库连接串/站点地址等业务通道配置存 system_config 表,
@@ -29,6 +33,40 @@ export const DEFAULT_SITE_COPYRIGHT_EN = [
 /** 页脚站点名与副标题默认值(后台可改,存 site.name / site.tagline) */
 export const DEFAULT_SITE_NAME = "老克塔 LoktaCN";
 export const DEFAULT_SITE_TAGLINE = "怀旧公益项目(非营利)";
+
+/**
+ * 外部服务流量导出源(服务流量导出契约 v1,消费侧):id 即契约 service 标识
+ * (与响应体 service 回显比对,防「配置写错源」静默串数据),url 为导出端点地址,
+ * token 为 Bearer 令牌(敏感口径:只写不读、后台掩码、审计不落值;缺省=不带鉴权头)。
+ * 后台保存路径复用本 schema 做入参校验。
+ */
+export const serviceTrafficSourceSchema = z.object({
+  id: z
+    .string()
+    .regex(SERVICE_TRAFFIC_SOURCE_ID_PATTERN, "须为小写字母/数字/-/_,字母数字开头,≤32 字符"),
+  url: z.string().regex(/^https?:\/\/\S+$/, "须为 http(s) 地址"),
+  token: z.string().min(1).optional(),
+});
+export type ServiceTrafficSource = z.infer<typeof serviceTrafficSourceSchema>;
+
+const serviceTrafficSourcesSchema = z
+  .array(serviceTrafficSourceSchema)
+  .refine((list) => new Set(list.map((s) => s.id)).size === list.length, { message: "源 id 重复" });
+
+/**
+ * KV 行里 sources 的原始值 → 配置树入参:缺行/空白 = 未接入([]);
+ * 非法 JSON 原样交 schema 报「期望数组」(配错 fail-fast,与 eluna 配错同口径,
+ * 错误只报路径不回显值)。
+ */
+function parseServiceTrafficSources(raw: string | undefined): unknown {
+  const text = raw?.trim();
+  if (!text) return [];
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
 
 const configSchema = z.object({
   app: z.object({
@@ -209,6 +247,12 @@ const configSchema = z.object({
       retentionDays: z.coerce.number().int().min(0).max(365).default(30),
     })
     .optional(),
+  // 外部服务流量导出源(服务流量导出契约 v1):一组 JSON 数组存单键
+  // serviceTraffic.sources;默认 [] = 未接入,cron 与看板面板整体按「未接入」处理,
+  // 对任何外部服务零硬依赖
+  serviceTraffic: z.object({
+    sources: serviceTrafficSourcesSchema.default([]),
+  }),
 });
 
 export type SystemConfig = z.infer<typeof configSchema>;
@@ -352,6 +396,9 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       flat["backup.retentionDays"] !== undefined
         ? { retentionDays: flat["backup.retentionDays"] ?? "30" }
         : undefined,
+    serviceTraffic: {
+      sources: parseServiceTrafficSources(flat[SERVICE_TRAFFIC_SOURCES_KEY]),
+    },
   };
 }
 

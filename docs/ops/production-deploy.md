@@ -256,6 +256,7 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
   助手会话清理的宿主编排脚本 `scripts/cron/assistant-cleanup-run.sh` 同样在 `ASSETS` 内(口径同上)。
   积分对账的宿主编排脚本 `scripts/cron/reconcile-points-run.sh` 亦同;
   边缘日志消费的宿主编排脚本 `scripts/cron/edge-traffic-ingest-run.sh` 亦同(#303 爬虫统计)。
+  外部服务流量拉取的宿主编排脚本 `scripts/cron/service-traffic-ingest-run.sh` 亦同。
 - **crontab 挂在部署根下**(运维账号家目录的 `logs/` 须可写,cron 不在 docker 组,
   脚本自探 `docker` → `sudo -n docker`):
 
@@ -268,6 +269,8 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 30 2 * * * /home/ubuntu/acore-portal/scripts/cron/reconcile-points-run.sh >> /home/ubuntu/logs/acore-reconcile/reconcile-points.log 2>&1
 # 边缘日志消费(5 分钟;Caddy access log 边缘窗口短,爬虫流量须及时落库,否则滚动即丢)
 */5 * * * * /home/ubuntu/acore-portal/scripts/cron/edge-traffic-ingest-run.sh >> /home/ubuntu/logs/acore-edge/edge-traffic.log 2>&1
+# 外部服务流量拉取(5 分钟;按后台登记的源拉取对方的只读流量导出接口,落库进统计看板)
+*/5 * * * * /home/ubuntu/acore-portal/scripts/cron/service-traffic-ingest-run.sh >> /home/ubuntu/logs/acore-service-traffic/service-traffic.log 2>&1
 ```
 
 > **积分对账的结果同步飞书**(2026-11-19):对账是无人值守的定时任务,
@@ -345,6 +348,32 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > ④ 核对 `access.json.sparse-old` 无增长后删除(内容已全部在聚合表)。
 > 游标文件损坏的处理:脚本会失败并红卡,不会静默全量重消费(那会重复计数);
 > 人工核对后删除游标文件即认可重消费(接受一轮重复计数)或恢复其内容。
+
+> **外部服务流量拉取(服务流量导出契约 v1 消费侧,2026-12-17)**:门户按
+> 「设置 › 外部服务流量」登记的源,每 5 分钟逐个拉取对方暴露的只读导出接口
+> (`GET <url>?from=&to=`,`Authorization: Bearer <token>`;响应只含聚合计数——小时桶
+> 按 kind / 路由 / 状态码类别 / 爬虫的 PV 与 UTC 自然日的 UV,不含 IP / 查询词等原始数据),
+> 经 zod 校验后**绝对值 upsert** 落 `service_traffic_hourly` / `service_traffic_daily`
+> (契约幂等口径:窗口重叠重拉不累加)。窗口不设游标文件:起点从库里推
+> (该源最近已入库小时 − 1h,上限回补 48h)。告警口径同边缘日志消费:
+> **只在失败时发红卡**(按源列失败原因,不含令牌与响应体);
+> 心跳在看板「外部服务流量」面板每张卡的「数据更新于」。
+> **接入步骤**(代码随发布下发后):
+> ① 后台「设置 › 外部服务流量」登记源:服务 id(须与对方响应体 `service` 一致,否则
+>   拉取报错不静默串数据)+ 导出地址 + Bearer 令牌(明文落 `system_config` 单键
+>   `serviceTraffic.sources`,列表只回掩码、审计不记值);可先点「测试拉取」验证
+>   地址 / 令牌 / 契约三件事再接入;未登记任何源 = 功能未接入,脚本退出 0、看板显示「未接入」;
+> ② 装宿主 crontab 行(上文 §5 的 `*/5` 那条)+ 建 `~/logs/acore-service-traffic` 日志目录;
+> ③ 手动补跑一次验证全链(看板该服务卡「数据更新于」开始移动):
+>
+> ```bash
+> sudo -n docker exec acore-portal-prod-web-1 \
+>   node_modules/.bin/tsx --conditions=react-server scripts/cron/service-traffic-ingest.ts
+> ```
+>
+> 常见失败:HTTP 401 = 令牌缺失/错误;HTTP 404 = 对方未开启导出;
+> 「响应不符合契约」= 对方版本不兼容(消费侧只认 `version === 1`,未知字段剥离、未知 kind 容忍)。
+> 聚合行 90 天保留(脚本顺带清理);移除源不删历史行(看板按已配置源过滤,到期自动清理)。
 
 ## 6. 从旧 WP 栈切换
 
