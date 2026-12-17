@@ -3,6 +3,7 @@ import { requireAdmin } from "@/server/session-guard";
 import { getDashboard } from "@/server/services/stats/dashboard";
 import { getProductSales } from "@/server/services/stats/sales";
 import { getEdgeSpiderView } from "@/server/services/stats/edge-traffic";
+import { getServiceTrafficView } from "@/server/services/stats/service-traffic";
 import { getStatsOverview } from "@/server/services/stats/overview";
 import {
   getOnlineVisitors,
@@ -30,6 +31,7 @@ import {
   StatsRecentVisitsPanel,
 } from "@/components/admin/stats/panels-live";
 import { StatsRegionMapPanel } from "@/components/admin/stats/panels-region";
+import { StatsServiceTrafficPanel } from "@/components/admin/stats/panels-service-traffic";
 import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
 
 /**
@@ -38,7 +40,8 @@ import { getVisitorRegionView } from "@/server/services/stats/visitor-region";
  * KPI 概览行(带环比) → 访问趋势(区间切换) → 当前在线 / 最近访问
  * → 页面访问(24h) / 访客时段分布 → 流量来源 / 访客画像
  * → 热门页面 / 搜索引擎与引荐(搜索词并入) → 文章阅读 Top / 商品销量
- * → 爬虫与边缘流量(全宽矮条) → 访客归属地分布(末位)。
+ * → 爬虫与边缘流量(全宽矮条) → 外部服务流量(已接入的外部服务各一张卡)
+ * → 访客归属地分布(末位)。
  * 转化漏斗已从统计页移除(/admin 首页仍消费 getDashboard().funnel);
  * 404 路径 Top 移入安全看板(/admin/stats/security)。
  *
@@ -65,21 +68,24 @@ export default async function AdminStatsPage({
     ? new Date(Date.now() - rangeDays * DAY_MS)
     : new Date(0);
 
-  const [overview, data, sales, spider, online, recentVisits, region] = await Promise.all([
-    getStatsOverview(range),
-    getDashboard(),
-    getProductSales({
-      limit: 10,
-      since:
-        salesRange === "30d" ? new Date(Date.now() - 30 * DAY_MS) : undefined,
-    }),
-    getEdgeSpiderView({ since: rangeStart }).catch(() => ({
-      lastIngestAt: null,
-      today: { botRequests: 0, totalRequests: 0, botShare: 0 },
-      vendors: [],
-      statuses: [],
-    })),
-    getOnlineVisitors().catch(() => ({
+  const [overview, data, sales, spider, serviceTraffic, online, recentVisits, region] =
+    await Promise.all([
+      getStatsOverview(range),
+      getDashboard(),
+      getProductSales({
+        limit: 10,
+        since:
+          salesRange === "30d" ? new Date(Date.now() - 30 * DAY_MS) : undefined,
+      }),
+      getEdgeSpiderView({ since: rangeStart }).catch(() => ({
+        lastIngestAt: null,
+        today: { botRequests: 0, totalRequests: 0, botShare: 0 },
+        vendors: [],
+        statuses: [],
+      })),
+      // null = 查询失败,面板单独提示(与「未接入」区分);未配置源时返回空列表
+      getServiceTrafficView({ since: rangeStart }).catch(() => null),
+      getOnlineVisitors().catch(() => ({
       total: 0,
       userCount: 0,
       guestCount: 0,
@@ -189,6 +195,9 @@ export default async function AdminStatsPage({
 
         {/* 爬虫与边缘流量(2026-12-03 用户反馈:独立大板块突兀,整合为全宽状态条) */}
         <StatsSpiderPanel className="xl:col-span-12" spider={spider} />
+
+        {/* 外部服务流量:拉取各外部服务的只读流量导出(未接入时整板显示「未接入」) */}
+        <StatsServiceTrafficPanel className="xl:col-span-12" view={serviceTraffic} />
 
         {/* 访客归属地分布(2026-12-03):按用户确认的浏览顺序置于页面末位 */}
         <StatsRegionMapPanel className="xl:col-span-12" region={region} />
