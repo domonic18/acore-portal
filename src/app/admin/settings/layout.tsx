@@ -21,6 +21,7 @@ export default function AdminSettingsLayout({
           { href: "/admin/settings/security", label: "安全" },
           { href: "/admin/settings/storage", label: "存储与备份" },
           { href: "/admin/settings/mcp", label: "MCP 接入" },
+          { href: "/admin/settings/service-traffic", label: "外部服务流量" },
           { href: "/admin/settings/point-rules", label: "积分规则" },
         ]}
       />

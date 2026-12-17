@@ -992,6 +992,49 @@ model EdgeRequestAgg {
   @@map("edge_request_agg")
 }
 
+/// 外部服务流量小时聚合(服务流量导出契约 v1):cron 定时拉取各生产者暴露的
+/// 只读导出端点后,按 服务 × UTC 小时桶 × kind × 路由 × 状态码类别 × 爬虫
+/// upsert **绝对值**(幂等口径:窗口重叠重拉不累加)。
+/// 只存聚合计数,不含 IP / 查询词等原始数据(契约本身就不导出);
+/// 90 天保留,cron 内惰性清理。看板「外部服务流量」面板的事实源。
+model ServiceTrafficHourly {
+  id         BigInt   @id @default(autoincrement())
+  /// 生产者稳定标识(system_config serviceTraffic.sources[].id,非本站服务名)
+  service    String   @db.VarChar(64)
+  bucketHour DateTime @map("bucket_hour") @db.DateTime(3) // UTC 整点小时桶
+  /// 流量类别(page/api/tooltip/embed/mcp/static/other;未知 kind 按不透明串原样存)
+  kind       String   @db.VarChar(32)
+  /// 路由域短名(小写字母/数字/-/_);"*" = 不区分路由
+  route      String   @db.VarChar(32)
+  /// HTTP 状态码类别 1–5
+  status     Int
+  isBot      Boolean  @map("is_bot")
+  pv         Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, bucketHour, kind, route, status, isBot])
+  @@index([bucketHour])
+  @@map("service_traffic_hourly")
+}
+
+/// 外部服务流量日 UV(服务流量导出契约 v1):生产者按 UTC 自然日 × kind × 爬虫
+/// 给出去重访客数(HyperLogLog 估算,访客 = IP + 日盐哈希,不存原始 IP),
+/// 本表按绝对值 upsert;契约日 UV 不分路由(route 恒为 *),故不落 route 列。
+/// 注意 day 是 **UTC** 自然日(契约口径),与站内其他日表的北京自然日不同。
+model ServiceTrafficDaily {
+  id        BigInt   @id @default(autoincrement())
+  service   String   @db.VarChar(64)
+  /// UTC 自然日 YYYY-MM-DD
+  day       String   @db.Char(10)
+  kind      String   @db.VarChar(32)
+  isBot     Boolean  @map("is_bot")
+  uv        Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, day, kind, isBot])
+  @@map("service_traffic_daily")
+}
+
 /// AI 助手日聚合用量(M9 W8):看板「AI 助手」面板的聚合事实源。
 /// 调用量/token/失败按北京自然日聚合;问题词另表存脱敏词计数(不存对话正文)
 model AssistantUsage {

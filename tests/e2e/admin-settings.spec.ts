@@ -194,6 +194,7 @@ test.describe.serial("admin 设置页", () => {
       ["/admin/settings/mail", ["smtp", "notify"]],
       ["/admin/settings/security", ["captcha", "security"]],
       ["/admin/settings/storage", ["cos", "backup"]],
+      ["/admin/settings/service-traffic", ["serviceTraffic"]],
     ];
     for (const [path, groups] of tabs) {
       await page.goto(path);
