@@ -1,0 +1,287 @@
+"use client";
+
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { errorMessage, requestJson } from "@/lib/api-client";
+import { useHydrated } from "@/lib/use-hydrated";
+import type { ServiceTrafficSourceAdminView } from "@/constants/service-traffic";
+
+type Busy = "add" | "test" | `test:${string}` | `delete:${string}` | null;
+
+type TestResult = { ok: boolean; message: string; latencyMs: number };
+type SourcesView = { sources: ServiceTrafficSourceAdminView[] };
+
+const JSON_HEADERS = { "content-type": "application/json" };
+
+/**
+ * 后台「设置 › 外部服务流量」源管理(服务流量导出契约 v1,消费侧):
+ * 已接入源列表(令牌只回掩码)+ 新增表单 + 删除(二次确认)+ 测试拉取
+ * (用未保存的候选值真的拉一次,验证地址/令牌/契约)。增删即时生效,
+ * 定时任务按源列表拉取;未接入任何源时看板显示「未接入」。
+ */
+export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSourceAdminView[] }) {
+  const [sources, setSources] = useState(initial);
+  const [form, setForm] = useState({ id: "", url: "", token: "" });
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const hydrated = useHydrated();
+
+  function applyView(body: SourcesView) {
+    setSources(body.sources);
+  }
+
+  /** 测试拉取:令牌留空时服务端沿用已保存源的现值(新增前测试即无令牌) */
+  async function runTest(target: { id: string; url: string; token: string }, key: Busy) {
+    if (busy) return;
+    setBusy(key);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await requestJson<TestResult>("/api/admin/settings/test/service-traffic", {
+        method: "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify(target),
+      });
+      if (result.ok) {
+        setNotice(`${target.id}:拉取成功(${result.latencyMs} ms)— ${result.message}`);
+      } else {
+        setError(`${target.id}:拉取失败 — ${result.message}`);
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function add() {
+    if (busy) return;
+    setBusy("add");
+    setError(null);
+    setNotice(null);
+    try {
+      const body = await requestJson<SourcesView>("/api/admin/settings/service-traffic", {
+        method: "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify({
+          id: form.id.trim(),
+          url: form.url.trim(),
+          token: form.token.trim(),
+        }),
+      });
+      applyView(body);
+      setForm({ id: "", url: "", token: "" });
+      setNotice(`已接入 ${body.sources.length} 个源;定时任务每 5 分钟拉取,看板 5 分钟内出数据。`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(id: string) {
+    if (busy) return;
+    setBusy(`delete:${id}`);
+    setError(null);
+    setNotice(null);
+    try {
+      await requestJson(`/api/admin/settings/service-traffic/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      setSources((prev) => prev.filter((s) => s.id !== id));
+      setConfirmDelete(null);
+      setNotice(`已移除源 ${id}(已入库的历史数据保留,到期自动清理)。`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const disabled = busy !== null || !hydrated;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? (
+        <p
+          role="alert"
+          data-testid="service-traffic-error"
+          className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger"
+        >
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p
+          role="status"
+          data-testid="service-traffic-notice"
+          className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px] text-ok-bright"
+        >
+          {notice}
+        </p>
+      ) : null}
+
+      <section
+        data-testid="settings-group-serviceTraffic"
+        className="flex flex-col gap-3 rounded-xl border border-line bg-panel-strong p-4"
+      >
+        <div>
+          <h2 className="font-semibold text-heading">已接入的服务</h2>
+          <p className="text-xs text-muted">
+            每个服务暴露一个只读的流量导出接口(只含聚合计数),门户每 5 分钟拉取一次; 源 id
+            须与服务回显的标识一致。未接入时看板「外部服务流量」显示「未接入」。
+          </p>
+        </div>
+
+        {sources.length === 0 ? (
+          <p data-testid="service-traffic-empty" className="text-[13px] text-muted">
+            尚未接入任何外部服务。
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {sources.map((s) => (
+              <li
+                key={s.id}
+                data-testid={`service-traffic-source-${s.id}`}
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel-inset px-3 py-2.5"
+              >
+                <code className="font-mono text-[13px] font-semibold text-heading">{s.id}</code>
+                <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-body">
+                  {s.url}
+                </code>
+                <span className="text-[12.5px] text-muted">
+                  令牌 <code className="font-mono">{s.maskedToken || "未设置"}</code>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() =>
+                      void runTest({ id: s.id, url: s.url, token: "" }, `test:${s.id}`)
+                    }
+                  >
+                    {busy === `test:${s.id}` ? "拉取中…" : "测试拉取"}
+                  </Button>
+                  {confirmDelete === s.id ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => void remove(s.id)}
+                      >
+                        确认移除
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => setConfirmDelete(null)}
+                      >
+                        取消
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      disabled={disabled}
+                      onClick={() => setConfirmDelete(s.id)}
+                    >
+                      移除
+                    </Button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section
+        data-testid="service-traffic-add"
+        className="flex flex-col gap-3 rounded-xl border border-line bg-panel-strong p-4"
+      >
+        <div>
+          <h2 className="font-semibold text-heading">接入新服务</h2>
+          <p className="text-xs text-muted">
+            令牌明文落库、只写不读(列表只回掩码,审计不记值);留空 = 不带鉴权头。
+            换令牌请「移除」后重新接入。
+          </p>
+        </div>
+
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void add();
+          }}
+        >
+          <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
+            <span className="w-56 shrink-0 text-muted">服务 id</span>
+            <Input
+              data-testid="service-traffic-input-id"
+              value={form.id}
+              placeholder="小写字母/数字/-/_,如 example-service"
+              onChange={(e) => setForm((f) => ({ ...f, id: e.target.value }))}
+              className="w-72 py-1 font-mono"
+              autoComplete="off"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
+            <span className="w-56 shrink-0 text-muted">导出地址</span>
+            <Input
+              data-testid="service-traffic-input-url"
+              type="url"
+              value={form.url}
+              placeholder="https://example.com/api/internal/traffic"
+              onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
+              className="w-72 py-1 font-mono"
+              autoComplete="off"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
+            <span className="w-56 shrink-0 text-muted">访问令牌</span>
+            <Input
+              data-testid="service-traffic-input-token"
+              type="password"
+              value={form.token}
+              placeholder="Bearer 令牌(未开鉴权可留空)"
+              onChange={(e) => setForm((f) => ({ ...f, token: e.target.value }))}
+              className="w-72 py-1"
+              autoComplete="new-password"
+            />
+          </label>
+          <div className="flex items-center gap-3">
+            <Button type="submit" variant="primary" disabled={disabled || !form.id || !form.url}>
+              {busy === "add" ? "接入中…" : "接入"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled || !form.id || !form.url}
+              onClick={() =>
+                void runTest(
+                  { id: form.id.trim(), url: form.url.trim(), token: form.token.trim() },
+                  "test",
+                )
+              }
+            >
+              {busy === "test" ? "拉取中…" : "测试拉取"}
+            </Button>
+            <span className="text-[12px] text-muted">测试拉取用当前填写值,不保存</span>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
