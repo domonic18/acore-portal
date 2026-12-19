@@ -676,7 +676,8 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
 
     await page.getByRole("link", { name: "发新帖", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/forum/${POST_BOARD_SLUG}/new$`));
-    await page.getByLabel(/标题/).fill(THREAD_TITLE);
+    // 限 role textbox:vditor 工具栏按钮「标题 <Ctrl+H>」异步渲染,与 getByLabel(/标题/) 撞名(strict 偶发)
+    await page.getByRole("textbox", { name: /标题/ }).fill(THREAD_TITLE);
     await fillComposer(page, "欢迎来到**发帖测试**主题。\n\n第二段内容。");
     await page.getByRole("button", { name: "发布主题" }).click();
 
@@ -735,7 +736,7 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
   test("上传图片:上传→插入 Markdown→发布后图片回显(/uploads 本地回退)", async ({ page }) => {
     await login(page, "legacyuser", "oldpass123");
     await page.goto(`/forum/${POST_BOARD_SLUG}/new`);
-    await page.getByLabel(/标题/).fill(`E2E 上传图片主题 ${RUN}`);
+    await page.getByRole("textbox", { name: /标题/ }).fill(`E2E 上传图片主题 ${RUN}`);
     const composer = page.getByTestId("forum-composer");
     // vditor 上传项是 div[data-type=upload] 内嵌 input(非 button),直接对 input 派发
     await composer
@@ -758,7 +759,7 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
   test("受限色板:选中文字上色→发布后帖内 span.c-red 着色(编辑器升级)", async ({ page }) => {
     await login(page, "legacyuser", "oldpass123");
     await page.goto(`/forum/${POST_BOARD_SLUG}/new`);
-    await page.getByLabel(/标题/).fill(`E2E 色板主题 ${RUN}`);
+    await page.getByRole("textbox", { name: /标题/ }).fill(`E2E 色板主题 ${RUN}`);
     await fillComposer(page, "重点内容");
     // 选中整行 → 工具栏色板 → 红
     await page.keyboard.press("Home");
