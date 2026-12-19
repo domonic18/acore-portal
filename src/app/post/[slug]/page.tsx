@@ -12,7 +12,6 @@ import { getSidebarView } from "@/server/services/sidebar/view";
 import { ContentPanel } from "@/components/site/content-panel";
 import { ArticleTocBlock, ArticleTocRail } from "@/components/content/article-toc";
 import { ViewCounter } from "@/components/content/view-counter";
-import { WowheadTooltips } from "@/components/content/wowhead-tooltips";
 import { AnnouncementNoteCard } from "./announcement-note-card";
 
 /**
@@ -30,11 +29,7 @@ export async function generateMetadata({
   return { title: article ? `${article.title} · 老克塔` : "文章 · 老克塔" };
 }
 
-export default async function PostPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function PostPage({ params }: { params: { slug: string } }) {
   const slug = decodeURIComponent(params.slug);
   // 教程类内容已升格为静态页:旧 /post/ 链接(站内快捷入口/存量外链)永续 308 跳转
   const promoted = PROMOTED_GUIDE_MAP[slug];
@@ -69,18 +64,13 @@ export default async function PostPage({
               <span aria-hidden="true" className="text-muted">
                 ›
               </span>
-              <Link
-                href={`/${article.category.slug}`}
-                className="text-body hover:text-link"
-              >
+              <Link href={`/${article.category.slug}`} className="text-body hover:text-link">
                 {article.category.name}
               </Link>
             </nav>
 
             <header className="border-b border-line pb-5">
-              <h1 className="text-[32px] font-bold leading-[1.35] text-heading">
-                {article.title}
-              </h1>
+              <h1 className="text-[32px] font-bold leading-[1.35] text-heading">{article.title}</h1>
               <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
                 {published && <span>{published}</span>}
                 <span>{article.views} 次阅读</span>
@@ -98,10 +88,7 @@ export default async function PostPage({
 
             <ArticleTocBlock items={showToc ? toc : []} />
 
-            <div
-              className={MARKDOWN_BODY_CLS}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
+            <div className={MARKDOWN_BODY_CLS} dangerouslySetInnerHTML={{ __html: html }} />
 
             {(adjacent.prev || adjacent.next) && (
               <footer className="mt-10 grid gap-3 border-t border-line pt-5 sm:grid-cols-2">
@@ -143,7 +130,6 @@ export default async function PostPage({
       </div>
 
       <ViewCounter slug={article.slug} />
-      <WowheadTooltips />
     </main>
   );
 }
