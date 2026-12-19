@@ -8,6 +8,7 @@ import { HideOnAdmin } from "@/components/site/chrome-gate";
 import { SiteHeaderClient } from "@/components/site/header-client";
 import { PageViewBeacon } from "@/components/site/page-view-beacon";
 import { PortalPageBackground } from "@/components/site/portal-page-background";
+import { WowdbTooltips } from "@/components/content/wowdb-tooltips";
 import { getSiteFooterView, getSiteHeaderView } from "@/server/services/site/chrome";
 import { getActiveTheme } from "@/server/services/site/theme";
 import { getConfig } from "@/lib/config";
@@ -41,19 +42,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [header, footer, theme] = await Promise.all([
     getSiteHeaderView(),
     getSiteFooterView(),
     getActiveTheme(),
   ]);
   // 后台表面(middleware 打标):不挂门户装饰大图,省掉每页 244KB 的 background.jpg 下载
-  const isAdminSurface =
-    (await headers()).get(ADMIN_SURFACE_HEADER) === ADMIN_SURFACE_VALUE;
+  const isAdminSurface = (await headers()).get(ADMIN_SURFACE_HEADER) === ADMIN_SURFACE_VALUE;
   const pageBackground = backgroundLayer(
     "var(--theme-page-overlay)",
     theme.assets.pageBackgroundUrl,
@@ -88,6 +84,9 @@ export default async function RootLayout({
             />
           </HideOnAdmin>
           <PageViewBeacon />
+          <HideOnAdmin>
+            <WowdbTooltips />
+          </HideOnAdmin>
           <HideOnAdmin>
             <AssistantDrawer />
           </HideOnAdmin>
