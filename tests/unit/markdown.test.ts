@@ -154,6 +154,61 @@ describe("markdown 渲染管线(T008)", () => {
     expect(legacy).not.toContain("wowhead.com");
   });
 
+  it("nfuwow 链接改写为 db.lokta.cn 实体链接并标注 data-wowdb(含 60/70/80 与无斜杠写法)", async () => {
+    const { html } = await render(
+      [
+        "[首领](http://db.nfuwow.com/80/?npc=11518)",
+        '[任务](https://db.nfuwow.com/80/?quest=7508 "铸造奎尔塞拉")',
+        "[物品](https://db.nfuwow.com/70/?item=19019#stats)",
+        "[旧版无斜杠](http://db.nfuwow.com/80?npc=639)",
+        "[法术](https://db.nfuwow.com/60/?spell=133)",
+        "[物体](https://db.nfuwow.com/80/?object=179492)",
+      ].join("\n\n"),
+    );
+    expect(html).toContain('href="https://db.lokta.cn/npc/11518"');
+    expect(html).toContain('data-wowdb="npc=11518"');
+    expect(html).toContain('href="https://db.lokta.cn/quest/7508"');
+    expect(html).toContain('data-wowdb="quest=7508"');
+    expect(html).toContain('href="https://db.lokta.cn/item/19019"');
+    expect(html).toContain('data-wowdb="item=19019"');
+    expect(html).toContain('href="https://db.lokta.cn/npc/639"');
+    expect(html).toContain('data-wowdb="npc=639"');
+    expect(html).toContain('href="https://db.lokta.cn/spell/133"');
+    expect(html).toContain('data-wowdb="spell=133"');
+    expect(html).toContain('href="https://db.lokta.cn/object/179492"');
+    expect(html).toContain('data-wowdb="object=179492"');
+    expect(html).not.toContain("nfuwow.com");
+  });
+
+  it("nfuwow 非 Tooltip 实体只改写 href 不标注 data-wowdb,无等效页的 search 链接保持原样", async () => {
+    const { html } = await render(
+      [
+        "[副本](http://db.nfuwow.com/60/?zone=3456#npcs)",
+        "[徽章](https://db.nfuwow.com/80/?currency=42)",
+        "[工程](https://db.nfuwow.com/70/?skill=202)",
+        "[搜索](http://db.nfuwow.com/80/?search=%E6%96%AD)",
+      ].join("\n\n"),
+    );
+    expect(html).toContain('href="https://db.lokta.cn/zone/3456"');
+    expect(html).toContain('href="https://db.lokta.cn/currency/42"');
+    expect(html).toContain('href="https://db.lokta.cn/skill/202"');
+    expect(html).not.toContain('data-wowdb="zone=3456"');
+    expect(html).not.toContain('data-wowdb="currency=42"');
+    expect(html).not.toContain('data-wowdb="skill=202"');
+    expect(html).toContain("db.nfuwow.com/80/?search=");
+  });
+
+  it("存量 HTML 管线同样把 nfuwow 链接改写为 db.lokta.cn 并标注 data-wowdb", async () => {
+    const legacy = await renderLegacyHtml(
+      '<p><a href="http://db.nfuwow.com/80/?npc=11518">祈求者耶戈什</a>与<a href="https://db.nfuwow.com/70/?skill=202">工程</a></p>',
+    );
+    expect(legacy).toContain('href="https://db.lokta.cn/npc/11518"');
+    expect(legacy).toContain('data-wowdb="npc=11518"');
+    expect(legacy).toContain('href="https://db.lokta.cn/skill/202"');
+    expect(legacy).not.toContain('data-wowdb="skill=202"');
+    expect(legacy).not.toContain("nfuwow.com");
+  });
+
   it("旧站绝对链接改写为站内相对地址,外链保持原样(issue #24)", async () => {
     const { html } = await render(
       "[积分](http://lokta.cn/?p=98) [公约](https://www.lokta.cn/wp-login.php?action=register) [站外](https://example.com/x)",
