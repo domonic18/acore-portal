@@ -6,10 +6,13 @@ import { createDeepAgent, type DeepAgent } from "deepagents";
 import { z } from "zod";
 
 import { MysqlCheckpointSaver } from "./checkpointer/mysql-saver";
+import { assistantAgentCacheKey, isAgentCacheFresh } from "./agent-cache";
 import { createChatModel } from "./model-factory";
-import { ASSISTANT_SYSTEM_PROMPT } from "./prompt";
+import { buildAssistantSystemPrompt } from "./prompt";
 import { searchSiteTool } from "./search-tool";
 import type { ResolvedAiModel } from "@/server/services/shared/ai-models/resolver";
+import { loadMcpTools } from "@/server/services/shared/ai-mcp/bridge";
+import { listEnabledAiMcpServersStored } from "@/server/services/shared/ai-mcp/crud";
 import { formatDate, formatTime, formatWeekday } from "@/lib/format";
 
 // checkpointer 无进程态(serde 内建),模块级单例随 agent 复用
@@ -45,23 +48,32 @@ const getCurrentTimeTool = tool(
   },
 );
 
-// agent 组装含模型条目状态,后台改绑定/停用后按 key 重建;globalThis 防热重载多实例
+// agent 组装含模型条目状态 + 外部 MCP 工具,后台改绑定/停用/改条目后按 key 重建;globalThis 防热重载多实例
 const g = globalThis as typeof globalThis & {
-  __assistantAgent?: { key: string; agent: DeepAgent };
+  __assistantAgent?: { key: string; agent: DeepAgent; builtAt: number; degraded: boolean };
 };
 
-/** 组装助手 Agent(用调用方已解析的对话条目,不重复查库);条目为空返回 null(调用方降级「助手暂不可用」) */
-export function getAssistantAgent(resolved: ResolvedAiModel | null): DeepAgent | null {
+/**
+ * 组装助手 Agent(用调用方已解析的对话条目,不重复查库);条目为空返回 null(调用方降级「助手暂不可用」)。
+ * 外部 MCP 工具按启用条目装入(连接失败的服务降级不装,缓存项标 degraded、过期后重建重试)。
+ */
+export async function getAssistantAgent(resolved: ResolvedAiModel | null): Promise<DeepAgent | null> {
   if (!resolved) return null;
-  const key = `${resolved.id}|${resolved.protocol}|${resolved.baseUrl ?? ""}|${resolved.modelId}`;
-  if (g.__assistantAgent?.key === key) return g.__assistantAgent.agent;
+  const servers = await listEnabledAiMcpServersStored();
+  const key = assistantAgentCacheKey(
+    `${resolved.id}|${resolved.protocol}|${resolved.baseUrl ?? ""}|${resolved.modelId}`,
+    servers,
+  );
+  const cached = g.__assistantAgent;
+  if (cached && isAgentCacheFresh(cached, key)) return cached.agent;
   const model = createChatModel(resolved);
+  const mcp = await loadMcpTools(servers);
   const agent = createDeepAgent({
     model,
-    tools: [searchSiteTool, askUserTool, getCurrentTimeTool],
-    systemPrompt: ASSISTANT_SYSTEM_PROMPT,
+    tools: [searchSiteTool, askUserTool, getCurrentTimeTool, ...mcp.tools],
+    systemPrompt: buildAssistantSystemPrompt(mcp.promptInfos),
     checkpointer,
   });
-  g.__assistantAgent = { key, agent };
+  g.__assistantAgent = { key, agent, builtAt: Date.now(), degraded: mcp.failures.length > 0 };
   return agent;
 }
