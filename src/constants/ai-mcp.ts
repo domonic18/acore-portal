@@ -11,6 +11,8 @@ export const AI_MCP_TIMEOUT_SEC_MAX = 120;
 export const AI_MCP_TOOL_PREFIX_RE = /^[a-z][a-z0-9_]{0,29}$/;
 /** MCP 工具名(模型 function name 约束:字母数字下划线连字符,≤ 64) */
 export const AI_MCP_TOOL_NAME_RE = /^[A-Za-z0-9_-]{1,64}$/;
+/** 暴露给模型的完整工具名(`${prefix}_${tool}`)上限:主流模型 function name 为 64,超长工具桥接层跳过 */
+export const AI_MCP_EXPOSED_NAME_MAX = 64;
 /** 桥接工具输出截断上限(保护模型上下文;超出截断并标注) */
 export const AI_MCP_RESULT_MAX_CHARS = 20_000;
 /** 降级组装的 agent 复用窗口:外部源连不上时不装其工具,过期后重建重试 */
