@@ -24,8 +24,9 @@ describe("ASSISTANT_SYSTEM_PROMPT", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("不要凭记忆猜测");
   });
 
-  it("游戏数据口径:硬核 = 白色(quality = 1);按物品等级区间匹配;外部源失败退回 search_site", () => {
+  it("游戏数据口径:硬核 = 白色(quality = 1);「能穿」限武器 / 护甲;按物品等级区间匹配;外部源失败退回 search_site", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("quality = 1");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("武器(class = 2)与护甲(class = 4)");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("required_level = 0");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("物品等级区间");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("退回 search_site");
