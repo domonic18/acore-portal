@@ -14,6 +14,12 @@ import { visit, SKIP } from "unist-util-visit";
 import type { Element, Root, Text } from "hast";
 import { toSameSiteHref } from "@/constants/legacy-routes";
 import { FORUM_PALETTE_CLASS_RE } from "@/constants/forum-palette";
+import {
+  WOWDB_BASE_URL,
+  WOWDB_DATA_ATTR_RE,
+  WOWDB_ENTITY_PATH,
+  type WowdbEntityType,
+} from "@/constants/wowdb";
 
 /**
  * Markdown 渲染管线收口(M3 research R3):
@@ -26,11 +32,12 @@ import { FORUM_PALETTE_CLASS_RE } from "@/constants/forum-palette";
 
 export type TocItem = { id: string; text: string; depth: 2 | 3 | 4 };
 
-// 存量正文链接带语言/子域前缀(www.wowhead.com/cn/item=…),允许单个小写段
+// 存量正文链接带语言/子域前缀(www.wowhead.com/cn/item=…),允许单个小写段;
+// 实体覆盖 db.lokta.cn Tooltip 支持的全部类型(item-set 为 itemset 的 URL 别名)
 const WOWHEAD_URL =
-  /^https?:\/\/(?:www|classic|wotlk)\.wowhead\.com(?:\/[a-z-]+)?\/(item|spell|npc|quest)=(\d+)/;
+  /^https?:\/\/(?:www|classic|wotlk)\.wowhead\.com(?:\/[a-z-]+)?\/(item|spell|npc|quest|achievement|itemset|item-set|object)=(\d+)/;
 
-/** sanitize 白名单:默认 schema + 高亮 span/语言类/锚点 id/wowhead 属性(R3) */
+/** sanitize 白名单:默认 schema + 高亮 span/语言类/锚点 id/data-wowdb 属性(R3) */
 const sanitizeSchema = {
   ...defaultSchema,
   tagNames: [...(defaultSchema.tagNames ?? []), "span"],
@@ -51,21 +58,28 @@ const sanitizeSchema = {
     // 同名属性的多正则必须写在同一条 PropertyDefinition(多条目=分别校验,任一
     // 失败会把值清成空串)
     span: [["className", /^hljs[-\w]*$/, FORUM_PALETTE_CLASS_RE]],
-    a: [
-      ...(defaultSchema.attributes?.a ?? []),
-      ["dataWowhead", /^(item|spell|npc|quest)=\d+$/],
-    ],
+    a: [...(defaultSchema.attributes?.a ?? []), ["dataWowdb", WOWDB_DATA_ATTR_RE]],
   },
 } as const;
 
-/** wowhead 链接自动标注 data-wowhead(R3b;离线降级=普通链接,M2 商品页先例) */
-function rehypeWowhead() {
+/**
+ * wowhead 链接改写为 db.lokta.cn 站内实体链接并标注 data-wowdb(R3b):
+ * db.lokta.cn embed SDK 依 data-wowdb 渲染悬浮 Tooltip 与品质色/图标,
+ * SDK 缺席或接口失败时静默降级为指向 db.lokta.cn 实体页的普通链接。
+ */
+function rehypeWowdbLinks() {
   return (tree: Root) => {
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "a") return;
       const href = (node.properties?.href as string | undefined) ?? "";
       const m = WOWHEAD_URL.exec(href);
-      if (m) node.properties.dataWowhead = `${m[1]}=${m[2]}`;
+      if (!m) return;
+      const [, rawType, id] = m;
+      if (!rawType || !id) return;
+      const entity: WowdbEntityType =
+        rawType === "item-set" ? "itemset" : (rawType as WowdbEntityType);
+      node.properties.dataWowdb = `${entity}=${id}`;
+      node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
     });
   };
 }
@@ -93,9 +107,7 @@ function rehypeLegacyLinks() {
  * 两处口径必须一致——列表封面可见 ⇔ 详情页正文图片可见。
  */
 export function isAllowedImageSrc(src: string, cdnHosts: readonly string[]): boolean {
-  return (
-    src.startsWith("/") || cdnHosts.some((host) => src.startsWith(`https://${host}/`))
-  );
+  return src.startsWith("/") || cdnHosts.some((host) => src.startsWith(`https://${host}/`));
 }
 
 /** 图片域白名单:非法 src 的 img 整节点移除(渲染期硬闸,迁移期重写为前提) */
@@ -119,9 +131,7 @@ function rehypeImageAllowlist(cdnHosts: readonly string[]) {
  * 置于 sanitize 之后:仅覆写本模块常量锚点,sanitize 的 clobberPrefix 不作用于
  * 该 id,保证 URL 与旧站 #client_download 一致。
  */
-function rehypeSectionAnchors(
-  anchors: readonly { id: string; match: RegExp }[],
-) {
+function rehypeSectionAnchors(anchors: readonly { id: string; match: RegExp }[]) {
   return (tree: Root) => {
     for (const { id, match } of anchors) {
       let assigned = false;
@@ -252,17 +262,14 @@ export async function renderMarkdown(
   if (opts.sections) pipeline = pipeline.use(rehypePageSections);
   pipeline = pipeline.use(rehypeWpItalic).use(rehypeHighlight).use(rehypeSlug);
   let tail = pipeline
-    .use(rehypeWowhead)
+    .use(rehypeWowdbLinks)
     .use(rehypeLegacyLinks)
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
     .use(rehypeSanitize, sanitizeSchema as never);
   if (opts.sectionAnchors?.length) {
     tail = tail.use(rehypeSectionAnchors, opts.sectionAnchors);
   }
-  const file = await tail
-    .use(rehypeCollectToc, toc)
-    .use(rehypeStringify)
-    .process(md);
+  const file = await tail.use(rehypeCollectToc, toc).use(rehypeStringify).process(md);
   return { html: String(file), toc };
 }
 
@@ -275,10 +282,7 @@ const WP_BR_AFTER_BLOCK = new RegExp(
   `(${WP_BLOCK_OR_PRE_PLACEHOLDER})\\s*(?:<br\\s*/?>\\s*)+`,
   "gi",
 );
-const WP_BR_BEFORE_BLOCK = new RegExp(
-  `(?:<br\\s*/?>\\s*)+(${WP_BLOCK_OR_PRE_PLACEHOLDER})`,
-  "gi",
-);
+const WP_BR_BEFORE_BLOCK = new RegExp(`(?:<br\\s*/?>\\s*)+(${WP_BLOCK_OR_PRE_PLACEHOLDER})`, "gi");
 // 标签内换行占位符(私有区字符,正文不可能出现):与 <pre> 占位同机制
 const WP_TAG_NEWLINE = "\uE002";
 // 标签起点按 HTML5 规则判定:< 之后须是 ASCII 字母或 ! / ?,否则 < 是正文文本
@@ -316,7 +320,7 @@ function wpautopLineBreaks(html: string): string {
 }
 
 /**
- * 存量论坛 HTML 渲染(research R4):rehype-parse fragment → wowhead 标注 →
+ * 存量论坛 HTML 渲染(research R4):rehype-parse fragment → wowhead 改写/标注 →
  * 图片域白名单 → 同一 sanitize 白名单 → stringify。迁移层只做图片 URL 重写,
  * XSS 白名单收口渲染层单点(R4 二次纵深),正文域白名单同 markdown。
  * 入口先跑 wpautopLineBreaks 还原裸换行(见其注释)。
@@ -327,7 +331,7 @@ export async function renderLegacyHtml(
 ): Promise<string> {
   const file = await unified()
     .use(rehypeParse, { fragment: true })
-    .use(rehypeWowhead)
+    .use(rehypeWowdbLinks)
     .use(rehypeLegacyLinks)
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
     .use(rehypeWpItalic)

@@ -49,9 +49,7 @@ describe("markdown 渲染管线(T008)", () => {
   });
 
   it("GFM 表格与任务清单通过", async () => {
-    const { html } = await render(
-      "| A | B |\n| - | - |\n| 1 | 2 |\n\n- [x] 完成\n- [ ] 待办",
-    );
+    const { html } = await render("| A | B |\n| - | - |\n| 1 | 2 |\n\n- [x] 完成\n- [ ] 待办");
     expect(html).toContain("<table>");
     expect(html).toContain("<th>");
     expect(html).toContain('type="checkbox"');
@@ -67,9 +65,7 @@ describe("markdown 渲染管线(T008)", () => {
   });
 
   it("代码块高亮语言 class 通过,任意 class/裸 HTML 不通过", async () => {
-    const { html } = await render(
-      "```lua\nprint('hi')\n```\n\n<span class=\"evil\">x</span>",
-    );
+    const { html } = await render("```lua\nprint('hi')\n```\n\n<span class=\"evil\">x</span>");
     expect(html).toContain('class="language-lua"');
     expect(html).toContain('class="hljs-built_in"');
     expect(html).not.toMatch(/<span class="evil"/);
@@ -123,13 +119,39 @@ describe("markdown 渲染管线(T008)", () => {
     expect(html).not.toContain("evil.example");
   });
 
-  it("wowhead 链接自动标注 data-wowhead(含 /cn/ 语言前缀),其它外链不标注", async () => {
+  it("wowhead 链接改写为 db.lokta.cn 站内链接并标注 data-wowdb(含 /cn/ 前缀与 item-set 别名),其它外链不动", async () => {
     const { html } = await render(
-      "[雷霆之锤](https://www.wowhead.com/item=19019) 与 [坐骑](https://www.wowhead.com/cn/item=142225) 与 [首页](https://example.com)",
+      [
+        "[雷霆之锤](https://www.wowhead.com/item=19019)",
+        "[坐骑](https://www.wowhead.com/cn/item=142225)",
+        "[NPC](https://www.wowhead.com/cn/npc=56717)",
+        "[套装](https://www.wowhead.com/itemset=777)",
+        "[套装别名](https://www.wowhead.com/item-set=778)",
+        "[首页](https://example.com)",
+      ].join("\n\n"),
     );
-    expect(html).toContain('data-wowhead="item=19019"');
-    expect(html).toContain('data-wowhead="item=142225"');
-    expect(html).not.toContain('data-wowhead="https://example.com"');
+    expect(html).toContain('href="https://db.lokta.cn/item/19019"');
+    expect(html).toContain('data-wowdb="item=19019"');
+    expect(html).toContain('href="https://db.lokta.cn/item/142225"');
+    expect(html).toContain('data-wowdb="item=142225"');
+    expect(html).toContain('href="https://db.lokta.cn/npc/56717"');
+    expect(html).toContain('data-wowdb="npc=56717"');
+    expect(html).toContain('href="https://db.lokta.cn/item-set/777"');
+    expect(html).toContain('data-wowdb="itemset=777"');
+    expect(html).toContain('href="https://db.lokta.cn/item-set/778"');
+    expect(html).toContain('data-wowdb="itemset=778"');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).not.toContain('data-wowdb="https://example.com"');
+    expect(html).not.toContain("wowhead.com");
+  });
+
+  it("存量 HTML 管线同样把 wowhead 链接改写为 db.lokta.cn 并标注 data-wowdb", async () => {
+    const legacy = await renderLegacyHtml(
+      '<p><a href="https://www.wowhead.com/cn/item=142225">班禄</a></p>',
+    );
+    expect(legacy).toContain('href="https://db.lokta.cn/item/142225"');
+    expect(legacy).toContain('data-wowdb="item=142225"');
+    expect(legacy).not.toContain("wowhead.com");
   });
 
   it("旧站绝对链接改写为站内相对地址,外链保持原样(issue #24)", async () => {
@@ -160,7 +182,7 @@ describe("markdown 渲染管线(T008)", () => {
 
   it("原始 HTML 里的样式/脚本仍被剔除(开启原始 HTML 不放松白名单)", async () => {
     const { html } = await render(
-      "<style>body{display:none}</style><div onclick=\"steal()\">正文</div>",
+      '<style>body{display:none}</style><div onclick="steal()">正文</div>',
     );
     expect(html).not.toContain("<style");
     expect(html).not.toContain("display:none");
@@ -172,9 +194,7 @@ describe("markdown 渲染管线(T008)", () => {
     const md = await render("战士点出天赋 ''强化法术反射'' 生效");
     expect(md.html).toContain("<em>强化法术反射</em>");
     expect(md.html).not.toContain("''");
-    const legacy = await renderLegacyHtml(
-      "<p>战士点出天赋 ''强化法术反射'' 生效</p>",
-    );
+    const legacy = await renderLegacyHtml("<p>战士点出天赋 ''强化法术反射'' 生效</p>");
     expect(legacy).toContain("<em>强化法术反射</em>");
   });
 
@@ -232,7 +252,7 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
   // 块内 </strong>：⏎⏎<strong> 的换行必须还原为分行
   const WP_SAMPLE = [
     "<p>问题提交格式：</p>",
-    '<blockquote><strong>问题标题(必填)</strong>：',
+    "<blockquote><strong>问题标题(必填)</strong>：",
     "",
     "<strong>问题详细描述(必填)：</strong>",
     "",

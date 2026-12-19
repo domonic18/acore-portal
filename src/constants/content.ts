@@ -26,6 +26,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "admin",
   "forum",
   "api",
+  "download",
   "login",
   "register",
   "logout",
@@ -148,11 +149,7 @@ export type SitePageType = (typeof SITE_PAGE_TYPES)[number];
  * (行缺失回落 DEFAULT_COMPONENT_PAGES),组件本体不可增删(注册表=代码)。
  * 2026-11-05 积分余额组件下线(积分显示收敛至页头头像下拉)。
  */
-export const SIDEBAR_COMPONENT_KEYS = [
-  "server-status",
-  "latest-news",
-  "qq-group",
-] as const;
+export const SIDEBAR_COMPONENT_KEYS = ["server-status", "latest-news", "qq-group"] as const;
 
 export type SidebarComponentKey = (typeof SIDEBAR_COMPONENT_KEYS)[number];
 
@@ -160,10 +157,7 @@ export type SidebarComponentKey = (typeof SIDEBAR_COMPONENT_KEYS)[number];
  * 内置组件缺省页面范围(sidebar_component 行缺失时兜底),等价 2026-11-05 前写死行为:
  * QQ 群随快捷卡页;在线人数/最新资讯为文章页右栏 ArticleAside 直出(已并入注册表)。
  */
-export const DEFAULT_COMPONENT_PAGES: Record<
-  SidebarComponentKey,
-  readonly SitePageType[]
-> = {
+export const DEFAULT_COMPONENT_PAGES: Record<SidebarComponentKey, readonly SitePageType[]> = {
   "server-status": ["article"],
   "latest-news": ["article"],
   "qq-group": ["home", "article", "page"],
