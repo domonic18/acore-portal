@@ -128,6 +128,12 @@ export const AUDIT_ACTION = {
   AI_MODEL_TESTED: "ai_model_tested",
   /** AI 角色绑定变更(category=admin;payload 记 role/primaryId/backupId/dailyTokenMax) */
   AI_ROLE_BINDING_CHANGED: "ai_role_binding_changed",
+  /** 外部 MCP 服务条目管理(category=admin;payload 只记 id/name/前缀/白名单数,地址与令牌永不落) */
+  AI_MCP_SERVER_SAVED: "ai_mcp_server_saved",
+  AI_MCP_SERVER_DELETED: "ai_mcp_server_deleted",
+  AI_MCP_SERVER_STATUS_CHANGED: "ai_mcp_server_status_changed",
+  /** 外部 MCP 服务测试连接(category=admin;只记 id/name 与成败/延迟/工具数) */
+  AI_MCP_SERVER_TESTED: "ai_mcp_server_tested",
   /** 后台删除助手会话(category=admin;只记 threadId 与删除行数,对话正文不入审计) */
   ASSISTANT_SESSION_DELETED: "assistant_session_deleted",
   /** 助手会话超期自动回收(category=admin;payload 记回收会话数/行数/保留期) */
