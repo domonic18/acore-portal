@@ -158,6 +158,7 @@ test.describe("US4 统计看板(T027)", () => {
       "stats-hourly",
       "stats-search-engines",
       "stats-spider",
+      "stats-service-traffic",
       "stats-online",
       "stats-recent-visits",
       "stats-region-map",
@@ -189,6 +190,30 @@ test.describe("US4 统计看板(T027)", () => {
     await page.getByTestId("stats-refresh").click();
     await expect(page.getByTestId("stats-refresh")).toHaveText(/刷新中…|再刷新一次/);
     await expect(page.getByTestId("stats-kpi-online")).toBeVisible();
+  });
+
+  test("外部服务流量面板:未接入时显示「未接入」并链到设置页(闭环口径)", async ({ page }) => {
+    await login(page, "m1admin", "adminpass123");
+    await page.goto("/admin/stats");
+    const panel = page.getByTestId("stats-service-traffic");
+    await expect(panel).toBeVisible();
+    // 闭环:E2E 库默认未登记源 ⇒ 空态「未接入」+ 设置页入口;
+    // 环境里若已登记源(非闭环)则只核对已接入态,不断言空态
+    const row = await prisma.systemConfig.findFirst({
+      where: { key: "serviceTraffic.sources" },
+    });
+    const configured = row ? (JSON.parse(row.value) as unknown[]).length > 0 : false;
+    if (configured) {
+      await expect(panel.getByTestId("stats-service-traffic-empty")).toHaveCount(0);
+      return;
+    }
+    await expect(panel.getByTestId("stats-service-traffic-empty")).toContainText("未接入");
+    await expect(panel.getByRole("link", { name: "管理数据源" })).toHaveAttribute(
+      "href",
+      "/admin/settings/service-traffic",
+    );
+    // 未接入 = 查询正常但无源,不是查询失败(失败态单独提示,规则 38)
+    await expect(panel.getByTestId("stats-service-traffic-error")).toHaveCount(0);
   });
 
   test("区间切换:趋势面板的区间 chip 改写 URL 并生效", async ({ page }) => {
