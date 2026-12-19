@@ -61,11 +61,16 @@ export async function POST(
   const agent = await getAssistantAgent(model);
   if (!agent) return apiError(503, "ASSISTANT_UNAVAILABLE", "助手暂不可用,请稍后再试");
 
-  const { stream, done } = createAssistantRunStream(agent, {
-    threadId,
-    messages: parsed.data.messages?.map((m) => m.content),
-    resume: parsed.data.resume,
-  });
+  const { stream, done } = createAssistantRunStream(
+    agent,
+    {
+      threadId,
+      messages: parsed.data.messages?.map((m) => m.content),
+      resume: parsed.data.resume,
+    },
+    // 客户端断开(停止按钮 / 离开页面)→ 中止 LangGraph 运行,不再烧 token
+    { signal: req.signal },
+  );
 
   void done.then(async ({ stats, durationMs }) => {
     await writeAudit({
@@ -75,6 +80,7 @@ export async function POST(
       payload: {
         threadId,
         ok: stats.ok,
+        aborted: stats.aborted,
         durationMs,
         promptTokens: stats.promptTokens,
         completionTokens: stats.completionTokens,
