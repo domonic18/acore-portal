@@ -13,6 +13,7 @@ import {
   ThreadPrimitive,
 } from "@assistant-ui/react";
 import { Bot, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -79,6 +80,34 @@ function UserMessage(): React.ReactElement {
   );
 }
 
+function hasVisibleText(content: string | readonly { type: string; text?: string }[]): boolean {
+  return typeof content === "string"
+    ? content !== ""
+    : content.some((p) => p.type === "text" && p.text);
+}
+
+/**
+ * 正文首字出现前的等待提示:推理模型(mimo-v2.6-pro)先「想」几十秒再写,
+ * 这段时间 wire 上只有空正文的 reasoning 增量——只留光标会被当成「没反应」。
+ */
+function ThinkingLabel(): React.ReactElement {
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = setInterval(
+      () => setElapsedSec(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="text-xs text-muted" aria-label="正在思考">
+      正在思考…
+      {elapsedSec > 0 && <span className="tabular-nums"> {elapsedSec}s</span>}
+    </div>
+  );
+}
+
 function AssistantMessage(): React.ReactElement {
   return (
     <MessagePrimitive.Root className="mb-4">
@@ -90,8 +119,20 @@ function AssistantMessage(): React.ReactElement {
         <MessagePrimitive.Content
           components={{ Text: ({ text }) => <AnswerText text={text ?? ""} /> }}
         />
+        {/* 正文首字前:明示「在想 + 已等了多久」,而不是只有一个闪烁光标 */}
+        <AuiIf
+          condition={(s) =>
+            s.message.status?.type === "running" && !hasVisibleText(s.message.content)
+          }
+        >
+          <ThinkingLabel />
+        </AuiIf>
         {/* 流式生成中的闪烁光标 */}
-        <AuiIf condition={(s) => s.message.status?.type === "running"}>
+        <AuiIf
+          condition={(s) =>
+            s.message.status?.type === "running" && hasVisibleText(s.message.content)
+          }
+        >
           <span
             className="ml-0.5 inline-block h-4 w-[7px] translate-y-[3px] animate-pulse rounded-sm bg-highlight/80"
             aria-label="正在生成"
