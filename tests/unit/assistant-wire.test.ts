@@ -51,6 +51,14 @@ describe("createSseEventReader", () => {
     expect(reader.push(text)).toEqual([{ event: "end", data: [] }]);
   });
 
+  it("心跳注释帧(: ping)被忽略,不中断前后帧", () => {
+    const reader = createSseEventReader();
+    const text =
+      ": ping\n\n" + frame("messages", [{ type: "ai", content: "a" }]) + ": ping\n\n";
+    expect(reader.push(text)).toEqual([{ event: "messages", data: [{ type: "ai", content: "a" }] }]);
+    expect(reader.end()).toEqual([]);
+  });
+
   it("end 兜住无尾随空行的最后一帧", () => {
     const reader = createSseEventReader();
     expect(reader.push('event: end\ndata: []')).toEqual([]);
