@@ -58,7 +58,7 @@ export async function POST(
       retryAfterSec: siteQuota.retryAfterSec,
     });
   }
-  const agent = getAssistantAgent(model);
+  const agent = await getAssistantAgent(model);
   if (!agent) return apiError(503, "ASSISTANT_UNAVAILABLE", "助手暂不可用,请稍后再试");
 
   const { stream, done } = createAssistantRunStream(agent, {
