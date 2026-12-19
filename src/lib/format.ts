@@ -74,6 +74,15 @@ export function formatTime(value: string | Date): string {
   }).format(toDate(value));
 }
 
+/** 小时(东八区,两位):14——小时桶柱状图的横轴标签用 */
+export function formatHour(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(toDate(value));
+}
+
 /** 星期(东八区):星期一 */
 export function formatWeekday(value: string | Date): string {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -114,6 +123,16 @@ export function beijingDateKey(now: Date = new Date()): string {
 /** 北京自然日的紧凑日期键(YYYYMMDD):Redis 日键/订单号日期段用 */
 export function beijingDayKeyCompact(now: Date = new Date()): string {
   return beijingDateKey(now).replace(/-/g, "");
+}
+
+/**
+ * UTC 自然日日期键(YYYY-MM-DD):**仅**给按 UTC 日给数的对外契约用
+ * (服务流量导出契约的日 UV),站内「今天/近 N 天」仍一律走北京自然日。
+ */
+export function utcDateKey(value: string | Date = new Date()): string {
+  const d = toDate(value);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 /** 北京时区偏移(无夏令时,恒 +08:00):墙钟字符串回传服务端时必须带它 */
