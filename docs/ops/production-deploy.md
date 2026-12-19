@@ -28,6 +28,7 @@ docker compose --env-file .env.prod -f docker/docker-compose.prod.yml up -d --bu
 
 - `--env-file .env.prod` 必须带:compose 的**变量插值**取自 env 文件,`env_file:` 段只管容器内环境变量,两者不是一回事
 - `SESSION_SECRET` 用 `openssl rand -hex 32` 生成;`MYSQL_PASSWORD` 与 `.env.prod` 的 `DATABASE_URL` 须一致
+- 跨站 SSO（可选）：`.env.prod` 配 `RESOURCES_SSO_ORIGIN`（对端公开源，无尾斜杠）与 `RESOURCES_SSO_SECRET`（与对端一致的断言签名密钥），两项同配同缺；缺省授权入口返回 503
 - **数据库密码用 `:?` 强制必填**:漏填时 compose 直接报错退出,不会用弱默认值建库
 
 ### 1.1 与旧 WP 栈同机换栈
