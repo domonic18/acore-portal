@@ -17,7 +17,8 @@ import { createAssistantRunStream } from "@/server/services/assistant/run";
 /**
  * 助手流式执行(M9 W6)集成:脚本模型驱动 deepagents,
  * 锚死 SSE wire 帧序(metadata→messages/partial→end)、消息序列化、
- * ask_user 中断的 updates 帧(未滤丢)与 resume 续跑、检查点落库。
+ * ask_user 中断的 updates 帧(未滤丢)与 resume 续跑、检查点落库、
+ * 客户端中止(停止按钮 / 断开)后 done 仍落定。
  */
 
 const PREFIX = `test-run-${Date.now().toString(36)}`;
@@ -175,5 +176,38 @@ describe("createAssistantRunStream", () => {
     expect(text).toContain("done text");
     const { stats } = await run2.done;
     expect(stats.ok).toBe(true);
+  });
+
+  it("客户端中止:abort + 流 cancel 后 done 仍落定(aborted=true、ok=false),不发 error 帧", async () => {
+    // 门控模型卡在最终模型调用里(模拟推理模型长时间无可见输出),期间用户点停止
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    class GatedModel extends ScriptedModel {
+      override async _generate(messages: BaseMessage[]): Promise<ChatResult> {
+        await gate;
+        return super._generate(messages);
+      }
+    }
+    const agent = buildAgent(new GatedModel([new AIMessage({ content: "late answer" })]));
+    const threadId = `${PREFIX}-abort`;
+    const controller = new AbortController();
+    const run = createAssistantRunStream(
+      agent,
+      { threadId, messages: ["问一下"] },
+      { signal: controller.signal },
+    );
+
+    const reader = run.stream.getReader();
+    const first = await reader.read();
+    expect(new TextDecoder().decode(first.value)).toContain("metadata");
+    controller.abort();
+    await reader.cancel();
+    release();
+
+    const { stats } = await run.done;
+    expect(stats.aborted).toBe(true);
+    expect(stats.ok).toBe(false);
   });
 });
