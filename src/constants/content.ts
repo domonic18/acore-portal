@@ -31,6 +31,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "logout",
   "forgot-password",
   "reset-password",
+  "sso",
   "post",
   "news",
   "search",
