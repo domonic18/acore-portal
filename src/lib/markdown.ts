@@ -18,6 +18,7 @@ import {
   WOWDB_BASE_URL,
   WOWDB_DATA_ATTR_RE,
   WOWDB_ENTITY_PATH,
+  WOWDB_PAGE_PATH,
   type WowdbEntityType,
 } from "@/constants/wowdb";
 
@@ -36,6 +37,8 @@ export type TocItem = { id: string; text: string; depth: 2 | 3 | 4 };
 // 实体覆盖 db.lokta.cn Tooltip 支持的全部类型(item-set 为 itemset 的 URL 别名)
 const WOWHEAD_URL =
   /^https?:\/\/(?:www|classic|wotlk)\.wowhead\.com(?:\/[a-z-]+)?\/(item|spell|npc|quest|achievement|itemset|item-set|object)=(\d+)/;
+// 老站 nfuwow 实体链接:db.nfuwow.com/{60,70,80}/?npc=…(兼容 /80?npc 无斜杠写法)
+const NFUWOW_URL = /^https?:\/\/db\.nfuwow\.com\/(?:60|70|80)\/?\?(?:[^#]*&)?([a-z-]+)=(\d+)/;
 
 /** sanitize 白名单:默认 schema + 高亮 span/语言类/锚点 id/data-wowdb 属性(R3) */
 const sanitizeSchema = {
@@ -63,23 +66,38 @@ const sanitizeSchema = {
 } as const;
 
 /**
- * wowhead 链接改写为 db.lokta.cn 站内实体链接并标注 data-wowdb(R3b):
- * db.lokta.cn embed SDK 依 data-wowdb 渲染悬浮 Tooltip 与品质色/图标,
- * SDK 缺席或接口失败时静默降级为指向 db.lokta.cn 实体页的普通链接。
+ * 旧站实体链接(wowhead / db.nfuwow.com)改写为 db.lokta.cn 站内链接(R3b):
+ * Tooltip 实体标注 data-wowdb,embed SDK 依此渲染悬浮 Tooltip 与品质色/图标;
+ * 非 Tooltip 实体只改写 href;SDK 缺席或接口失败时静默降级为普通链接。
  */
 function rehypeWowdbLinks() {
   return (tree: Root) => {
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "a") return;
       const href = (node.properties?.href as string | undefined) ?? "";
-      const m = WOWHEAD_URL.exec(href);
-      if (!m) return;
-      const [, rawType, id] = m;
-      if (!rawType || !id) return;
-      const entity: WowdbEntityType =
-        rawType === "item-set" ? "itemset" : (rawType as WowdbEntityType);
-      node.properties.dataWowdb = `${entity}=${id}`;
-      node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
+      const wowhead = WOWHEAD_URL.exec(href);
+      if (wowhead) {
+        const [, rawType, id] = wowhead;
+        if (!rawType || !id) return;
+        const entity: WowdbEntityType =
+          rawType === "item-set" ? "itemset" : (rawType as WowdbEntityType);
+        node.properties.dataWowdb = `${entity}=${id}`;
+        node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
+        return;
+      }
+      const nfuwow = NFUWOW_URL.exec(href);
+      if (!nfuwow) return;
+      const [, rawKey, id] = nfuwow;
+      if (!rawKey || !id) return;
+      const key = rawKey === "item-set" ? "itemset" : rawKey;
+      if (Object.hasOwn(WOWDB_ENTITY_PATH, key)) {
+        const entity = key as WowdbEntityType;
+        node.properties.dataWowdb = `${entity}=${id}`;
+        node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
+      } else if (Object.hasOwn(WOWDB_PAGE_PATH, key)) {
+        const page = WOWDB_PAGE_PATH[key as keyof typeof WOWDB_PAGE_PATH];
+        node.properties.href = `${WOWDB_BASE_URL}/${page}/${id}`;
+      }
     });
   };
 }
