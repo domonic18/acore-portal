@@ -1123,3 +1123,27 @@ model AiRoleBinding {
   @@index([backupId])
   @@map("ai_role_binding")
 }
+
+/// 外部 MCP 服务条目(小塔助手作 MCP 客户端,照 ai_model 形态):一行 = 一个可调用的
+/// Streamable HTTP MCP 端点,工具经 services/shared/ai-mcp 桥接为助手工具。
+/// authToken 明文落库、API 层只写不读(规则 12 secret 口径);allowed_tools 空数组 = 全部
+/// 暴露(以 tools/list 为准);tool_prefix 为暴露给模型的工具名前缀(防多服务/内置工具重名)
+model AiMcpServer {
+  id                Int       @id @default(autoincrement())
+  name              String    @db.VarChar(100)
+  description       String?   @db.VarChar(200)
+  url               String    @db.VarChar(500)
+  authToken         String?   @map("auth_token") @db.VarChar(500) // 空提交 = 保留现值;视图只回 authTokenConfigured
+  toolPrefix        String    @default("") @map("tool_prefix") @db.VarChar(30)
+  allowedTools      Json      @map("allowed_tools")
+  enabled           Boolean   @default(true)
+  timeoutSec        Int       @default(30) @map("timeout_sec")
+  lastTestedAt      DateTime? @map("last_tested_at") @db.DateTime(3)
+  lastTestStatus    String?   @map("last_test_status") @db.VarChar(10) // ok | fail
+  lastTestError     String?   @map("last_test_error") @db.VarChar(500)
+  lastTestLatencyMs Int?      @map("last_test_latency_ms")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("ai_mcp_server")
+}
