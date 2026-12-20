@@ -54,9 +54,9 @@ function toDraft(p: QuickEditProduct): Draft {
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11.5px] text-faint-foreground">{label}</span>
+      <span className="text-xs text-faint-foreground">{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-faint-foreground/80">{hint}</span>}
+      {hint && <span className="text-2xs text-faint-foreground/80">{hint}</span>}
     </label>
   );
 }
@@ -313,7 +313,7 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
                   打开完整编辑 →
                 </ButtonLink>
                 {error && (
-                  <span role="alert" className="text-[12.5px] text-destructive">
+                  <span role="alert" className="text-ui text-destructive">
                     {error}
                   </span>
                 )}

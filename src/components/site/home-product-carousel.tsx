@@ -58,7 +58,7 @@ export function HomeProductCarousel({
               </span>
             )}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/95 to-transparent px-3 pb-2.5 pt-10">
-              <p className="line-clamp-1 text-[15px] font-medium text-heading">
+              <p className="line-clamp-1 text-base font-medium text-heading">
                 {current.name}
               </p>
               <p className="text-sm font-semibold text-highlight">{current.price} 积分</p>

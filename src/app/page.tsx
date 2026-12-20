@@ -118,8 +118,8 @@ export default async function HomePage() {
             <div className="flex h-full flex-col justify-between gap-2.5">
               {QUICK_LINKS.map((row) => (
                 <div key={row.title}>
-                  <p className="text-[15px] font-semibold leading-6 text-highlight">{row.title}</p>
-                  <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-[13px] leading-6">
+                  <p className="text-base font-semibold leading-6 text-highlight">{row.title}</p>
+                  <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-ui leading-6">
                     {row.links
                       .filter((l) => session || !l.authOnly)
                       .map((l, i) => (
@@ -174,7 +174,7 @@ export default async function HomePage() {
             {announcements.length === 0 ? (
               <p className="text-sm text-muted">暂无公告</p>
             ) : (
-              <ul className="space-y-2.5 text-[15px]">
+              <ul className="space-y-2.5 text-base">
                 {announcements.map((a) => (
                   <li key={a.slug} className="flex items-baseline justify-between gap-3">
                     <Link
@@ -215,7 +215,7 @@ export default async function HomePage() {
             {forumHighlights.length === 0 ? (
               <p className="text-sm text-muted">论坛暂无主题。</p>
             ) : (
-              <ul className="space-y-2.5 text-[15px]">
+              <ul className="space-y-2.5 text-base">
                 {forumHighlights.map((t) => (
                   <li key={t.id.toString()} className="flex items-baseline justify-between gap-3">
                     <Link

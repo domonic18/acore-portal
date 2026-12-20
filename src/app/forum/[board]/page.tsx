@@ -35,10 +35,10 @@ const RIGHT_COL_HINT = "回复 / 查看 / 最后回复";
 /** 回复数气泡:有回复=蓝色气泡(图形化突出),0 回复=灰字弱化 */
 function ReplyBubble({ count }: { count: number }) {
   if (count === 0) {
-    return <span className="text-[13.5px] text-muted">0</span>;
+    return <span className="text-sm text-muted">0</span>;
   }
   return (
-    <span className="inline-block min-w-[34px] rounded-lg bg-link/12 px-2.5 py-0.5 text-center text-[14px] font-bold text-num">
+    <span className="inline-block min-w-[34px] rounded-lg bg-link/12 px-2.5 py-0.5 text-center text-sm font-bold text-num">
       {count}
     </span>
   );
@@ -84,29 +84,29 @@ function ThreadRowBody({ thread }: { thread: ThreadRow }) {
           {thread.pinned && <PinnedBadge />}
           {thread.featured && <FeaturedBadge />}
           <ThreadStatusBadge statusLabel={thread.statusLabel} closedAt={thread.closedAt} />
-          <span className="min-w-0 flex-1 text-[15px] font-medium leading-[1.45] text-heading group-hover:text-link">
+          <span className="min-w-0 flex-1 text-base font-medium leading-[1.45] text-heading group-hover:text-link">
             {thread.title}
           </span>
           <span className="flex shrink-0 items-center gap-1">
             <TitleIcons thread={thread} />
           </span>
         </span>
-        <span className="mt-0.5 block text-[12px] text-muted">
+        <span className="mt-0.5 block text-xs text-muted">
           {thread.authorName} · {formatShortDate(thread.createdAt)}
         </span>
-        <span className="mt-0.5 block text-[12px] text-muted lg:hidden">{mobileMeta}</span>
+        <span className="mt-0.5 block text-xs text-muted lg:hidden">{mobileMeta}</span>
       </span>
       <span className="hidden w-[64px] shrink-0 pt-0.5 text-right lg:block">
         <ReplyBubble count={thread.replyCount} />
       </span>
-      <span className="hidden w-[64px] shrink-0 text-right text-[13.5px] text-muted lg:block">
+      <span className="hidden w-[64px] shrink-0 text-right text-sm text-muted lg:block">
         {thread.viewCount}
       </span>
-      <span className="hidden w-[168px] shrink-0 truncate text-right text-[13px] text-muted lg:block">
+      <span className="hidden w-[168px] shrink-0 truncate text-right text-ui text-muted lg:block">
         <span className="text-body">{thread.lastReplierName}</span> ·{" "}
         {formatShortDate(thread.lastPostAt)}
         {isNewReply(thread) && (
-          <span className="ml-1.5 inline-block whitespace-nowrap rounded-full border border-danger/40 bg-danger/14 px-1.5 py-[2px] align-[1px] text-[10px] font-semibold leading-none text-danger">
+          <span className="ml-1.5 inline-block whitespace-nowrap rounded-full border border-danger/40 bg-danger/14 px-1.5 py-[2px] align-[1px] text-2xs font-semibold leading-none text-danger">
             新
           </span>
         )}
@@ -152,14 +152,14 @@ function SectionHead({
       />
       <h2
         className={cn(
-          "text-[16px] font-semibold",
+          "text-base font-semibold",
           tone === "gold" ? "text-highlight" : "text-num",
         )}
       >
         {title}
       </h2>
       {icon}
-      <span className="ml-auto hidden text-[12px] text-muted sm:inline">{RIGHT_COL_HINT}</span>
+      <span className="ml-auto hidden text-xs text-muted sm:inline">{RIGHT_COL_HINT}</span>
     </div>
   );
 }
@@ -206,7 +206,7 @@ export default async function ForumBoardPage({
       <ContentPanel className="p-4 lg:p-5">
         <nav
           aria-label="面包屑"
-          className="mb-3 flex items-center gap-2 text-[12px] lg:text-[13.5px]"
+          className="mb-3 flex items-center gap-2 text-xs lg:text-sm"
         >
           <Link href="/forum" className="text-muted hover:text-link">
             论坛
@@ -221,16 +221,16 @@ export default async function ForumBoardPage({
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-start">
             <span className="h-[38px] w-1 shrink-0 rounded-sm bg-link" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <h1 className="text-[19px] font-bold text-heading">{board.name}</h1>
+              <h1 className="text-xl font-bold text-heading">{board.name}</h1>
               {descHtml ? (
                 <div
-                  className={`mt-1.5 text-[13px] ${MARKDOWN_BODY_CLS}`}
+                  className={`mt-1.5 text-ui ${MARKDOWN_BODY_CLS}`}
                   dangerouslySetInnerHTML={{ __html: descHtml }}
                 />
               ) : (
-                <p className="mt-1.5 text-[13px] text-body">版块说明暂无</p>
+                <p className="mt-1.5 text-ui text-body">版块说明暂无</p>
               )}
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] text-muted">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-ui text-muted">
                 <span>
                   主题 <b className="font-semibold text-num">{total}</b>
                 </span>
@@ -260,19 +260,19 @@ export default async function ForumBoardPage({
               ) : (
                 <Link
                   href={`/login?next=${encodeURIComponent(`/forum/${board.slug}/new`)}`}
-                  className="rounded-lg border border-line bg-panel-strong px-4 py-2 text-[13px] text-link hover:text-link-hover"
+                  className="rounded-lg border border-line bg-panel-strong px-4 py-2 text-ui text-link hover:text-link-hover"
                 >
                   登录后可发帖
                 </Link>
               )}
-              <span className="text-[11px] text-muted">发帖前请先搜索是否已有同类反馈</span>
+              <span className="text-2xs text-muted">发帖前请先搜索是否已有同类反馈</span>
             </div>
           </div>
         </header>
 
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-wrap items-center gap-2 px-5 pt-3.5">
-            <span className="mr-0.5 text-[12.5px] text-muted">筛选</span>
+            <span className="mr-0.5 text-ui text-muted">筛选</span>
             {FORUM_BOARD_TABS.map((t) => (
               <Link
                 key={t.key}
@@ -283,7 +283,7 @@ export default async function ForumBoardPage({
                 }
                 aria-current={t.key === tab ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] transition",
+                  "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-ui transition",
                   t.key === tab
                     ? "border-highlight bg-highlight/14 font-semibold text-highlight-soft"
                     : "border-line text-muted hover:border-line-strong hover:text-body",
@@ -291,7 +291,7 @@ export default async function ForumBoardPage({
               >
                 {t.label}
                 {t.key === "featured" && stats.featuredCount > 0 && (
-                  <span className="text-[11px] opacity-80">{stats.featuredCount}</span>
+                  <span className="text-2xs opacity-80">{stats.featuredCount}</span>
                 )}
               </Link>
             ))}
@@ -316,7 +316,7 @@ export default async function ForumBoardPage({
           <div className={cn(pinned.length > 0 && "mt-3 border-t border-line")}>
             <SectionHead tone="blue" title="全部主题" />
             {rest.length === 0 ? (
-              <p className="border-t border-line py-12 text-center text-[13px] text-muted">
+              <p className="border-t border-line py-12 text-center text-ui text-muted">
                 暂无主题。
               </p>
             ) : (

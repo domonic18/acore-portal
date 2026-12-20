@@ -108,7 +108,7 @@ export function AssistantDrawer(): React.ReactElement {
         aria-label="展开小塔助手"
         className="fixed bottom-6 right-0 z-40 cursor-pointer rounded-l-lg border border-r-0 border-highlight/40 bg-gradient-to-b from-[#1d3050] to-[#101c30] py-3.5 pl-2 pr-1.5 shadow-[-6px_0_18px_-8px_rgba(0,0,0,0.9)] hover:from-[#24395e]"
       >
-        <span className="block text-[13px] font-bold tracking-[2px] text-highlight [writing-mode:vertical-rl]">
+        <span className="block text-ui font-bold tracking-[2px] text-highlight [writing-mode:vertical-rl]">
           小塔助手
         </span>
       </button>

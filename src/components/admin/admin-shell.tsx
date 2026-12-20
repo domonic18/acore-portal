@@ -56,15 +56,15 @@ export function AdminShell({
         <div className="flex items-center gap-3 px-4 pb-3 pt-4 lg:px-6 lg:pb-6 lg:pt-0">
           <span
             aria-hidden="true"
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-warning/40 bg-card text-[13px] font-bold text-warning"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-warning/40 bg-card text-ui font-bold text-warning"
           >
             克
           </span>
           <span className="min-w-0">
-            <span className="block text-[15px] font-semibold text-foreground">
+            <span className="block text-base font-semibold text-foreground">
               老克塔后台
             </span>
-            <span className="mt-0.5 block truncate text-[10.5px] tracking-wide text-faint-foreground">
+            <span className="mt-0.5 block truncate text-2xs tracking-wide text-faint-foreground">
               OPERATION CONSOLE · 仅管理员角色
             </span>
           </span>
@@ -76,7 +76,7 @@ export function AdminShell({
         >
           {ADMIN_NAV_GROUPS.map((g) => (
             <div key={g.label} className="lg:mt-2">
-              <p className="hidden px-6 pb-2 pt-4 text-[11.5px] text-faint-foreground lg:block">
+              <p className="hidden px-6 pb-2 pt-4 text-xs text-faint-foreground lg:block">
                 {g.label}
               </p>
               <ul className="flex gap-1 lg:block">
@@ -92,7 +92,7 @@ export function AdminShell({
                         href={navItem.href}
                         prefetch={false}
                         aria-current={active ? "page" : undefined}
-                        className={`group flex items-center gap-2.5 whitespace-nowrap rounded-lg border px-3 py-2 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 lg:rounded-none lg:border-0 lg:border-l-2 lg:px-6 lg:py-[11px] lg:text-[14px] ${
+                        className={`group flex items-center gap-2.5 whitespace-nowrap rounded-lg border px-3 py-2 text-ui transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 lg:rounded-none lg:border-0 lg:border-l-2 lg:px-6 lg:py-[11px] lg:text-sm ${
                           active
                             ? "border-primary bg-gradient-to-r from-primary/15 to-transparent font-semibold text-primary-bright lg:border-l-primary"
                             : "border-transparent text-muted-foreground hover:bg-card hover:text-foreground lg:border-l-transparent"
@@ -131,7 +131,7 @@ export function AdminShell({
               className="w-[272px] border-r border-border bg-background shadow-2xl lg:hidden"
             >
               <div className="flex items-center justify-between px-4 pb-3 pt-5">
-                <DrawerTitle className="text-[15px] font-semibold text-foreground">
+                <DrawerTitle className="text-base font-semibold text-foreground">
                   后台菜单
                 </DrawerTitle>
                 <DrawerClose
@@ -144,7 +144,7 @@ export function AdminShell({
               <nav aria-label="后台菜单" className="flex flex-col px-3 pb-6">
                 {ADMIN_NAV_GROUPS.map((g) => (
                   <div key={g.label}>
-                    <p className="pb-1.5 pt-4 text-[11.5px] text-faint-foreground">{g.label}</p>
+                    <p className="pb-1.5 pt-4 text-xs text-faint-foreground">{g.label}</p>
                     <ul className="flex flex-col gap-0.5">
                       {g.items.map((navItem) => {
                         const active =
@@ -159,7 +159,7 @@ export function AdminShell({
                               prefetch={false}
                               aria-current={active ? "page" : undefined}
                               onClick={() => setDrawerOpen(false)}
-                              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+                              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
                                 active
                                   ? "bg-primary/15 font-semibold text-primary-bright"
                                   : "text-muted-foreground hover:bg-card hover:text-foreground"
@@ -177,14 +177,14 @@ export function AdminShell({
               </nav>
             </DrawerContent>
           </Drawer>
-          <nav aria-label="面包屑" className="flex items-center gap-2 text-[13px]">
+          <nav aria-label="面包屑" className="flex items-center gap-2 text-ui">
             <span className="text-faint-foreground">{group.label}</span>
             <span aria-hidden="true" className="text-faint-foreground">
               /
             </span>
             <span className="text-foreground">{item.label}</span>
           </nav>
-          <span className="ml-auto hidden items-center gap-2 text-[13px] text-muted-foreground sm:flex">
+          <span className="ml-auto hidden items-center gap-2 text-ui text-muted-foreground sm:flex">
             <span className="text-primary-bright">{adminName}</span>
             <span className="text-faint-foreground">· 管理员 | 操作日志</span>
           </span>

@@ -10,7 +10,7 @@ export default async function AdminAiMcpPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-faint-foreground">
+      <p className="text-ui text-faint-foreground">
         配置小塔助手可调用的外部 MCP 服务(本站作客户端):改动保存后下一轮对话生效,无需重启。
         令牌只写不读,保存后不可回看;本站对外签发的 MCP 令牌在「系统设置 → MCP 接入」。
       </p>

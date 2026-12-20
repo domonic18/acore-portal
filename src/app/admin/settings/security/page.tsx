@@ -10,7 +10,7 @@ export default async function AdminSettingsSecurityPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-ui text-muted-foreground">
         人机校验与登录防滥用参数;密钥只写不读,启用校验时四件套须齐全。
       </p>
       <CaptchaGroup view={view.captcha} />

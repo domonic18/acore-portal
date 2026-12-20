@@ -9,17 +9,17 @@ export function SecurityNotFoundTop({
   items: { path: string; count: number }[];
 }) {
   if (items.length === 0) {
-    return <p className="text-[13px] text-faint-foreground">暂无数据。</p>;
+    return <p className="text-ui text-faint-foreground">暂无数据。</p>;
   }
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item) => (
         <li key={item.path} className="flex items-center gap-2.5">
-          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground-soft">
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground-soft">
             {item.path}
           </span>
-          <span className="w-[70px] shrink-0 text-right font-mono text-[12.5px] text-foreground">
+          <span className="w-[70px] shrink-0 text-right font-mono text-ui text-foreground">
             {item.count.toLocaleString("zh-CN")}
           </span>
           <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-inset">

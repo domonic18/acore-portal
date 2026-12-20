@@ -47,7 +47,7 @@ export function StatsSalesPanel({
           <Link
             prefetch={false}
             href="/admin/stats?sales=30d"
-            className={`rounded-full border px-2.5 py-0.5 text-[12px] transition ${
+            className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
               salesRange === "30d"
                 ? "border-primary bg-primary/15 font-medium text-primary-bright"
                 : "border-border text-muted-foreground hover:text-foreground"
@@ -58,7 +58,7 @@ export function StatsSalesPanel({
           <Link
             prefetch={false}
             href="/admin/stats"
-            className={`rounded-full border px-2.5 py-0.5 text-[12px] transition ${
+            className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
               salesRange === "all"
                 ? "border-primary bg-primary/15 font-medium text-primary-bright"
                 : "border-border text-muted-foreground hover:text-foreground"
@@ -71,20 +71,20 @@ export function StatsSalesPanel({
       hint={`共售出 ${sales.totalUnits.toLocaleString("zh-CN")} 件(不含取消/退款订单)。`}
     >
       {sales.top.length === 0 ? (
-        <p className="text-[13px] text-faint-foreground">暂无数据。</p>
+        <p className="text-ui text-faint-foreground">暂无数据。</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {sales.top.map((s, i) => (
             <li key={s.productId} className="flex items-center gap-2.5">
-              <span className="w-5 shrink-0 text-right text-[12px] text-faint-foreground">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+              <span className="w-5 shrink-0 text-right text-xs text-faint-foreground">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-ui text-foreground">
                 {s.name}
-                <span className="ml-2 font-mono text-[11px] text-faint-foreground">{s.sku}</span>
+                <span className="ml-2 font-mono text-2xs text-faint-foreground">{s.sku}</span>
               </span>
-              <span className="w-16 shrink-0 text-right text-[12.5px] text-muted-foreground">
+              <span className="w-16 shrink-0 text-right text-ui text-muted-foreground">
                 {s.soldQty} 件
               </span>
-              <span className="w-20 shrink-0 text-right font-mono text-[12.5px] text-warning">
+              <span className="w-20 shrink-0 text-right font-mono text-ui text-warning">
                 {s.revenue.toLocaleString("zh-CN")} 分
               </span>
               <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-inset">
@@ -118,13 +118,13 @@ export function StatsPageViewPanel({
     >
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-inset/60 px-3 py-2">
-          <div className="text-[11.5px] text-faint-foreground">浏览量 PV</div>
+          <div className="text-xs text-faint-foreground">浏览量 PV</div>
           <div className="text-xl font-bold text-foreground">
             {pageView.pv.toLocaleString("zh-CN")}
           </div>
         </div>
         <div className="rounded-lg bg-inset/60 px-3 py-2">
-          <div className="text-[11.5px] text-faint-foreground">访客数 UV</div>
+          <div className="text-xs text-faint-foreground">访客数 UV</div>
           <div className="text-xl font-bold text-foreground">
             {pageView.uv.toLocaleString("zh-CN")}
           </div>
@@ -161,27 +161,27 @@ export function StatsArticleTopPanel({
       hint="按站内文章累计阅读数排序(仅已发布);标题可点击跳前台文章。"
     >
       {items.length === 0 ? (
-        <p className="text-[13px] text-faint-foreground">暂无数据。</p>
+        <p className="text-ui text-faint-foreground">暂无数据。</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {items.map((a, i) => (
             <li key={a.slug} className="flex items-start gap-2.5">
-              <span className="w-5 shrink-0 pt-0.5 text-right text-[12px] text-faint-foreground">
+              <span className="w-5 shrink-0 pt-0.5 text-right text-xs text-faint-foreground">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/post/${a.slug}`}
-                  className="block truncate text-[13px] text-primary underline-offset-2 hover:text-primary-bright hover:underline"
+                  className="block truncate text-ui text-primary underline-offset-2 hover:text-primary-bright hover:underline"
                   title={a.title}
                 >
                   {a.title}
                 </Link>
-                <code className="block truncate font-mono text-[11px] leading-4 text-faint-foreground/80">
+                <code className="block truncate font-mono text-2xs leading-4 text-faint-foreground/80">
                   /post/{a.slug}
                 </code>
               </div>
-              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-[12.5px] text-foreground">
+              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-ui text-foreground">
                 {a.views.toLocaleString("zh-CN")}
               </span>
               <span className="mt-1.5 h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-inset">

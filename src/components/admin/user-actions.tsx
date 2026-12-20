@@ -78,7 +78,7 @@ export function UserActions({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-foreground">积分手调</h2>
+        <h2 className="text-sm font-semibold text-foreground">积分手调</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted-foreground">调整分值(正数=增加,负数=扣减,不可为 0)</span>
@@ -124,7 +124,7 @@ export function UserActions({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-foreground">徽章授予</h2>
+        <h2 className="text-sm font-semibold text-foreground">徽章授予</h2>
         {badges.length === 0 ? (
           <p className="text-sm text-faint-foreground">暂无可选徽章,先在后台创建徽章定义。</p>
         ) : (

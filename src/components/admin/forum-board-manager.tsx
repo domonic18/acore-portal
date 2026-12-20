@@ -177,16 +177,16 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="whitespace-nowrap text-[15.5px] font-semibold text-foreground">{b.name}</span>
-                  <span className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-faint-foreground">
+                  <span className="whitespace-nowrap text-base font-semibold text-foreground">{b.name}</span>
+                  <span className="rounded bg-background px-1.5 py-0.5 font-mono text-2xs text-faint-foreground">
                     {b.slug}
                   </span>
                 </div>
-                <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-faint-foreground">
+                <p className="mt-0.5 line-clamp-2 text-ui leading-5 text-faint-foreground">
                   {b.description ? b.description.split("\n")[0] : "暂无说明"}
                 </p>
               </div>
-              <span className="shrink-0 text-[13px] text-muted-foreground">
+              <span className="shrink-0 text-ui text-muted-foreground">
                 {b.threadCount} 主题
               </span>
               <div className="flex shrink-0 items-center gap-1 sm:ml-auto">

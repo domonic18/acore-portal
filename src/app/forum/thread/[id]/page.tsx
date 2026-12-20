@@ -90,7 +90,7 @@ export default async function ForumThreadPage({
       <ContentPanel className="p-4 lg:p-5">
         <nav
           aria-label="面包屑"
-          className="mb-3 flex flex-wrap items-center gap-2 text-[11px] lg:text-[13.5px]"
+          className="mb-3 flex flex-wrap items-center gap-2 text-2xs lg:text-sm"
         >
           <Link href="/forum" className="text-muted hover:text-link">
             论坛
@@ -115,11 +115,11 @@ export default async function ForumThreadPage({
             {thread.pinned && <PinnedBadge />}
             {thread.featured && <FeaturedBadge />}
             <ThreadStatusBadge statusLabel={thread.statusLabel} closedAt={thread.closedAt} />
-            <h1 className="text-xl font-bold leading-8 text-heading lg:text-[24px]">
+            <h1 className="text-xl font-bold leading-8 text-heading lg:text-2xl">
               {thread.title}
             </h1>
           </div>
-          <p className="mt-2 text-[12px] text-muted lg:text-[13px]">
+          <p className="mt-2 text-xs text-muted lg:text-ui">
             {thread.authorName} · {formatDateTimeShort(thread.createdAt)} · {thread.replyCount} 回复
             · {thread.viewCount} 查看 · {thread.board.name}
             {thread.closedAt && " · 已关闭"}
@@ -140,7 +140,7 @@ export default async function ForumThreadPage({
         )}
 
         {needsInfoHint && (
-          <p className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] leading-6 text-warn">
+          <p className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-ui leading-6 text-warn">
             版主请你补充本帖的更多信息(问题描述、截图或相关条件),补充后可继续讨论。
           </p>
         )}
@@ -177,15 +177,15 @@ export default async function ForumThreadPage({
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line pb-2.5">
                       <div className="flex flex-wrap items-baseline gap-2">
                         <span
-                          className={`text-[14px] font-semibold ${
+                          className={`text-sm font-semibold ${
                             privileged ? "text-highlight" : "text-heading"
                           }`}
                         >
                           {p.authorName}
                         </span>
-                        <span className="text-[11.5px] text-muted">{ROLE_LABEL[role]}</span>
+                        <span className="text-xs text-muted">{ROLE_LABEL[role]}</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                         <span className="text-body">
                           {p.floor === 1 ? "楼主" : `${p.floor} 楼`}
                         </span>
@@ -211,7 +211,7 @@ export default async function ForumThreadPage({
                       />
                     ) : (
                       <div
-                        className={`${FORUM_POST_BODY_CLS} mt-3 lg:text-[15px]`}
+                        className={`${FORUM_POST_BODY_CLS} mt-3 lg:text-base`}
                         dangerouslySetInnerHTML={{ __html: p.html }}
                       />
                     )}
@@ -224,7 +224,7 @@ export default async function ForumThreadPage({
 
         {thread.closedAt ? (
           <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
-            <p className="px-5 py-4 text-[13px] leading-6 text-muted">
+            <p className="px-5 py-4 text-ui leading-6 text-muted">
               主题已关闭,不再接受回帖;如需反馈请发新主题或前往客服群。
             </p>
             <ForumPagination
@@ -239,7 +239,7 @@ export default async function ForumThreadPage({
           <ReplyForm threadId={thread.id.toString()} lastPageHref={href(totalPages)} />
         ) : (
           <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
-            <p className="border-t border-line px-5 py-4 text-[13px] leading-6 text-muted">
+            <p className="border-t border-line px-5 py-4 text-ui leading-6 text-muted">
               <Link
                 href={`/login?next=${encodeURIComponent(`/forum/thread/${thread.id}`)}`}
                 className="mr-1 text-link hover:underline"

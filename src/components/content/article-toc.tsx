@@ -11,7 +11,7 @@ import type { TocItem } from "@/lib/markdown";
  */
 
 const HEADING_LABEL = (
-  <p className="mb-3 flex items-center gap-2.5 text-[14px] font-semibold text-num">
+  <p className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-num">
     <span
       aria-hidden="true"
       className="h-[14px] w-[4px] shrink-0 rounded-full bg-accent"
@@ -27,7 +27,7 @@ function TocList({ items }: { items: TocItem[] }) {
         <li key={item.id}>
           <a
             href={`#${item.id}`}
-            className={`block break-words text-[13.5px] leading-relaxed text-body hover:text-link ${
+            className={`block break-words text-sm leading-relaxed text-body hover:text-link ${
               item.depth === 3 ? "pl-3" : item.depth === 4 ? "pl-6" : ""
             }`}
           >

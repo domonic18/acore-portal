@@ -57,7 +57,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <ArticleTocRail items={showToc ? toc : []} />
         <ContentPanel className="min-w-0 p-5 lg:p-6">
           <article className="min-w-0">
-            <nav aria-label="面包屑" className="mb-4 flex items-center gap-2 text-[13px]">
+            <nav aria-label="面包屑" className="mb-4 flex items-center gap-2 text-ui">
               <Link href="/" className="text-muted hover:text-link">
                 首页
               </Link>
@@ -70,8 +70,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
             </nav>
 
             <header className="border-b border-line pb-5">
-              <h1 className="text-[32px] font-bold leading-[1.35] text-heading">{article.title}</h1>
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
+              <h1 className="text-3xl font-bold leading-[1.35] text-heading">{article.title}</h1>
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 {published && <span>{published}</span>}
                 <span>{article.views} 次阅读</span>
                 {article.tags.length > 0 && (
@@ -97,8 +97,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     href={`/post/${encodeURIComponent(adjacent.prev.slug)}`}
                     className="group rounded-xl border border-line bg-panel px-4 py-3"
                   >
-                    <span className="text-[12px] text-muted">← 上一篇</span>
-                    <span className="mt-1 line-clamp-1 block text-[13.5px] text-body group-hover:text-link">
+                    <span className="text-xs text-muted">← 上一篇</span>
+                    <span className="mt-1 line-clamp-1 block text-sm text-body group-hover:text-link">
                       {adjacent.prev.title}
                     </span>
                   </Link>
@@ -110,8 +110,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     href={`/post/${encodeURIComponent(adjacent.next.slug)}`}
                     className="group rounded-xl border border-line bg-panel px-4 py-3 sm:text-right"
                   >
-                    <span className="text-[12px] text-muted">下一篇 →</span>
-                    <span className="mt-1 line-clamp-1 block text-[13.5px] text-body group-hover:text-link">
+                    <span className="text-xs text-muted">下一篇 →</span>
+                    <span className="mt-1 line-clamp-1 block text-sm text-body group-hover:text-link">
                       {adjacent.next.title}
                     </span>
                   </Link>

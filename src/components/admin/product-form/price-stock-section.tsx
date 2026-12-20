@@ -55,7 +55,7 @@ export function PriceStockSection({
         <p className="text-xs text-faint-foreground">服务类商品不使用库存字段(发货由处理器即时完成)。</p>
       ) : (
         <div className="flex flex-col gap-3">
-          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <label className="flex items-center gap-2 text-ui text-muted-foreground">
             <Switch
               checked={values.stockEnabled}
               onChange={(v) => update({ stockEnabled: v })}

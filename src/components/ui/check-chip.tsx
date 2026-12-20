@@ -23,7 +23,7 @@ export function CheckChip({
   return (
     <label
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-1 text-[12.5px] transition",
+        "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-1 text-ui transition",
         FOCUS_RING,
         "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60",
         checked

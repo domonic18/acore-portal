@@ -39,7 +39,7 @@ export function ShopPriceFacet({
             inputMode="numeric"
             defaultValue={query.minPrice ?? ""}
             placeholder="最低"
-            className="w-full rounded-lg px-2.5 py-2 text-[13px]"
+            className="w-full rounded-lg px-2.5 py-2 text-ui"
           />
         </label>
         <span className="text-xs text-muted" aria-hidden="true">
@@ -54,12 +54,12 @@ export function ShopPriceFacet({
             inputMode="numeric"
             defaultValue={query.maxPrice ?? ""}
             placeholder="最高"
-            className="w-full rounded-lg px-2.5 py-2 text-[13px]"
+            className="w-full rounded-lg px-2.5 py-2 text-ui"
           />
         </label>
         <button
           type="submit"
-          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-2 text-[12.5px] text-body transition-colors hover:border-link hover:text-heading"
+          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-2 text-ui text-body transition-colors hover:border-link hover:text-heading"
         >
           应用
         </button>
@@ -90,7 +90,7 @@ export function ShopPriceFacet({
       </div>
 
       {bounds.min !== null && bounds.max !== null ? (
-        <p className="text-[11.5px] text-muted">
+        <p className="text-xs text-muted">
           在售商品价格区间{" "}
           <span className="font-semibold text-highlight">
             {bounds.min} – {bounds.max}

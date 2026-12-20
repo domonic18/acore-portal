@@ -42,7 +42,7 @@ export function ForumBoardEditorFields({
               type="button"
               aria-pressed={d.icon === ""}
               onClick={() => setD((p) => ({ ...p, icon: "" }))}
-              className={`grid h-9 w-9 place-items-center rounded-lg border text-[13px] transition ${FOCUS_RING} ${
+              className={`grid h-9 w-9 place-items-center rounded-lg border text-ui transition ${FOCUS_RING} ${
                 d.icon === ""
                   ? "border-primary bg-primary/15 text-primary-bright"
                   : "border-border text-faint-foreground hover:border-primary/40"

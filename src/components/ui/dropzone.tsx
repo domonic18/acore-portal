@@ -71,10 +71,10 @@ export function Dropzone({
         aria-hidden="true"
         className={cn("h-6 w-6 text-primary", busy && "animate-pulse")}
       />
-      <span className="text-[13px] font-medium text-foreground">
+      <span className="text-ui font-medium text-foreground">
         {busy ? "上传中…" : "点击选择或拖拽文件到此处"}
       </span>
-      <span className="text-[11.5px] text-faint-foreground">{hint}</span>
+      <span className="text-xs text-faint-foreground">{hint}</span>
     </label>
   );
 }

@@ -70,7 +70,7 @@ export function MediaAssetList({
   canPick?: (asset: MediaAssetItem) => boolean;
 }) {
   const CHIP_BTN =
-    "inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-[12.5px] transition select-none";
+    "inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-ui transition select-none";
   const CHIP_ACTIVE = "border-primary bg-primary/15 font-medium text-primary-bright";
   const CHIP_IDLE = "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground";
   const [q, setQ] = useState("");
@@ -233,7 +233,7 @@ export function MediaAssetList({
                   删除
                 </button>
               ) : (
-                <span className="shrink-0 text-[10.5px] text-faint-foreground">
+                <span className="shrink-0 text-2xs text-faint-foreground">
                   {asset.sizeBytes >= 1024 * 1024
                     ? `${(asset.sizeBytes / 1024 / 1024).toFixed(1)}MB`
                     : `${Math.max(1, Math.round(asset.sizeBytes / 1024))}KB`}
@@ -243,7 +243,7 @@ export function MediaAssetList({
           </li>
         ))}
         {(data?.items ?? []).length === 0 && (
-          <li className="col-span-full py-10 text-center text-[13px] text-faint-foreground">没有匹配的文件。</li>
+          <li className="col-span-full py-10 text-center text-ui text-faint-foreground">没有匹配的文件。</li>
         )}
       </ul>
       {viewer !== null && data && (
