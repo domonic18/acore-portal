@@ -16,7 +16,7 @@ export function ArchiveAside({
             <Link
               key={l.href}
               href={l.href}
-              className="text-[14px] text-body hover:text-link"
+              className="text-sm text-body hover:text-link"
             >
               {l.label}
             </Link>
@@ -30,10 +30,10 @@ export function ArchiveAside({
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="flex items-center justify-between py-2.5 text-[14px] text-body hover:text-link"
+                className="flex items-center justify-between py-2.5 text-sm text-body hover:text-link"
               >
                 {l.label}
-                <span aria-hidden="true" className="text-[12px] text-muted">
+                <span aria-hidden="true" className="text-xs text-muted">
                   →
                 </span>
               </Link>
@@ -44,17 +44,17 @@ export function ArchiveAside({
 
       <ContentAsideCard title="热门资讯">
         {hot.length === 0 ? (
-          <p className="text-[13px] text-muted">暂无资讯</p>
+          <p className="text-ui text-muted">暂无资讯</p>
         ) : (
           <ul className="divide-y divide-line-soft">
             {hot.map((a) => (
               <li key={a.slug}>
                 <Link
                   href={`/post/${encodeURIComponent(a.slug)}`}
-                  className="flex items-baseline justify-between gap-3 py-2.5 text-[14px] text-body hover:text-link"
+                  className="flex items-baseline justify-between gap-3 py-2.5 text-sm text-body hover:text-link"
                 >
                   <span className="line-clamp-1">{a.title}</span>
-                  <span className="shrink-0 text-[12px] text-muted">
+                  <span className="shrink-0 text-xs text-muted">
                     {a.views} 阅读
                   </span>
                 </Link>
@@ -64,7 +64,7 @@ export function ArchiveAside({
         )}
         <Link
           href="/news"
-          className="mt-2 inline-block text-[12px] text-muted hover:text-link"
+          className="mt-2 inline-block text-xs text-muted hover:text-link"
         >
           全部资讯 →
         </Link>

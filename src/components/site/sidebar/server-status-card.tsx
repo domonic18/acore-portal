@@ -15,15 +15,15 @@ export function ServerStatusCard({ status }: { status: ServerStatusResult | null
           {/* 数字即入口:点击直达在线人数页(2026-11-18 用户反馈) */}
           <Link
             href="/online-players"
-            className="text-[26px] font-bold leading-none text-num transition hover:text-link"
+            className="text-2xl font-bold leading-none text-num transition hover:text-link"
           >
             {status.degraded ? "--" : fmt(status.onlineCount)}
           </Link>
-          <div className="mt-1.5 text-[12px] text-muted">
+          <div className="mt-1.5 text-xs text-muted">
             {status.degraded ? "数据延迟" : status.online ? "当前在线" : "服务器未响应"}
           </div>
         </div>
-        <div className="text-right text-[12px] leading-6 text-muted">
+        <div className="text-right text-xs leading-6 text-muted">
           <div>
             <span className="text-ally-text">联盟</span> {fmt(status.allianceCount)}
           </div>
@@ -34,7 +34,7 @@ export function ServerStatusCard({ status }: { status: ServerStatusResult | null
       </div>
       <Link
         href="/online-players"
-        className="mt-3 inline-block text-[12px] text-muted hover:text-link"
+        className="mt-3 inline-block text-xs text-muted hover:text-link"
       >
         在线玩家 →
       </Link>

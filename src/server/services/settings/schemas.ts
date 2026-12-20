@@ -120,12 +120,16 @@ export const groupSchemas = {
     headerBackgroundUrl: dlUrlSchema,
     pageBackgroundUrl: dlUrlSchema,
   }),
-  // 站点主题:当前主题 id + 每套主题的页头/页面/面板背景图(留空=回落 appearance 通用背景)
+  // 站点主题:当前主题 id + 每套主题的 logo/favicon/页头/页面/面板素材(留空=回落 appearance 通用项)
   theme: z.object({
     active: z.enum(THEME_IDS).optional(),
+    "tbc.logoUrl": dlUrlSchema.optional(),
+    "tbc.faviconUrl": dlUrlSchema.optional(),
     "tbc.headerBackgroundUrl": dlUrlSchema.optional(),
     "tbc.pageBackgroundUrl": dlUrlSchema.optional(),
     "tbc.panelBackgroundUrl": dlUrlSchema.optional(),
+    "wlk.logoUrl": dlUrlSchema.optional(),
+    "wlk.faviconUrl": dlUrlSchema.optional(),
     "wlk.headerBackgroundUrl": dlUrlSchema.optional(),
     "wlk.pageBackgroundUrl": dlUrlSchema.optional(),
     "wlk.panelBackgroundUrl": dlUrlSchema.optional(),
@@ -251,9 +255,13 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
   },
   theme: {
     active: "theme.active",
+    "tbc.logoUrl": "theme.tbc.logoUrl",
+    "tbc.faviconUrl": "theme.tbc.faviconUrl",
     "tbc.headerBackgroundUrl": "theme.tbc.headerBackgroundUrl",
     "tbc.pageBackgroundUrl": "theme.tbc.pageBackgroundUrl",
     "tbc.panelBackgroundUrl": "theme.tbc.panelBackgroundUrl",
+    "wlk.logoUrl": "theme.wlk.logoUrl",
+    "wlk.faviconUrl": "theme.wlk.faviconUrl",
     "wlk.headerBackgroundUrl": "theme.wlk.headerBackgroundUrl",
     "wlk.pageBackgroundUrl": "theme.wlk.pageBackgroundUrl",
     "wlk.panelBackgroundUrl": "theme.wlk.panelBackgroundUrl",

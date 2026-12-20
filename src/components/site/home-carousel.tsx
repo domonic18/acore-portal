@@ -16,6 +16,9 @@ import { HOME_CAROUSEL_FALLBACK_HREF } from "@/constants/content";
  * 视频物料(2026-11-06):配了 videoUrl 即静音自动播放+循环,imageUrl 作封面;
  * 视频加载失败(坏地址/格式不支持)回退渲染封面图,按 banner id 记账,
  * 同一张再转回来不重复重试。
+ *
+ * 标题 text-white ×3 有意不走主题词表(规则 26 ⑤ 图上取色例外):压在 scrim 深底 /
+ * 任意物料图上,任何主题下都要最大对比。
  */
 export function HomeCarousel({
   banners,
@@ -64,7 +67,7 @@ export function HomeCarousel({
   /* 左下标题叠层(标题留空=纯图形态,WP 原站首页顶部特色图无文案) */
   const titleOverlay = current.title ? (
     <div className="pointer-events-none absolute bottom-0 left-0 max-w-[85%] rounded-tr-2xl bg-scrim/85 px-3 py-2.5 lg:px-5 lg:py-4">
-      <h2 className="text-[15px] font-bold leading-snug text-white sm:text-xl lg:text-[28px]">
+      <h2 className="text-base font-bold leading-snug text-white sm:text-xl lg:text-3xl">
         {current.title}
       </h2>
     </div>

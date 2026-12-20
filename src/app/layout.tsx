@@ -11,7 +11,6 @@ import { PortalPageBackground } from "@/components/site/portal-page-background";
 import { WowdbTooltips } from "@/components/content/wowdb-tooltips";
 import { getSiteFooterView, getSiteHeaderView } from "@/server/services/site/chrome";
 import { getActiveTheme } from "@/server/services/site/theme";
-import { getConfig } from "@/lib/config";
 import { ADMIN_SURFACE_HEADER, ADMIN_SURFACE_VALUE } from "@/constants/admin";
 import "@/styles/globals.css";
 
@@ -29,9 +28,8 @@ function backgroundLayer(overlayVar: string, url: string): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const favicon = await getConfig()
-    .then((c) => c.appearance.faviconUrl)
-    .catch(() => DEFAULT_FAVICON);
+  // favicon 走主题槽(主题槽 → appearance 通用 → 内置),与页头 logo 同一口径
+  const favicon = (await getActiveTheme()).assets.faviconUrl;
   return {
     title: "老克塔 · AzerothCore 怀旧社区",
     description: "魔兽世界 60 年代怀旧服社区门户(怀旧公益项目)",

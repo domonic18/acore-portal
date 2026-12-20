@@ -12,7 +12,7 @@ export default async function AdminAiModelsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-[#6482a3]">
+      <p className="text-ui text-faint-foreground">
         对话与向量模型的条目登记与角色绑定:改动保存后即刻生效,无需重启。密钥只写不读,保存后不可回看。
       </p>
 

@@ -144,7 +144,7 @@ export function ModelForm({
     }, setBusy);
 
   return (
-    <div className="rounded-lg border border-[#22385a] bg-[#13233a]/60 p-4" data-testid={model ? `ai-model-form-${model.id}` : "ai-model-form-new"}>
+    <div className="rounded-lg border border-border bg-card/60 p-4" data-testid={model ? `ai-model-form-${model.id}` : "ai-model-form-new"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="名称">
           <Input value={name} maxLength={100} aria-label="名称" onChange={(e) => setName(e.target.value)} placeholder="如:MiniMax 对话" />
@@ -193,7 +193,7 @@ export function ModelForm({
             ))}
           </Select>
           {embeddingOnly && (
-            <p className="mt-1 text-[11.5px] text-[#6482a3]">向量用途只支持 openai 兼容协议。</p>
+            <p className="mt-1 text-xs text-faint-foreground">向量用途只支持 openai 兼容协议。</p>
           )}
         </Field>
         <Field label="模型 ID">
@@ -248,14 +248,14 @@ export function ModelForm({
           收起
         </Button>
         {probe && (
-          <span role="status" className={`text-[12px] ${probe.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}>
+          <span role="status" className={`text-xs ${probe.ok ? "text-success" : "text-destructive"}`}>
             {probe.message}
             {probe.latencyMs > 0 && `(${probe.latencyMs}ms)`}
           </span>
         )}
-        {notice && <span className="text-[12px] text-[#6ee7b7]">{notice}</span>}
+        {notice && <span className="text-xs text-success">{notice}</span>}
         {error && (
-          <span role="alert" className="text-[12px] text-[#eda9a9]">
+          <span role="alert" className="text-xs text-destructive">
             {error}
           </span>
         )}
@@ -267,7 +267,7 @@ export function ModelForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11.5px] text-[#6482a3]">{label}</span>
+      <span className="text-xs text-faint-foreground">{label}</span>
       {children}
     </label>
   );

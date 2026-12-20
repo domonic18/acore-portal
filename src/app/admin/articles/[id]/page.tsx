@@ -22,11 +22,11 @@ export default async function AdminArticleEditPage({
     listAdminTags(),
   ]);
   if (!article) notFound();
-  const backLinkCls = `rounded text-sm text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`;
+  const backLinkCls = `rounded text-sm text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-[#dcebf7]">编辑文章</h1>
+        <h1 className="text-2xl font-bold text-foreground">编辑文章</h1>
         <Link href={`/post/${article.slug}`} className={backLinkCls}>
           前台查看 ↗
         </Link>

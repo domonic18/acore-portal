@@ -2,6 +2,7 @@ import Link from "next/link";
 
 type PaginationTone = "admin" | "compact" | "shop" | "account";
 
+// admin / compact 给后台用,走语义层;shop / account 给前台用,走站点主题词表(随 data-theme 联动)
 const TONE_CLASS: Record<
   PaginationTone,
   { nav: string; link: string; disabled: string; current: string; fraction?: boolean }
@@ -13,9 +14,9 @@ const TONE_CLASS: Record<
     current: "",
   },
   compact: {
-    nav: "flex items-center gap-3 text-sm text-gray-400",
-    link: "hover:text-white",
-    disabled: "text-gray-600",
+    nav: "flex items-center gap-3 text-sm text-muted-foreground",
+    link: "hover:text-foreground",
+    disabled: "text-faint-foreground",
     current: "",
     fraction: true,
   },
@@ -27,9 +28,9 @@ const TONE_CLASS: Record<
   },
   account: {
     nav: "flex items-center justify-between text-sm",
-    link: "text-blue-400 hover:underline",
-    disabled: "text-gray-600",
-    current: "text-gray-500",
+    link: "text-link hover:text-link-hover hover:underline",
+    disabled: "text-muted",
+    current: "text-body",
   },
 };
 

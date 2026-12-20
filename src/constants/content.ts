@@ -192,9 +192,9 @@ export const MARKDOWN_TYPOGRAPHY_CLS = [
   "[&_strong]:font-bold [&_strong]:text-highlight",
   "[&_em]:italic [&_em]:text-heading",
   "[&_del]:text-muted [&_del]:line-through",
-  "[&_code]:rounded [&_code]:bg-panel-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-num",
+  "[&_code]:rounded [&_code]:bg-panel-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-ui [&_code]:text-num",
   "[&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-panel-inset [&_pre]:p-4",
-  "[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[13.5px] [&_pre_code]:text-body",
+  "[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_pre_code]:text-body",
   "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5",
   "[&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5",
   "[&_li::marker]:text-link",
@@ -202,12 +202,12 @@ export const MARKDOWN_TYPOGRAPHY_CLS = [
 
 /** Markdown 渲染体共享样式(前台详情/静态页与后台编辑器预览同源,所见即所得) */
 export const MARKDOWN_BODY_CLS = [
-  "mt-6 max-w-none space-y-4 text-[15px] leading-8 text-body",
+  "mt-6 max-w-none space-y-4 text-base leading-8 text-body",
   // 正文 h1 与页面标题重复(详情页页头已渲染标题),隐藏避免同页两个 h1
   "[&_h1]:hidden",
   // 锚点跳转落点下移:吸顶页头 88px+间距,否则目标标题被页头遮住
-  "[&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:border-l-[3px] [&_h2]:border-accent [&_h2]:pl-3 [&_h2]:text-[19px] [&_h2]:font-bold [&_h2]:leading-7 [&_h2]:text-heading",
-  "[&_h3]:mt-5 [&_h3]:scroll-mt-24 [&_h3]:text-[17px] [&_h3]:font-bold [&_h3]:text-heading",
+  "[&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:border-l-[3px] [&_h2]:border-accent [&_h2]:pl-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:leading-7 [&_h2]:text-heading",
+  "[&_h3]:mt-5 [&_h3]:scroll-mt-24 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-heading",
   "[&_h4]:scroll-mt-24 [&_h4]:font-bold [&_h4]:text-foreground",
   "[&_a]:text-link",
   "[&_img]:max-w-full [&_img]:rounded-lg",
@@ -222,7 +222,7 @@ export const MARKDOWN_BODY_CLS = [
  * 存量迁移帖走 renderLegacyHtml(已清洗 HTML),同一容器承载。
  */
 export const FORUM_POST_BODY_CLS = [
-  "forum-post-body text-[14px] leading-[1.9] text-body",
+  "forum-post-body text-sm leading-[1.9] text-body",
   "[&_a]:text-link [&_a:hover]:text-highlight",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted",
   "[&_p]:my-2",

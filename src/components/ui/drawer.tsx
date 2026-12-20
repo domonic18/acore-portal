@@ -19,7 +19,7 @@ const DrawerOverlay = React.forwardRef<
       ref={ref}
       {...props}
       className={cn(
-        "fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[4px]",
+        "fixed inset-0 z-50 bg-deep/70 backdrop-blur-[4px]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
       )}
@@ -56,7 +56,7 @@ const DrawerContent = React.forwardRef<
         forceMount={forceMount}
         {...props}
         className={cn(
-          "fixed z-50 overflow-y-auto border-line-strong bg-popover shadow-overlay outline-none",
+          "fixed z-50 overflow-y-auto border-border-strong bg-popover shadow-overlay outline-none",
           sideClasses,
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:duration-200",
           className,
@@ -72,7 +72,7 @@ const DrawerHeader = React.forwardRef<
   HTMLDivElement,
   React.ComponentPropsWithoutRef<"div">
 >(function DrawerHeader({ className, ...props }, ref) {
-  return <div ref={ref} className={cn("border-b border-line px-4 py-3", className)} {...props} />;
+  return <div ref={ref} className={cn("border-b border-border px-4 py-3", className)} {...props} />;
 });
 
 const DrawerTitle = React.forwardRef<
@@ -83,7 +83,7 @@ const DrawerTitle = React.forwardRef<
     <DialogPrimitive.Title
       ref={ref}
       {...props}
-      className={cn("text-[15px] font-semibold text-heading", className)}
+      className={cn("text-base font-semibold text-foreground", className)}
     />
   );
 });
@@ -96,7 +96,7 @@ const DrawerDescription = React.forwardRef<
     <DialogPrimitive.Description
       ref={ref}
       {...props}
-      className={cn("mt-1 text-xs text-muted", className)}
+      className={cn("mt-1 text-xs text-muted-foreground", className)}
     />
   );
 });

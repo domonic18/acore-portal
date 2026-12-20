@@ -14,10 +14,11 @@ import {
 } from "@/constants/mcp";
 
 /**
- * MCP 工具注册表单测(二期 M6;规格 §17.2;M6 增补论坛运营;2026-12-03 增补内容域 #306):
- * ① 工具白名单恒为 22 个(名字与常量一致,不多不少);
+ * MCP 工具注册表单测(二期 M6;规格 §17.2;M6 增补论坛运营;2026-12-03 增补内容域 #306;
+ * 2026-12-20 增补静态页 + 游戏内公告 #337):
+ * ① 工具白名单恒为 25 个(名字与常量一致,不多不少);
  * ② 作用域标签正确(读写各归其位);
- * ③ 守卫:写入必须走 catalog/forum/content 同一入口,不得在工具层自写 SKU 或直连数据库。
+ * ③ 守卫:写入必须走 catalog/forum/content/game-announcement 同一入口,不得在工具层自写 SKU 或直连数据库。
  */
 
 const REPO_ROOT = join(__dirname, "..", "..");
@@ -29,8 +30,8 @@ const TOOLS_SRC = readdirSync(TOOLS_DIR)
   .join("\n");
 
 describe("MCP 工具注册表", () => {
-  it("白名单恒为 22 个工具", () => {
-    expect(MCP_TOOLS).toHaveLength(22);
+  it("白名单恒为 25 个工具", () => {
+    expect(MCP_TOOLS).toHaveLength(25);
     expect(MCP_TOOLS.map((t) => t.name).sort()).toEqual(
       [
         MCP_TOOL.LIST_PRODUCTS,
@@ -55,6 +56,9 @@ describe("MCP 工具注册表", () => {
         MCP_TOOL.GET_ARTICLE,
         MCP_TOOL.CREATE_ARTICLE,
         MCP_TOOL.UPDATE_ARTICLE,
+        MCP_TOOL.UPSERT_CONTENT_PAGE,
+        MCP_TOOL.SAVE_GAME_ANNOUNCEMENT,
+        MCP_TOOL.LIST_GAME_ANNOUNCEMENTS,
       ].sort(),
     );
   });
@@ -68,7 +72,7 @@ describe("MCP 工具注册表", () => {
     expect(findMcpTool("no_such_tool")).toBeUndefined();
   });
 
-  it("作用域标签:十四只写工具 + 八只只读工具", () => {
+  it("作用域标签:十六只写工具 + 九只只读工具", () => {
     const scopeOf = (name: string) => findMcpTool(name)?.scope;
     expect(scopeOf(MCP_TOOL.CREATE_PRODUCT)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.UPDATE_PRODUCT)).toBe(MCP_SCOPE.WRITE);
@@ -84,6 +88,8 @@ describe("MCP 工具注册表", () => {
     expect(scopeOf(MCP_TOOL.UPDATE_FORUM_POST_CONTENT)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.CREATE_ARTICLE)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.UPDATE_ARTICLE)).toBe(MCP_SCOPE.WRITE);
+    expect(scopeOf(MCP_TOOL.UPSERT_CONTENT_PAGE)).toBe(MCP_SCOPE.WRITE);
+    expect(scopeOf(MCP_TOOL.SAVE_GAME_ANNOUNCEMENT)).toBe(MCP_SCOPE.WRITE);
     expect(scopeOf(MCP_TOOL.LIST_PRODUCTS)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.GET_PRODUCT)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.LIST_CATEGORIES)).toBe(MCP_SCOPE.READ);
@@ -92,9 +98,10 @@ describe("MCP 工具注册表", () => {
     expect(scopeOf(MCP_TOOL.GET_FORUM_THREAD)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.LIST_ARTICLES)).toBe(MCP_SCOPE.READ);
     expect(scopeOf(MCP_TOOL.GET_ARTICLE)).toBe(MCP_SCOPE.READ);
+    expect(scopeOf(MCP_TOOL.LIST_GAME_ANNOUNCEMENTS)).toBe(MCP_SCOPE.READ);
   });
 
-  it("不暴露不可逆操作(商品删档/论坛恢复/文章硬删)", () => {
+  it("不暴露不可逆操作(商品删档/论坛恢复/文章硬删/静态页与公告删除)", () => {
     const names = MCP_TOOLS.map((t) => t.name);
     expect(names).not.toContain("delete_product");
     expect(TOOLS_SRC).not.toContain("deleteProduct");
@@ -104,6 +111,11 @@ describe("MCP 工具注册表", () => {
     // 文章下架 = update_article 置 draft(可逆);deleteArticle 是硬删,不进工具面
     expect(names).not.toContain("delete_article");
     expect(TOOLS_SRC).not.toContain("deleteArticle");
+    // 静态页删除(核心页禁删、其余硬删)与游戏内公告硬删均不进工具面(#337)
+    expect(names).not.toContain("delete_content_page");
+    expect(TOOLS_SRC).not.toContain("deletePage");
+    expect(names).not.toContain("delete_game_announcement");
+    expect(TOOLS_SRC).not.toContain("deleteAnnouncement");
   });
 });
 
@@ -145,6 +157,13 @@ describe("工具层接线守卫", () => {
     expect(TOOLS_SRC).toContain("saveArticle");
     expect(TOOLS_SRC).toContain("listAdminArticles");
     expect(TOOLS_SRC).toContain("getAdminArticle");
+  });
+
+  it("静态页与游戏内公告写入走同一入口(不另写 CRUD;#337)", () => {
+    expect(TOOLS_SRC).toContain("savePage");
+    expect(TOOLS_SRC).toContain("getAdminPageBySlug");
+    expect(TOOLS_SRC).toContain("saveAnnouncement");
+    expect(TOOLS_SRC).toContain("listAdminAnnouncements");
   });
 
   it("工具层禁直连数据库", () => {

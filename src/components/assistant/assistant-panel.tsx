@@ -29,7 +29,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
         />
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-heading">小塔助手</h2>
-          <p className="text-[11px] text-muted">站内内容问答 · 回答附来源</p>
+          <p className="text-2xs text-muted">站内内容问答 · 回答附来源</p>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           <button

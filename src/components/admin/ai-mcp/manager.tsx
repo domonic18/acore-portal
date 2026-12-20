@@ -21,7 +21,7 @@ export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-[#dcebf7]">MCP 服务条目</h2>
+        <h2 className="text-base font-semibold text-foreground">MCP 服务条目</h2>
         <Button
           type="button"
           size="sm"
@@ -36,7 +36,7 @@ export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView
       {expanded === "new" && <ServerForm onDone={() => setExpanded(null)} />}
 
       {servers.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-4 py-8 text-center text-[13px] text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-ui text-faint-foreground">
           还没有 MCP 服务条目:点「新增条目」登记第一个服务(如 db.lokta.cn 游戏数据库)。
         </p>
       ) : (
@@ -133,18 +133,18 @@ function ServerRow({
           <div className="flex flex-col">
             <span className="font-medium">{server.name}</span>
             {server.description ? (
-              <span className="max-w-[220px] truncate text-[11.5px] text-[#6482a3]" title={server.description}>
+              <span className="max-w-[220px] truncate text-xs text-faint-foreground" title={server.description}>
                 {server.description}
               </span>
             ) : null}
           </div>
         </Td>
-        <Td className="max-w-[260px] whitespace-nowrap font-mono text-[12px]">
+        <Td className="max-w-[260px] whitespace-nowrap font-mono text-xs">
           <span className="block truncate" title={server.url}>
             {server.url}
           </span>
         </Td>
-        <Td className="whitespace-nowrap font-mono text-[12px]">{server.toolPrefix || "—"}</Td>
+        <Td className="whitespace-nowrap font-mono text-xs">{server.toolPrefix || "—"}</Td>
         <Td className="whitespace-nowrap">
           {server.allowedTools.length === 0 ? (
             <Badge tone="accent">全部</Badge>
@@ -185,7 +185,7 @@ function ServerRow({
               </Button>
             </div>
             {error ? (
-              <span role="alert" className="max-w-[190px] whitespace-normal text-[11.5px] text-[#eda9a9]">
+              <span role="alert" className="max-w-[190px] whitespace-normal text-xs text-destructive">
                 {error}
               </span>
             ) : null}
@@ -193,7 +193,7 @@ function ServerRow({
         </Td>
       </Tr>
       {expanded && (
-        <Tr className="bg-[#0b1526]/60">
+        <Tr className="bg-background/60">
           <Td colSpan={7}>
             <ServerForm server={server} onDone={() => onExpand(false)} />
           </Td>
@@ -212,8 +212,8 @@ function TestBadge({
   probe: McpProbeResult | null;
   testing: boolean;
 }) {
-  if (testing) return <span className="text-[#6482a3]">测试中…</span>;
-  if (!server.lastTest && !probe) return <span className="text-[#6482a3]">未测试</span>;
+  if (testing) return <span className="text-faint-foreground">测试中…</span>;
+  if (!server.lastTest && !probe) return <span className="text-faint-foreground">未测试</span>;
   if (probe?.ok ?? server.lastTest?.status === "ok") {
     return (
       <Badge tone="ok">
@@ -226,7 +226,7 @@ function TestBadge({
       <div>
         <Badge tone="danger">失败</Badge>
       </div>
-      <span role="alert" className="whitespace-normal text-[11.5px] leading-snug text-[#eda9a9]">
+      <span role="alert" className="whitespace-normal text-xs leading-snug text-destructive">
         {probe?.message ?? server.lastTest?.error ?? "失败"}
       </span>
     </div>

@@ -14,7 +14,7 @@ export default async function AdminSettingsServiceTrafficPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-ui text-muted-foreground">
         拉取各外部服务暴露的流量导出接口(聚合计数:小时 PV 按 kind / 路由 / 状态码 / 爬虫, 日 UV 按
         UTC 日),每 5 分钟一次;失败发飞书红卡,成功静默。
       </p>

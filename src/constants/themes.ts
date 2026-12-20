@@ -1,0 +1,343 @@
+/**
+ * 主题数据表(2026-12-20 样式评审 T2「主题 = 数据」,S-22):
+ * 色值 / 字号 / 字体 / 文案只在此登记一次——scripts/build/gen-themes-css.ts 把它渲染成
+ * styles/themes.generated.css(:root 与 :root[data-theme=x] 的 --theme-* 令牌块),
+ * 后台色板条 / 缩略图 / 名称由 constants/theme.ts 从同一表派生,守卫 tests/unit/themes-generated。
+ * 新增主题 = THEME_IDS 登记 id + THEMES 填一条 + `pnpm gen:themes`(素材走 system_config theme 组)。
+ *
+ * 颜色一律按**角色**命名而非色相:同一角色在不同主题里可换色相
+ * (如 highlight:TBC 金 / WLK 冰蓝),故不得引入 gold 这类色相名。
+ * 键名 = CSS 变量去掉 `--theme-` 前缀(kebab-case),零映射;角色含义见 ThemeColors 的类型注释。
+ */
+
+export const THEME_IDS = ["tbc", "wlk"] as const;
+
+export type ThemeId = (typeof THEME_IDS)[number];
+
+/** 字号刻度档位(rem,随浏览器字号缩放;全站正文主档 base = 15,非 Tailwind 默认 16) */
+export const TEXT_STEPS = ["2xs", "xs", "ui", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"] as const;
+
+export type TextStep = (typeof TEXT_STEPS)[number];
+
+/** 字体槽:sans = 全站正文(body 消费)/ mono = 等宽 / display = 标题槽 */
+export const FONT_SLOTS = ["sans", "mono", "display"] as const;
+
+export type FontSlot = (typeof FONT_SLOTS)[number];
+
+/** 主题色角色(每套主题必须给齐——TS 按本类型逐键校验,少一个键编译不过) */
+export type ThemeColors = {
+  /* 表面 */
+  /** 页面底 */
+  page: string;
+  /** 更深内嵌区 */
+  deep: string;
+  /** 页头底 */
+  header: string;
+  /** 页脚底 */
+  footer: string;
+  /** 卡片底 */
+  panel: string;
+  /** 卡片悬停 */
+  "panel-hover": string;
+  /** 内容面板底(不透明) */
+  "panel-strong": string;
+  /** 面板内嵌块 */
+  "panel-inset": string;
+  /** 表格/列表行底 */
+  surface: string;
+  /** 行悬停 */
+  "surface-hover": string;
+  /** 交替行底 */
+  "surface-alt": string;
+  /** 小标签底 */
+  chip: string;
+  /** 警示块底 */
+  "warn-bg": string;
+  /** 警示块描边 */
+  "warn-line": string;
+
+  /* 描边 */
+  /** 常规描边 */
+  line: string;
+  /** 强调描边(页头/轮播) */
+  "line-strong": string;
+  /** 弱描边 */
+  "line-soft": string;
+  /** 更弱描边 */
+  "line-muted": string;
+  /** 表格行分隔 */
+  "line-row": string;
+  /** 菜单描边 */
+  "line-menu": string;
+  /** 分隔线 */
+  separator: string;
+
+  /* 文字 */
+  /** 基础正文色 */
+  foreground: string;
+  /** 区块标题 */
+  heading: string;
+  /** 次级正文 */
+  body: string;
+  /** 弱化说明 */
+  muted: string;
+  /** 链接 */
+  link: string;
+  /** 链接悬停 */
+  "link-hover": string;
+  /** 主题蓝(圆点/进度) */
+  accent: string;
+  /** 大数字 */
+  num: string;
+  /** 点缀(标题条/价格) */
+  highlight: string;
+  /** 点缀弱化 */
+  "highlight-soft": string;
+  /** 点缀强调 */
+  "highlight-strong": string;
+  /** 点缀实底(按钮) */
+  "highlight-deep": string;
+  /** 点缀实底悬停 */
+  "highlight-deep-hover": string;
+  /** 轮播圆点 */
+  dot: string;
+  /** 轮播圆点悬停 */
+  "dot-hover": string;
+  /** 深色墨(反白文字底) */
+  ink: string;
+  /** 暖墨底 */
+  "ink-warm": string;
+  /** 不透明遮罩(轮播控件底) */
+  scrim: string;
+
+  /* 状态 */
+  /** 在线/成功 */
+  ok: string;
+  /** 成功文字 */
+  "ok-text": string;
+  /** 高亮成功 */
+  "ok-bright": string;
+  /** 危险文字 */
+  danger: string;
+  /** 危险实色 */
+  "danger-strong": string;
+  /** 危险弱化 */
+  "danger-soft": string;
+  /** 离线标记 */
+  "danger-offline": string;
+  /** 警告文字 */
+  warn: string;
+  /** 警告弱化 */
+  "warn-soft": string;
+
+  /* 阵营(语义色;现两套主题取值相同,留作主题槽以便日后分主题) */
+  /** 联盟 */
+  ally: string;
+  /** 联盟文字 */
+  "ally-text": string;
+  /** 部落 */
+  horde: string;
+  /** 部落文字 */
+  "horde-text": string;
+
+  /* 背景遮罩(与背景图叠加,保证文字可读) */
+  "page-overlay": string;
+  "header-overlay": string;
+  "panel-overlay": string;
+};
+
+export type ThemeColorRole = keyof ThemeColors;
+
+export type ThemeDefinition = {
+  /** 主题展示名(后台主题卡) */
+  label: string;
+  /** 一句话说明(后台主题卡) */
+  description: string;
+  colors: ThemeColors;
+  /** 字号覆写(留空的档继承 BASE_TEXT_SCALE) */
+  text?: Partial<Record<TextStep, string>>;
+  /** 字体覆写(留空的槽继承 BASE_FONTS;CJK 只换系统栈——中文 Web 字体 5–20MB 不值得整站加载) */
+  fonts?: Partial<Record<FontSlot, string>>;
+};
+
+/** 基座字号刻度(rem;11 档,经 @theme inline 桥接成 text-2xs…text-5xl;主题块按需覆写,留空即继承) */
+export const BASE_TEXT_SCALE: Record<TextStep, string> = {
+  "2xs": "0.6875rem", // 11
+  xs: "0.75rem", // 12
+  ui: "0.8125rem", // 13
+  sm: "0.875rem", // 14
+  base: "0.9375rem", // 15
+  lg: "1.125rem", // 18
+  xl: "1.25rem", // 20
+  "2xl": "1.5rem", // 24
+  "3xl": "1.875rem", // 30
+  "4xl": "2.25rem", // 36
+  "5xl": "3rem", // 48
+};
+
+/** 基座字体(主题可覆写;mono = Tailwind 默认等宽栈;display 默认同 sans,暂无消费点) */
+export const BASE_FONTS: Record<FontSlot, string> = {
+  sans: '"Sarasa Gothic SC", "Sarasa Term SC", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  display: "var(--theme-font-sans)",
+};
+
+/** 后台主题卡色板条的取样角色(点缀 / 实底 / 描边,一眼辨主题) */
+export const SWATCH_ROLES: readonly ThemeColorRole[] = [
+  "accent",
+  "highlight",
+  "panel",
+  "line",
+  "highlight-soft",
+];
+
+/** 后台主题卡缩略图各部位取哪个角色(全部来自真实 token,缩略图即该主题的真实配色) */
+export const THUMBNAIL_ROLES = {
+  page: "page",
+  header: "header",
+  headerLine: "line-strong",
+  brand: "highlight",
+  nav: "muted",
+  heroBorder: "line",
+  heroText: "highlight-strong",
+  card: "panel",
+  cardLine: "line",
+} as const satisfies Record<string, ThemeColorRole>;
+
+export type ThumbnailSlot = keyof typeof THUMBNAIL_ROLES;
+
+export const THEMES = {
+  tbc: {
+    label: "TBC 暖金",
+    description: "燃烧远征暖金棕,怀旧经典观感",
+    colors: {
+      page: "#080e1a",
+      deep: "#060b14",
+      header: "#1a1006", // 暖棕,配合暖调遮罩
+      footer: "#0b1422",
+      panel: "#14213a",
+      "panel-hover": "#172742",
+      "panel-strong": "#0e192c",
+      "panel-inset": "#0a1220",
+      surface: "#14213a",
+      "surface-hover": "#1a2942",
+      "surface-alt": "#17293f",
+      chip: "#132743",
+      "warn-bg": "#5d4a1e",
+      "warn-line": "#5d553a",
+
+      line: "#1f3454",
+      "line-strong": "#2f5080",
+      "line-soft": "#1e3252",
+      "line-muted": "#1c2e4a",
+      "line-row": "#162c47",
+      "line-menu": "#1a2b45",
+      separator: "#3c5f8a",
+
+      foreground: "#d4e3f3",
+      heading: "#eaf4fc",
+      body: "#a6c4de",
+      muted: "#7c9cbd",
+      link: "#5cb8f0",
+      "link-hover": "#8ad4ff",
+      accent: "#63b0dd",
+      num: "#b8e3fb",
+      highlight: "#f2ca72",
+      "highlight-soft": "#f7dfae",
+      "highlight-strong": "#ffe3a6",
+      "highlight-deep": "#d9a92f",
+      "highlight-deep-hover": "#e8bb45",
+      dot: "#7c9cbd",
+      "dot-hover": "#9db9d4",
+      ink: "#06101c",
+      "ink-warm": "#1a1408",
+      scrim: "#04080f",
+
+      ok: "#57b87d",
+      "ok-text": "#8ad896",
+      "ok-bright": "#6ee7b7",
+      danger: "#eda9a9",
+      "danger-strong": "#d95a68",
+      "danger-soft": "#d99a9a",
+      "danger-offline": "#c0564e",
+      warn: "#e0a94e",
+      "warn-soft": "#c49a4a",
+
+      ally: "#2e5e96",
+      "ally-text": "#6fa3d6",
+      horde: "#8e2f2a",
+      "horde-text": "#c96f66",
+
+      "page-overlay": "rgba(8, 14, 26, 0.62)",
+      // 页头遮罩取暖棕(非冷蓝):背景图是暖色夕阳,冷蓝遮罩会把页头压成灰蓝,违和
+      "header-overlay": "rgba(58, 30, 10, 0.62)",
+      "panel-overlay": "rgba(14, 25, 44, 0.95)",
+    },
+  },
+  wlk: {
+    label: "WLK 冰蓝",
+    description: "冰蓝冷色,巫妖王之怒气质",
+    colors: {
+      page: "#070d18",
+      deep: "#04080f",
+      header: "#0c1a2b",
+      footer: "#07101b",
+      panel: "#0f1d31",
+      "panel-hover": "#132539",
+      "panel-strong": "#0b1728",
+      "panel-inset": "#08121f",
+      surface: "#101f30",
+      "surface-hover": "#142538",
+      "surface-alt": "#12263b",
+      chip: "#102540",
+      "warn-bg": "#4a4526",
+      "warn-line": "#4a4a3a",
+
+      line: "#1b3046",
+      "line-strong": "#2c5170",
+      "line-soft": "#1a2e45",
+      "line-muted": "#192c43",
+      "line-row": "#11243b",
+      "line-menu": "#14243a",
+      separator: "#33587a",
+
+      foreground: "#caddee",
+      heading: "#e6f3fc",
+      body: "#a2c0da",
+      muted: "#7494b3",
+      link: "#58b6ec",
+      "link-hover": "#86d0fb",
+      accent: "#5cb8e6",
+      num: "#b0e0fb",
+      highlight: "#9ad9f6",
+      "highlight-soft": "#c4e9fa",
+      "highlight-strong": "#d8f2ff",
+      "highlight-deep": "#55a9cf",
+      "highlight-deep-hover": "#68b8dd",
+      dot: "#7494b3",
+      "dot-hover": "#93b0cb",
+      ink: "#04101c",
+      "ink-warm": "#0b1a24",
+      scrim: "#03070d",
+
+      ok: "#5cc48c",
+      "ok-text": "#86d3a4",
+      "ok-bright": "#74e0ab",
+      danger: "#e79c9c",
+      "danger-strong": "#e0707c",
+      "danger-soft": "#d99a9a",
+      "danger-offline": "#c85e56",
+      warn: "#d9a24e",
+      "warn-soft": "#bd9450",
+
+      ally: "#2e5e96",
+      "ally-text": "#6fa3d6",
+      horde: "#8e2f2a",
+      "horde-text": "#c96f66",
+
+      "page-overlay": "rgba(7, 13, 24, 0.62)",
+      "header-overlay": "rgba(10, 26, 44, 0.62)",
+      "panel-overlay": "rgba(11, 23, 40, 0.95)",
+    },
+  },
+} satisfies Record<ThemeId, ThemeDefinition>;

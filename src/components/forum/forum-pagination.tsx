@@ -18,7 +18,7 @@ export function ForumPagination({
   return (
     <nav
       aria-label="分页"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-4 text-[13px]"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-4 text-ui"
     >
       <span className="text-muted">
         共 {total} 个{unit} · 第 {page} / {totalPages} 页

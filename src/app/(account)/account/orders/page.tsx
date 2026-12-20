@@ -12,10 +12,10 @@ import { formatDateTime } from "@/lib/format";
 
 const STATUS_BADGE: Record<string, string> = {
   pending: "bg-line text-foreground",
-  paid: "bg-amber-950 text-amber-400",
+  paid: "bg-warn/15 text-warn",
   delivering: "bg-panel text-link",
-  completed: "bg-green-950 text-green-400",
-  delivery_failed: "bg-red-950 text-red-400",
+  completed: "bg-ok/15 text-ok-text",
+  delivery_failed: "bg-danger/15 text-danger",
   cancelled: "bg-line text-body",
   refunded: "bg-line text-body",
 };
@@ -57,7 +57,7 @@ export default async function OrdersPage({
                 <span className="text-xs text-muted">
                   {o.itemCount} 件 · {formatDateTime(o.createdAt)}
                 </span>
-                <span className="ml-auto font-semibold text-amber-400">{o.pointCost} 积分</span>
+                <span className="ml-auto font-semibold text-highlight">{o.pointCost} 积分</span>
               </li>
             ))}
           </ul>

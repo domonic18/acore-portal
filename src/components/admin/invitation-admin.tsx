@@ -50,7 +50,7 @@ export function InvitationGenerateForm() {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">前缀(大写字母/数字)</span>
+          <span className="text-muted-foreground">前缀(大写字母/数字)</span>
           <Input
             value={prefix}
             onChange={(e) => setPrefix(e.target.value.toUpperCase())}
@@ -60,7 +60,7 @@ export function InvitationGenerateForm() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">总长度</span>
+          <span className="text-muted-foreground">总长度</span>
           <Input
             type="number"
             min={INVITATION_LIMITS.LENGTH_MIN}
@@ -71,7 +71,7 @@ export function InvitationGenerateForm() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">数量({INVITATION_LIMITS.COUNT_MIN}-{INVITATION_LIMITS.COUNT_MAX})</span>
+          <span className="text-muted-foreground">数量({INVITATION_LIMITS.COUNT_MIN}-{INVITATION_LIMITS.COUNT_MAX})</span>
           <Input
             type="number"
             min={INVITATION_LIMITS.COUNT_MIN}
@@ -82,7 +82,7 @@ export function InvitationGenerateForm() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">每码可用次数</span>
+          <span className="text-muted-foreground">每码可用次数</span>
           <Input
             type="number"
             min={INVITATION_LIMITS.MAX_USES_MIN}
@@ -93,7 +93,7 @@ export function InvitationGenerateForm() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">过期时间(留空=永久)</span>
+          <span className="text-muted-foreground">过期时间(留空=永久)</span>
           <Input
             type="datetime-local"
             value={expiresAt}
@@ -110,14 +110,14 @@ export function InvitationGenerateForm() {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
       {codes && (
-        <div className="rounded-lg border border-[#22385a] bg-[#0b1526] p-3">
-          <p className="mb-1 text-xs text-[#6482a3]">本次生成 {codes.length} 枚:</p>
-          <p className="break-all font-mono text-xs text-[#6ee7b7]">{codes.join("  ")}</p>
+        <div className="rounded-lg border border-border bg-background p-3">
+          <p className="mb-1 text-xs text-faint-foreground">本次生成 {codes.length} 枚:</p>
+          <p className="break-all font-mono text-xs text-success">{codes.join("  ")}</p>
         </div>
       )}
     </div>

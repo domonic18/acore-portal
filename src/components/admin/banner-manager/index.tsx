@@ -17,6 +17,7 @@ import { EMPTY, type Banner, type Draft } from "./draft-types";
  * 轮播物料管理(2026-11-03 重做,Elementor 式所见即所得):
  * 卡片即预览(16:5 图+标题覆盖+启停开关),原生拖拽排序(触屏有 ↑↓ 兜底,
  * 落下即按新序持久化 sort),编辑/新建在卡片原位展开(图片即时预览)。
+ * 卡片标题/角标压在图片上,固定白字黑底不随主题(AGENTS 规则 26 ⑤,style-token-guard 白名单)。
  */
 export function BannerManager({ banners }: { banners: Banner[] }) {
   const router = useRouter();
@@ -84,7 +85,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-[#dcebf7]">轮播物料</h2>
+        <h2 className="text-lg font-semibold text-foreground">轮播物料</h2>
         <Button
           type="button"
           variant="primary"
@@ -101,7 +102,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
 
       {creating && (
         <form
-          className="flex flex-col gap-3 rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void send("POST", "/api/admin/banners", toPayload(newBanner)).then((ok) => {
@@ -129,7 +130,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className={`flex aspect-[16/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#22385a] text-[#6482a3] transition hover:border-[#6fb7e0]/50 hover:text-[#93b2ce] ${FOCUS_RING}`}
+          className={`flex aspect-[16/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-faint-foreground transition hover:border-primary/50 hover:text-muted-foreground ${FOCUS_RING}`}
         >
           <Plus aria-hidden="true" className="h-5 w-5" />
           暂无轮播物料,点击新建;首页轮播位在存在启用物料时展示。
@@ -138,7 +139,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {ordered.map((b, index) =>
             editingId === b.id ? (
-              <div key={b.id} className="rounded-xl border border-[#6fb7e0]/50 bg-[#13233a] p-4">
+              <div key={b.id} className="rounded-xl border border-primary/50 bg-card p-4">
                 {editorPreviewUrl ? <BannerImagePreview url={editorPreviewUrl} /> : null}
                 <BannerEditorFields draft={draft} setDraft={setDraft} disabled={busy || !hydrated} />
                 <div className="mt-3 flex items-center gap-2">
@@ -170,26 +171,26 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dragId && moveTo(dragId, b.id)}
                 onDragEnd={() => setDragId(null)}
-                className={`group relative overflow-hidden rounded-xl border bg-[#13233a] transition ${
-                  dragId === b.id ? "border-[#6fb7e0] opacity-60" : "border-[#22385a] hover:border-[#35577f]"
+                className={`group relative overflow-hidden rounded-xl border bg-card transition ${
+                  dragId === b.id ? "border-primary opacity-60" : "border-border hover:border-border-strong"
                 }`}
               >
                 <div className="relative aspect-[16/5]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={b.imageUrl} alt={b.title} className="absolute inset-0 h-full w-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#081120]/85 via-transparent to-transparent" />
-                  <span className="absolute left-3 top-2.5 max-w-[70%] truncate text-[15px] font-semibold text-white drop-shadow">
+                  <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-transparent to-transparent" />
+                  <span className="absolute left-3 top-2.5 max-w-[70%] truncate text-base font-semibold text-white drop-shadow">
                     {b.title || "未命名"}
                   </span>
                   {(b.videoUrl || !b.enabled) && (
                     <span className="absolute right-3 top-2.5 flex items-center gap-1.5">
                       {b.videoUrl && (
-                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-[11px] text-white/80">
+                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-2xs text-white/80">
                           视频
                         </span>
                       )}
                       {!b.enabled && (
-                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-[11px] text-white/80">
+                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-2xs text-white/80">
                           已停用
                         </span>
                       )}
@@ -273,7 +274,7 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className={`flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#22385a] text-[#6482a3] transition hover:border-[#6fb7e0]/50 hover:text-[#93b2ce] ${FOCUS_RING}`}
+              className={`flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-faint-foreground transition hover:border-primary/50 hover:text-muted-foreground ${FOCUS_RING}`}
             >
               <Plus aria-hidden="true" className="h-5 w-5" />
               新建一张轮播
@@ -282,9 +283,9 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
         </div>
       )}
 
-      {(reordering || busy) && <p className="text-xs text-[#93b2ce]">处理中…</p>}
+      {(reordering || busy) && <p className="text-xs text-muted-foreground">处理中…</p>}
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

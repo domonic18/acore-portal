@@ -19,11 +19,11 @@ export default async function AdminHomePage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">首页配置</h1>
       <BannerManager banners={banners} />
-      <hr className="border-[#22385a]" />
+      <hr className="border-border" />
       <FeaturedManager products={featured} candidates={candidates} />
-      <hr className="border-[#22385a]" />
+      <hr className="border-border" />
       <CarouselSettingsForm initial={{ carouselIntervalSec: config.home.carouselIntervalSec }} />
-      <hr className="border-[#22385a]" />
+      <hr className="border-border" />
       <AchievementEmbedForm
         rankBase={config.tools.rankBase}
         initial={{

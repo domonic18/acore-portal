@@ -16,8 +16,8 @@ import { formatDateTime } from "@/lib/format";
 
 const DELIVERY_BADGE: Record<string, string> = {
   pending: "bg-line text-foreground",
-  delivered: "bg-green-950 text-green-400",
-  failed: "bg-red-950 text-red-400",
+  delivered: "bg-ok/15 text-ok-text",
+  failed: "bg-danger/15 text-danger",
 };
 
 function fmtParam(value: unknown): string {
@@ -52,7 +52,7 @@ export default async function OrderDetailPage({
           {ORDER_STATUS_LABEL[order.status] ?? order.status}
         </span>
         <span>
-          支付:<span className="font-semibold text-amber-400">{order.pointCost} 积分</span>
+          支付:<span className="font-semibold text-highlight">{order.pointCost} 积分</span>
         </span>
         <span className="text-muted">下单:{formatDateTime(order.createdAt)}</span>
         {order.completedAt && (
@@ -61,7 +61,7 @@ export default async function OrderDetailPage({
           </span>
         )}
         {order.deliveryError && (
-          <p className="w-full text-sm text-red-400">发货异常:{order.deliveryError}</p>
+          <p className="w-full text-sm text-danger">发货异常:{order.deliveryError}</p>
         )}
       </section>
 
@@ -94,7 +94,7 @@ export default async function OrderDetailPage({
         ))}
       </ul>
 
-      <Link href="/account/orders" className="text-sm text-foreground hover:text-white">
+      <Link href="/account/orders" className="text-sm text-foreground hover:text-heading">
         ← 返回订单列表
       </Link>
     </main>

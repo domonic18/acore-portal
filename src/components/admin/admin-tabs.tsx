@@ -23,7 +23,7 @@ export function AdminTabs({
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex gap-1 border-b border-line">
+    <div role="tablist" aria-label={ariaLabel} className="flex gap-1 border-b border-border">
       {items.map((t) => {
         const active = t.href === best;
         return (
@@ -36,8 +36,8 @@ export function AdminTabs({
             data-testid={`admin-tab-${t.label}`}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               active
-                ? "border-highlight text-highlight"
-                : "border-transparent text-muted hover:text-heading"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.label}

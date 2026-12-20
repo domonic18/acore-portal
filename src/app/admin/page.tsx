@@ -30,7 +30,7 @@ export default async function AdminHomePage() {
 
   return (
     <>
-      <h1 className="text-[22px] font-bold text-[#dcebf7]">仪表盘</h1>
+      <h1 className="text-2xl font-bold text-foreground">仪表盘</h1>
 
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <StatCard
@@ -76,7 +76,7 @@ export default async function AdminHomePage() {
       {counts.deliveryFailed > 0 && (
         <div
           data-testid="admin-delivery-alert"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eda9a9]/40 bg-[#eda9a9]/10 px-4 py-3 text-[13px] text-[#eda9a9]"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-ui text-destructive"
         >
           <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
           有 {counts.deliveryFailed} 笔订单发货异常,已滞留待人工处理。
@@ -94,7 +94,7 @@ export default async function AdminHomePage() {
               <Link
                 prefetch={false}
                 href="/admin/orders"
-                className="rounded text-[13px] text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+                className="rounded text-ui text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               >
                 查看全部 →
               </Link>

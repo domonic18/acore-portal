@@ -75,7 +75,7 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-[#dcebf7]">版块管理</h2>
+        <h2 className="text-lg font-semibold text-foreground">版块管理</h2>
         <Button
           type="button"
           variant="primary"
@@ -91,7 +91,7 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
 
       {creating && (
         <form
-          className="flex flex-col gap-3 rounded-xl border border-[#6fb7e0]/50 bg-[#13233a] p-4"
+          className="flex flex-col gap-3 rounded-xl border border-primary/50 bg-card p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void send("POST", "/api/admin/forum/boards", {
@@ -123,7 +123,7 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
       <div className="flex flex-col gap-3">
         {ordered.map((b, index) =>
           editingId === b.id ? (
-            <div key={b.id} className="rounded-xl border border-[#6fb7e0]/50 bg-[#13233a] p-4">
+            <div key={b.id} className="rounded-xl border border-primary/50 bg-card p-4">
               <ForumBoardEditorFields draft={draft} setDraft={setDraft} />
               <div className="mt-3 flex items-center gap-2">
                 <Button
@@ -157,18 +157,18 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dragId && moveTo(dragId, b.id)}
               onDragEnd={() => setDragId(null)}
-              className={`flex flex-col gap-2.5 rounded-xl border bg-[#13233a] px-4 py-3 transition sm:flex-row sm:items-center sm:gap-3.5 ${
-                dragId === b.id ? "border-[#6fb7e0] opacity-60" : "border-[#22385a] hover:border-[#35577f]"
+              className={`flex flex-col gap-2.5 rounded-xl border bg-card px-4 py-3 transition sm:flex-row sm:items-center sm:gap-3.5 ${
+                dragId === b.id ? "border-primary opacity-60" : "border-border hover:border-border-strong"
               }`}
             >
               <span
                 aria-hidden="true"
                 title="拖拽排序"
-                className="cursor-grab text-[#6482a3] hover:text-[#93b2ce]"
+                className="cursor-grab text-faint-foreground hover:text-muted-foreground"
               >
                 <GripVertical className="h-4 w-4" />
               </span>
-              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#0d1828] text-[#a8d9f5]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-background text-primary-bright">
                 {b.icon ? (
                   <NavIcon icon={b.icon} className="h-5 w-5" />
                 ) : (
@@ -177,16 +177,16 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="whitespace-nowrap text-[15.5px] font-semibold text-[#dcebf7]">{b.name}</span>
-                  <span className="rounded bg-[#0d1828] px-1.5 py-0.5 font-mono text-[11px] text-[#6482a3]">
+                  <span className="whitespace-nowrap text-base font-semibold text-foreground">{b.name}</span>
+                  <span className="rounded bg-background px-1.5 py-0.5 font-mono text-2xs text-faint-foreground">
                     {b.slug}
                   </span>
                 </div>
-                <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-[#6482a3]">
+                <p className="mt-0.5 line-clamp-2 text-ui leading-5 text-faint-foreground">
                   {b.description ? b.description.split("\n")[0] : "暂无说明"}
                 </p>
               </div>
-              <span className="shrink-0 text-[13px] text-[#93b2ce]">
+              <span className="shrink-0 text-ui text-muted-foreground">
                 {b.threadCount} 主题
               </span>
               <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
@@ -240,9 +240,9 @@ export function ForumBoardManager({ boards }: { boards: Board[] }) {
         )}
       </div>
 
-      {(reordering || busy) && <p className="text-xs text-[#93b2ce]">处理中…</p>}
+      {(reordering || busy) && <p className="text-xs text-muted-foreground">处理中…</p>}
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

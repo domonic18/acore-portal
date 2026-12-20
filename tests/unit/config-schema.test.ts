@@ -219,32 +219,42 @@ describe("buildConfigFromRows eluna 可选依赖", () => {
 
 /** 主题系统(2026-11-06):theme 组 flat-dotted 形状 + 默认值 + 脏 active 回落 */
 describe("buildConfigFromRows theme 组(主题系统)", () => {
-  it("全键缺省取默认:active=tbc,TBC 背景留空回落 appearance,WLK 取内置冷色资源", () => {
+  it("全键缺省取默认:active=tbc,TBC 素材留空回落 appearance,WLK 取内置冷色资源", () => {
     const c = buildConfigFromRows(rows());
     expect(c.theme).toEqual({
       active: "tbc",
+      "tbc.logoUrl": "",
+      "tbc.faviconUrl": "",
       "tbc.headerBackgroundUrl": "",
       "tbc.pageBackgroundUrl": "",
       "tbc.panelBackgroundUrl": "",
+      "wlk.logoUrl": "",
+      "wlk.faviconUrl": "",
       "wlk.headerBackgroundUrl": "/images/banner-wotlk.svg",
       "wlk.pageBackgroundUrl": "/background.jpg",
       "wlk.panelBackgroundUrl": "",
     });
   });
 
-  it("显式配置生效:active=wlk + 两套主题各自的页头/页面/面板背景", () => {
+  it("显式配置生效:active=wlk + 两套主题各自的 logo / favicon / 背景", () => {
     const c = buildConfigFromRows(
       rows(
         ["theme.active", "wlk"],
+        ["theme.tbc.logoUrl", "/images/tbc-logo.svg"],
+        ["theme.tbc.faviconUrl", "/images/tbc-favicon.png"],
         ["theme.tbc.headerBackgroundUrl", "/images/tbc-head.svg"],
         ["theme.tbc.pageBackgroundUrl", "/images/tbc-page.svg"],
         ["theme.tbc.panelBackgroundUrl", "/images/tbc-panel.svg"],
+        ["theme.wlk.logoUrl", "/images/wlk-logo.svg"],
+        ["theme.wlk.faviconUrl", "/images/wlk-favicon.png"],
         ["theme.wlk.headerBackgroundUrl", "/images/wlk-head.svg"],
         ["theme.wlk.pageBackgroundUrl", "/images/wlk-page.svg"],
         ["theme.wlk.panelBackgroundUrl", "/images/wlk-panel.svg"],
       ),
     );
     expect(c.theme.active).toBe("wlk");
+    expect(c.theme["tbc.logoUrl"]).toBe("/images/tbc-logo.svg");
+    expect(c.theme["wlk.faviconUrl"]).toBe("/images/wlk-favicon.png");
     expect(c.theme["tbc.headerBackgroundUrl"]).toBe("/images/tbc-head.svg");
     expect(c.theme["wlk.panelBackgroundUrl"]).toBe("/images/wlk-panel.svg");
   });
@@ -254,9 +264,12 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
     expect(c.theme.active).toBe("tbc");
   });
 
-  it("背景地址非法协议 → 校验失败(防 javascript: 注入进内联样式)", () => {
+  it("素材地址非法协议 → 校验失败(防 javascript: 注入进内联样式 / img src)", () => {
     expect(() =>
       buildConfigFromRows(rows(["theme.tbc.pageBackgroundUrl", "javascript:alert(1)"])),
+    ).toThrow(/system_config 配置校验失败/);
+    expect(() =>
+      buildConfigFromRows(rows(["theme.wlk.logoUrl", "javascript:alert(1)"])),
     ).toThrow(/system_config 配置校验失败/);
   });
 });

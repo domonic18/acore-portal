@@ -107,13 +107,13 @@ export function FeaturedManager({
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-lg font-semibold">精选商品</h2>
-        <p className="mt-1 text-sm text-[#93b2ce]">
+        <p className="mt-1 text-sm text-muted-foreground">
           首页右栏「精选商品」区仅登录用户可见,展示下列顺序的前 4 件;不足 4 件时以最新上架商品补位。
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-[#7f4a5a] bg-[#2a1a24] px-3 py-2 text-sm text-[#eda9a9]">
+        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -142,7 +142,7 @@ export function FeaturedManager({
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-4 py-8 text-center text-sm text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-faint-foreground">
           暂无精选商品;首页将展示最新上架的商品作为回退。
         </p>
       ) : (
@@ -152,25 +152,25 @@ export function FeaturedManager({
               key={p.id}
               data-testid="featured-row"
               data-name={p.name}
-              className="flex items-center gap-3 rounded-xl border border-[#22385a] bg-[#13233a] px-3 py-2.5"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5"
             >
-              <span className="w-5 shrink-0 text-right text-xs text-[#6482a3]">{index + 1}</span>
+              <span className="w-5 shrink-0 text-right text-xs text-faint-foreground">{index + 1}</span>
               {p.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={p.image}
                   alt={p.name}
-                  className="h-10 w-16 shrink-0 rounded-md border border-[#22385a] object-cover"
+                  className="h-10 w-16 shrink-0 rounded-md border border-border object-cover"
                 />
               ) : (
-                <span className="h-10 w-16 shrink-0 rounded-md border border-dashed border-[#22385a]" />
+                <span className="h-10 w-16 shrink-0 rounded-md border border-dashed border-border" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#dcebf7]">{p.name}</p>
-                <p className="text-xs text-[#6482a3]">
+                <p className="truncate text-sm font-medium text-foreground">{p.name}</p>
+                <p className="text-xs text-faint-foreground">
                   {p.price} 积分
                   {p.offShelf && (
-                    <span className="ml-1.5 rounded-full border border-[#7f4a5a] px-1.5 py-0.5 text-[11px] text-[#eda9a9]">
+                    <span className="ml-1.5 rounded-full border border-destructive/40 px-1.5 py-0.5 text-2xs text-destructive">
                       未上架,首页不显示
                     </span>
                   )}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SHOP_PRICE_PRESETS, SHOP_QUERY_PARAM } from "@/constants/shop";
+import { SiteInput } from "@/components/ui/site-input";
 import { buildShopHref, type ShopQuery } from "@/lib/shop-query";
 
 /**
@@ -31,14 +32,14 @@ export function ShopPriceFacet({
 
         <label className="flex-1">
           <span className="sr-only">最低价(积分)</span>
-          <input
+          <SiteInput
             type="number"
             name={SHOP_QUERY_PARAM.minPrice}
             min={0}
             inputMode="numeric"
             defaultValue={query.minPrice ?? ""}
             placeholder="最低"
-            className="w-full rounded-lg border border-line bg-panel-inset px-2.5 py-2 text-[13px] text-foreground outline-none transition-shadow focus:border-highlight/60 focus:ring-2 focus:ring-highlight/20"
+            className="w-full rounded-lg px-2.5 py-2 text-ui"
           />
         </label>
         <span className="text-xs text-muted" aria-hidden="true">
@@ -46,19 +47,19 @@ export function ShopPriceFacet({
         </span>
         <label className="flex-1">
           <span className="sr-only">最高价(积分)</span>
-          <input
+          <SiteInput
             type="number"
             name={SHOP_QUERY_PARAM.maxPrice}
             min={0}
             inputMode="numeric"
             defaultValue={query.maxPrice ?? ""}
             placeholder="最高"
-            className="w-full rounded-lg border border-line bg-panel-inset px-2.5 py-2 text-[13px] text-foreground outline-none transition-shadow focus:border-highlight/60 focus:ring-2 focus:ring-highlight/20"
+            className="w-full rounded-lg px-2.5 py-2 text-ui"
           />
         </label>
         <button
           type="submit"
-          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-2 text-[12.5px] text-body transition-colors hover:border-link hover:text-heading"
+          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-2 text-ui text-body transition-colors hover:border-link hover:text-heading"
         >
           应用
         </button>
@@ -89,7 +90,7 @@ export function ShopPriceFacet({
       </div>
 
       {bounds.min !== null && bounds.max !== null ? (
-        <p className="text-[11.5px] text-muted">
+        <p className="text-xs text-muted">
           在售商品价格区间{" "}
           <span className="font-semibold text-highlight">
             {bounds.min} – {bounds.max}

@@ -42,10 +42,10 @@ export default async function AdminOrdersPage({
               key={f.value}
               prefetch={false}
               href={f.value ? `/admin/orders?status=${f.value}` : "/admin/orders"}
-              className={`rounded-md px-3 py-1 text-[13px] transition ${FOCUS_RING} ${
+              className={`rounded-md px-3 py-1 text-ui transition ${FOCUS_RING} ${
                 active
-                  ? "border border-[#6fb7e0]/50 bg-[#6fb7e0]/10 text-[#a8d9f5]"
-                  : "border border-transparent text-[#93b2ce] hover:bg-[#13233a] hover:text-[#dcebf7]"
+                  ? "border border-primary/50 bg-primary/10 text-primary-bright"
+                  : "border border-transparent text-muted-foreground hover:bg-card hover:text-foreground"
               }`}
             >
               {f.label}
@@ -55,7 +55,7 @@ export default async function AdminOrdersPage({
       </nav>
 
       {orders.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           没有符合条件的订单。
         </p>
       ) : (
@@ -77,15 +77,15 @@ export default async function AdminOrdersPage({
                   <Link
                     prefetch={false}
                     href={`/admin/orders/${o.id}`}
-                    className="rounded font-mono text-xs text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+                    className="rounded font-mono text-xs text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
                     {o.orderNo}
                   </Link>
                 </Td>
-                <Td className="text-[#dcebf7]">
+                <Td className="text-foreground">
                   {o.username}
                   {o.characters.length > 0 && (
-                    <span className="ml-1 text-xs text-[#6482a3]">
+                    <span className="ml-1 text-xs text-faint-foreground">
                       （{o.characters.map((c) => c.name ?? `#${c.guid}`).join("、")}）
                     </span>
                   )}
@@ -99,9 +99,9 @@ export default async function AdminOrdersPage({
                     {ORDER_STATUS_LABEL[o.status as keyof typeof ORDER_STATUS_LABEL] ?? o.status}
                   </Badge>
                 </Td>
-                <Td className="text-[#93b2ce]">{o.itemCount}</Td>
-                <Td className="font-medium text-[#e8c877]">{o.pointCost}</Td>
-                <Td className="whitespace-nowrap text-xs text-[#6482a3]">
+                <Td className="text-muted-foreground">{o.itemCount}</Td>
+                <Td className="font-medium text-warning">{o.pointCost}</Td>
+                <Td className="whitespace-nowrap text-xs text-faint-foreground">
                   {formatDateTime(o.createdAt)}
                 </Td>
               </Tr>

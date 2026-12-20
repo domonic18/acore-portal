@@ -80,9 +80,13 @@ const HOME_KEYS = [
 const CONTENT_KEYS = ["content.tocEnabled"];
 const THEME_KEYS = [
   "theme.active",
+  "theme.tbc.logoUrl",
+  "theme.tbc.faviconUrl",
   "theme.tbc.headerBackgroundUrl",
   "theme.tbc.pageBackgroundUrl",
   "theme.tbc.panelBackgroundUrl",
+  "theme.wlk.logoUrl",
+  "theme.wlk.faviconUrl",
   "theme.wlk.headerBackgroundUrl",
   "theme.wlk.pageBackgroundUrl",
   "theme.wlk.panelBackgroundUrl",
@@ -619,7 +623,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/background.jpg");
   });
 
-  it("切到 wlk + 配两套主题背景 → 落库热生效;视图与 getActiveTheme 同步", async () => {
+  it("切到 wlk + 配两套主题素材 → 落库热生效;视图与 getActiveTheme 同步", async () => {
     const result = await saveGroup(
       "theme",
       {
@@ -627,6 +631,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
         "tbc.headerBackgroundUrl": "/images/tbc-head.svg",
         "tbc.pageBackgroundUrl": "/images/tbc-page.svg",
         "tbc.panelBackgroundUrl": "/images/tbc-panel.svg",
+        "wlk.logoUrl": "/images/wlk-logo.svg",
         "wlk.headerBackgroundUrl": "/images/wlk-head.svg",
         "wlk.pageBackgroundUrl": "/images/wlk-page.svg",
         "wlk.panelBackgroundUrl": "/images/wlk-panel.svg",
@@ -639,13 +644,32 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     const view = await getSettingsView();
     expect(view.theme.active).toBe("wlk");
     expect(view.theme.assets.tbc.headerBackgroundUrl).toBe("/images/tbc-head.svg");
+    expect(view.theme.assets.wlk.logoUrl).toBe("/images/wlk-logo.svg");
 
     const active = await getActiveTheme();
     expect(active.id).toBe("wlk");
     expect(active.assets.panelBackgroundUrl).toBe("/images/wlk-panel.svg");
+    expect(active.assets.logoUrl).toBe("/images/wlk-logo.svg");
 
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_CHANGED);
     expect((audit!.payloadJson as { group?: string }).group).toBe("theme");
+  });
+
+  it("品牌素材主题槽:槽位留空回落 appearance 通用项,填了即覆盖,清空再回落", async () => {
+    const appearance = (await getConfig()).appearance;
+    await saveGroup(
+      "theme",
+      { "wlk.logoUrl": "/images/wlk-logo.svg", "wlk.faviconUrl": "/images/wlk-favicon.png" },
+      { id: ADMIN_ID },
+    );
+    const themed = await getActiveTheme();
+    expect(themed.assets.logoUrl).toBe("/images/wlk-logo.svg");
+    expect(themed.assets.faviconUrl).toBe("/images/wlk-favicon.png");
+
+    await saveGroup("theme", { "wlk.logoUrl": "", "wlk.faviconUrl": "" }, { id: ADMIN_ID });
+    const cleared = await getActiveTheme();
+    expect(cleared.assets.logoUrl).toBe(appearance.logoUrl);
+    expect(cleared.assets.faviconUrl).toBe(appearance.faviconUrl);
   });
 
   it("非法 active id / 非法背景地址 422 零写入", async () => {

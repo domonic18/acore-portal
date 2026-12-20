@@ -15,9 +15,9 @@ export function Toaster() {
       } as React.CSSProperties}
       toastOptions={{
         classNames: {
-          toast: "!shadow-pop !text-[13px]",
-          title: "!text-heading !font-semibold",
-          description: "!text-body",
+          toast: "!shadow-pop !text-ui",
+          title: "!text-foreground !font-semibold",
+          description: "!text-foreground-soft",
         },
       }}
     />

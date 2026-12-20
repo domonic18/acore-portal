@@ -51,7 +51,7 @@ export function MediaPickerField({
         </Button>
       </div>
       {open && (
-        <div className="rounded-lg border border-[#22385a] bg-[#0b1526] p-2">
+        <div className="rounded-lg border border-border bg-background p-2">
           <div className="mb-2 flex items-center gap-2">
             <input
               ref={fileRef}
@@ -75,11 +75,11 @@ export function MediaPickerField({
                   if (fileRef.current) fileRef.current.value = "";
                 }
               }}
-              className="text-xs text-[#93b2ce]"
+              className="text-xs text-muted-foreground"
             />
-            {uploading && <span className="text-xs text-[#93b2ce]">上传中…</span>}
+            {uploading && <span className="text-xs text-muted-foreground">上传中…</span>}
             {uploadError && (
-              <span role="alert" className="text-xs text-[#eda9a9]">
+              <span role="alert" className="text-xs text-destructive">
                 {uploadError}
               </span>
             )}

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { SiteTextarea } from "@/components/ui/site-input";
 import { useHydrated } from "@/lib/use-hydrated";
 
 const MAX_CONTENT = 20_000;
@@ -43,12 +44,12 @@ export function MarkdownComposer({
           rows={rows}
         />
       ) : (
-        <textarea
+        <SiteTextarea
           value={value}
           onChange={(e) => onChange(e.target.value.slice(0, MAX_CONTENT))}
           rows={rows}
           placeholder={placeholder}
-          className="w-full rounded-lg border border-line bg-panel-inset p-3 font-mono text-sm leading-6 text-heading placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60"
+          className="w-full rounded-lg p-3 font-mono text-sm"
         />
       )}
     </div>

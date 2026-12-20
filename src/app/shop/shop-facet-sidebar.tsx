@@ -46,7 +46,7 @@ export function ShopFacetSidebar({
           <Filter className="h-4 w-4 text-link" aria-hidden="true" />
           筛选
           {activeFilterCount > 0 ? (
-            <span className="rounded-full bg-link px-2 py-0.5 text-[11px] font-semibold text-ink">
+            <span className="rounded-full bg-link px-2 py-0.5 text-2xs font-semibold text-ink">
               {activeFilterCount}
             </span>
           ) : null}
@@ -64,20 +64,20 @@ export function ShopFacetSidebar({
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <header className="flex items-center gap-2 border-b border-line bg-panel-hover/40 px-4 py-3">
             <span className="h-4 w-1 rounded-sm bg-link" aria-hidden="true" />
-            <h2 className="text-[14px] font-semibold text-heading">分类</h2>
-            <span className="ml-auto text-[11.5px] text-muted">
+            <h2 className="text-sm font-semibold text-heading">分类</h2>
+            <span className="ml-auto text-xs text-muted">
               {selectedSlugs.length > 0 ? `已选 ${selectedSlugs.length} 项` : "全部"}
             </span>
           </header>
           <div className="p-2">
             <Link
               href={buildShopHref(query, { categorySlugs: [], page: 1 })}
-              className={`mb-1 flex items-center gap-2 rounded-lg border border-dashed border-link/30 bg-link/5 px-3 py-2 text-[13.5px] transition-colors hover:border-link hover:text-heading ${
+              className={`mb-1 flex items-center gap-2 rounded-lg border border-dashed border-link/30 bg-link/5 px-3 py-2 text-sm transition-colors hover:border-link hover:text-heading ${
                 selectedSlugs.length === 0 ? "text-heading" : "text-body"
               }`}
             >
               <span className="flex-1 truncate">全部商品</span>
-              <span className="text-[11.5px] tabular-nums text-muted">{totalCount}</span>
+              <span className="text-xs tabular-nums text-muted">{totalCount}</span>
             </Link>
             <ShopFacetTree
               nodes={nodes}
@@ -91,7 +91,7 @@ export function ShopFacetSidebar({
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <header className="flex items-center gap-2 border-b border-line bg-panel-hover/40 px-4 py-3">
             <span className="h-4 w-1 rounded-sm bg-highlight" aria-hidden="true" />
-            <h2 className="text-[14px] font-semibold text-heading">价格区间</h2>
+            <h2 className="text-sm font-semibold text-heading">价格区间</h2>
           </header>
           <div className="p-3">
             <ShopPriceFacet query={query} bounds={bounds} />
@@ -108,7 +108,7 @@ export function ShopFacetSidebar({
               sort: null,
               page: 1,
             })}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-danger/25 bg-danger/5 px-3 py-2.5 text-[13px] text-danger transition-colors hover:border-danger/50 hover:bg-danger/10"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-danger/25 bg-danger/5 px-3 py-2.5 text-ui text-danger transition-colors hover:border-danger/50 hover:bg-danger/10"
           >
             清除全部筛选
           </Link>

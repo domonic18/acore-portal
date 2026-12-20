@@ -160,7 +160,7 @@ export function ItemPicker({
 
   const overrideControls = skuOverride ? (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-[#e8c877]">
+      <span className="text-xs text-warning">
         高级模式:手改 SKU 不会改变所选物品,保存时服务端仍会核对两者是否一致。
       </span>
       <Button type="button" variant="ghost" size="sm" onClick={onDisableOverride}>
@@ -195,7 +195,7 @@ export function ItemPicker({
         </FormField>
         {skuField}
         {overrideControls}
-        <p className="text-xs text-[#6482a3]">
+        <p className="text-xs text-faint-foreground">
           服务类由所选处理器发货;SKU 只是商品唯一标识(可与处理器键不同),不影响发货。
         </p>
       </div>
@@ -205,7 +205,7 @@ export function ItemPicker({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-[#93b2ce]">游戏物品 *</span>
+        <span className="text-ui text-muted-foreground">游戏物品 *</span>
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -213,22 +213,22 @@ export function ItemPicker({
           aria-label="搜索游戏物品"
         />
         {searchError && (
-          <span role="alert" className="text-xs text-[#eda9a9]">
+          <span role="alert" className="text-xs text-destructive">
             {searchError}
           </span>
         )}
         {errors.gameItemId && (
-          <span role="alert" className="text-xs text-[#eda9a9]">
+          <span role="alert" className="text-xs text-destructive">
             {errors.gameItemId}
           </span>
         )}
       </div>
 
-      {loading && <span className="text-xs text-[#6482a3]">检索中…</span>}
+      {loading && <span className="text-xs text-faint-foreground">检索中…</span>}
 
       {items.length > 0 && (
         <ul
-          className="max-h-56 overflow-y-auto rounded-lg border border-[#22385a] bg-[#0b1526] p-1"
+          className="max-h-56 overflow-y-auto rounded-lg border border-border bg-background p-1"
           aria-label="游戏物品检索结果"
         >
           {items.map((item) => (
@@ -240,26 +240,26 @@ export function ItemPicker({
                   setCurrent(item);
                   onSelectItem(item.entry, item.name, item.stackable);
                 }}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-[#13233a] ${FOCUS_RING}`}
+                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui hover:bg-card ${FOCUS_RING}`}
               >
                 <span
                   aria-hidden
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: qualityColor(item.quality) }}
                 />
-                <span className="w-20 shrink-0 font-mono text-[#93b2ce]">#{item.entry}</span>
+                <span className="w-20 shrink-0 font-mono text-muted-foreground">#{item.entry}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[#dcebf7]">{primaryName(item)}</span>
+                  <span className="block truncate text-foreground">{primaryName(item)}</span>
                   {secondaryName(item) && (
-                    <span className="block truncate text-[11px] text-[#6482a3]">{item.name}</span>
+                    <span className="block truncate text-2xs text-faint-foreground">{item.name}</span>
                   )}
                 </span>
                 {isStackable(item) && (
-                  <span className="shrink-0 rounded bg-[#1d3557] px-1.5 py-0.5 text-[11px] text-[#8fd3f4]">
+                  <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-primary-bright">
                     可堆叠
                   </span>
                 )}
-                {item.entry === gameItemId && <span className="text-xs text-[#6ee7b7]">已选</span>}
+                {item.entry === gameItemId && <span className="text-xs text-success">已选</span>}
               </button>
             </li>
           ))}
@@ -267,24 +267,24 @@ export function ItemPicker({
       )}
 
       {gameItemId != null && (
-        <div className="rounded-lg border border-[#22385a] bg-[#0b1526] px-3 py-2 text-[13px]">
+        <div className="rounded-lg border border-border bg-background px-3 py-2 text-ui">
           <div className="flex items-center gap-2">
             <span
               aria-hidden
               className="h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: qualityColor(current?.quality ?? null) }}
             />
-            <span className="font-mono text-[#93b2ce]">#{gameItemId}</span>
+            <span className="font-mono text-muted-foreground">#{gameItemId}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[#dcebf7]">
+              <span className="block truncate text-foreground">
                 {current ? primaryName(current) : "(名称未知,可在高级区改写 SKU)"}
               </span>
               {current && secondaryName(current) && (
-                <span className="block truncate text-[11px] text-[#6482a3]">{current.name}</span>
+                <span className="block truncate text-2xs text-faint-foreground">{current.name}</span>
               )}
             </span>
             {isStackable(current) && (
-              <span className="shrink-0 rounded bg-[#1d3557] px-1.5 py-0.5 text-[11px] text-[#8fd3f4]">
+              <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-primary-bright">
                 可堆叠 ×{current?.stackable}
               </span>
             )}
@@ -292,7 +292,7 @@ export function ItemPicker({
         </div>
       )}
 
-      <label className="flex items-center gap-2 text-[13px] text-[#93b2ce]">
+      <label className="flex items-center gap-2 text-ui text-muted-foreground">
         <Switch checked={stack} onChange={onToggleStack} ariaLabel="一封邮件发多个" />
         <span>一封邮件发多个(_stack 形态;可堆叠物品已自动勾选)</span>
       </label>

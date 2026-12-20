@@ -18,7 +18,7 @@ export function UserAvatar({
     <span
       aria-hidden="true"
       data-testid="user-avatar"
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold text-gray-900 ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold text-ink ${className}`}
       style={{ backgroundColor: color }}
     >
       {initial}

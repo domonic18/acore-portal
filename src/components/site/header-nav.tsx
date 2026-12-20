@@ -56,12 +56,12 @@ export function HeaderDesktopNav({ items }: { items: readonly SiteNavItem[] }) {
               </span>
             )}
             {item.children && (
-              <ul className="invisible absolute left-0 top-full z-50 min-w-44 rounded-lg border border-line-strong bg-panel-strong py-1.5 opacity-0 shadow-xl shadow-black/40 transition group-hover:visible group-hover:opacity-100">
+              <ul className="invisible absolute left-0 top-full z-50 min-w-44 rounded-lg border border-line-strong bg-panel-strong py-1.5 opacity-0 shadow-xl shadow-scrim/40 transition group-hover:visible group-hover:opacity-100">
                 {item.children.map((child) => (
                   <li key={child.label}>
                     <Link
                       href={child.href}
-                      className="block px-4 py-2 text-[15px] text-body hover:bg-panel hover:text-link"
+                      className="block px-4 py-2 text-base text-body hover:bg-panel hover:text-link"
                     >
                       {child.label}
                     </Link>
@@ -94,7 +94,7 @@ export function HeaderMobileNav({
   return (
     <nav
       aria-label="移动导航"
-      className="overscroll-contain text-[15px] lg:hidden"
+      className="overscroll-contain text-base lg:hidden"
     >
       <ul className="px-4 py-3">
           {items.map((item) => {

@@ -9,7 +9,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-ui text-muted-foreground">
         配置存 system_config 表,保存后立即热生效(无需重启);密钥仅写入不回显。
       </p>
       <GeneralSettingsCard

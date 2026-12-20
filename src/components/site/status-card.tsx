@@ -48,7 +48,7 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
         <div>
           <div
             data-testid="status-online-count"
-            className="text-[42px] font-bold leading-none text-num"
+            className="text-4xl font-bold leading-none text-num"
           >
             {fmt(status.onlineCount)}
           </div>
@@ -56,7 +56,7 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-ui ${
               online
                 ? "border-ok/60 text-ok"
                 : "border-danger-offline/60 text-danger-offline"
@@ -88,10 +88,11 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
         </div>
       </div>
 
-      {/* 阵营比条:联盟蓝/部落红;下方居中 "N : M"(E2E 契约:元素文本恰为该格式) */}
+      {/* 阵营比条:联盟蓝/部落红;下方居中 "N : M"(E2E 契约:元素文本恰为该格式)。
+          数字压在固定阵营色(游戏数据,不随主题)上,白字是有意的图上取色,不走主题词表 */}
       <div className="mt-4">
         <div
-          className="flex h-[22px] overflow-hidden rounded-full border border-line text-[11px] leading-[20px] text-white/90"
+          className="flex h-[22px] overflow-hidden rounded-full border border-line text-2xs leading-[20px] text-white/90"
           aria-hidden="true"
         >
           <span className="bg-ally text-center" style={{ width: `${allyPct}%` }}>
@@ -101,7 +102,7 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
             {status.hordeCount !== null ? status.hordeCount : "--"}
           </span>
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted">
+        <div className="mt-1.5 flex items-center justify-between text-2xs text-muted">
           <span>联盟</span>
           <span data-testid="status-faction">
             {fmt(status.allianceCount)} : {fmt(status.hordeCount)}
@@ -111,7 +112,7 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2.5 rounded-lg bg-panel-inset px-3 py-2">
-        <span className="shrink-0 text-[13px] text-muted">当前阶段</span>
+        <span className="shrink-0 text-ui text-muted">当前阶段</span>
         {stage !== null && stageNodeId !== null ? (
           <Link
             href={`/progression#node-${stageNodeId}`}

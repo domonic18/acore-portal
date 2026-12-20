@@ -37,7 +37,7 @@ export default async function AdminUsersPage({
       <h1 className="text-2xl font-bold">用户</h1>
       <form method="GET" action="/admin/users" className="flex items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">用户名/昵称/邮箱搜索</span>
+          <span className="text-muted-foreground">用户名/昵称/邮箱搜索</span>
           <Input
             name="query"
             defaultValue={query}
@@ -53,7 +53,7 @@ export default async function AdminUsersPage({
           <Link
             prefetch={false}
             href="/admin/users"
-            className={`rounded text-sm text-[#6482a3] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+            className={`rounded text-sm text-faint-foreground underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
           >
             清除
           </Link>
@@ -73,7 +73,7 @@ export default async function AdminUsersPage({
       </nav>
 
       {users.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           没有匹配的用户。
         </p>
       ) : (
@@ -95,20 +95,20 @@ export default async function AdminUsersPage({
                   <Link
                     prefetch={false}
                     href={`/admin/users/${u.id}`}
-                    className="rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+                    className="rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
                     {displayUserName(u)}
                   </Link>
                 </Td>
-                <Td className="text-[#93b2ce]">{u.email}</Td>
+                <Td className="text-muted-foreground">{u.email}</Td>
                 <Td>
                   <RoleBadge role={u.role} />
                 </Td>
                 <Td>
                   <Badge tone={u.status === "active" ? "ok" : "danger"}>{u.status}</Badge>
                 </Td>
-                <Td className="text-[#e8c877]">{u.balance ?? "—"}</Td>
-                <Td className="whitespace-nowrap text-xs text-[#6482a3]">
+                <Td className="text-warning">{u.balance ?? "—"}</Td>
+                <Td className="whitespace-nowrap text-xs text-faint-foreground">
                   {formatDate(u.createdAt)}
                 </Td>
               </Tr>

@@ -11,7 +11,7 @@ export default async function AdminSettingsMailPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-ui text-muted-foreground">
         邮件与告警通道:SMTP 凭据只写不读,飞书 webhook 密钥同样只写不读;测试连接用候选值,不落库。
       </p>
       <SmtpGroup view={view.smtp} />

@@ -24,14 +24,14 @@ import { AssistantInterruptCard } from "./interrupt-card";
 const ANSWER_MARKDOWN_CLS = [
   "text-sm leading-[1.8] text-body [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
   "[&_h1]:mt-4 [&_h1]:text-base [&_h1]:font-bold [&_h1]:text-heading",
-  "[&_h2]:mt-4 [&_h2]:text-[15px] [&_h2]:font-bold [&_h2]:text-heading",
+  "[&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-bold [&_h2]:text-heading",
   "[&_h3]:mt-3 [&_h3]:font-bold [&_h3]:text-heading",
   "[&_p]:my-2 [&_strong]:text-heading",
   "[&_a]:text-link [&_a:hover]:text-highlight [&_a]:underline [&_a]:decoration-link/40 [&_a:hover]:decoration-highlight",
   "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5",
   "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5",
   "[&_li::marker]:text-link",
-  "[&_code]:rounded [&_code]:bg-panel-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:text-num",
+  "[&_code]:rounded [&_code]:bg-panel-inset [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-ui [&_code]:text-num",
   "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-panel-inset [&_pre]:p-3",
   "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
   "[&_blockquote]:border-l-[3px] [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted",
@@ -111,7 +111,7 @@ function ThinkingLabel(): React.ReactElement {
 function AssistantMessage(): React.ReactElement {
   return (
     <MessagePrimitive.Root className="mb-4">
-      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted">
+      <div className="mb-1 flex items-center gap-1.5 text-2xs text-muted">
         <Bot className="size-3.5 text-highlight" aria-hidden />
         小塔助手
       </div>

@@ -56,8 +56,8 @@ export function AchievementEmbedForm({
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-[#dcebf7]">最近成就嵌入</h2>
-      <p className="text-xs text-[#6482a3]">
+      <h2 className="text-lg font-semibold text-foreground">最近成就嵌入</h2>
+      <p className="text-xs text-faint-foreground">
         首页以 iframe 嵌入外部成就页(如 rank 站);页面地址留空则首页隐藏该区块。
         rank 子站已支持按可用高度自适应(框内不再出现第二根滚动条,超出部分渐隐;新窗口打开入口在区块页头);
         桌面端该区块与首页右栏等高,移动端高度固定 {HOME_ACHIEVEMENT_HEIGHT}。
@@ -69,7 +69,7 @@ export function AchievementEmbedForm({
           void save();
         }}
       >
-        <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           页面地址
           <Input
             value={url}
@@ -78,7 +78,7 @@ export function AchievementEmbedForm({
             className="w-96 py-1"
           />
         </label>
-        <label className="flex items-center gap-2 pb-1 text-xs text-[#93b2ce]">
+        <label className="flex items-center gap-2 pb-1 text-xs text-muted-foreground">
           显示滚动条
           <Switch
             checked={scrolling}
@@ -91,13 +91,13 @@ export function AchievementEmbedForm({
           保存
         </Button>
       </form>
-      <p className="text-xs text-[#6482a3]">
+      <p className="text-xs text-faint-foreground">
         「显示滚动条」仅在嵌入非 rank 子站(不支持按可用高度自适应)时才需要开启;
         rank 子站已自行裁剪内容,框内不会出现滚动条。
       </p>
-      {ok && <p className="text-xs text-[#6ee7b7]">已保存,首页即时生效。</p>}
+      {ok && <p className="text-xs text-success">已保存,首页即时生效。</p>}
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
