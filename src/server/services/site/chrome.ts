@@ -6,6 +6,7 @@ import { getSessionFromToken } from "@/lib/auth/session";
 import { getConfig } from "@/lib/config";
 import { prisma } from "@/lib/db";
 import { getBalance } from "@/server/services/shared/ledger";
+import { getActiveTheme } from "@/server/services/site/theme";
 
 export type SiteHeaderView = {
   items: readonly SiteNavItem[];
@@ -42,12 +43,12 @@ export async function getSiteFooterView(): Promise<SiteFooterView> {
 
 /**
  * 全站页头取数(FR-201/203/312 相关):按登录态过滤 authOnly 菜单、
- * 用户头像名(昵称优先)、积分 chip 与会话外观配置。交互在 header-client。
+ * 用户头像名(昵称优先)、积分 chip 与页头 logo。交互在 header-client。
  */
 export async function getSiteHeaderView(): Promise<SiteHeaderView> {
   const token = cookies().get(SESSION.ACCESS_COOKIE)?.value;
   const session = await getSessionFromToken(token).catch(() => null);
-  const [user, points, appearance] = await Promise.all([
+  const [user, points, theme] = await Promise.all([
     session
       ? prisma.user
           .findUnique({
@@ -57,9 +58,7 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
           .catch(() => null)
       : null,
     session ? getBalance(BigInt(session.userId)).catch(() => 0) : 0,
-    getConfig()
-      .then((c) => c.appearance)
-      .catch(() => null),
+    getActiveTheme(),
   ]);
   return {
     items: session ? SITE_NAV : SITE_NAV.filter((n) => !n.authOnly),
@@ -69,7 +68,8 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
     // 后台入口仅 admin 可见(/admin 由 requireAdmin 把关,moderator 不可达)
     isAdmin: session?.role === "admin",
     points,
-    // 外观配置缺失(build 预渲染)时回落内置资源;页面背景与页头背景改由主题变量驱动
-    logoUrl: appearance?.logoUrl || "/logo.png",
+    // logo 走主题槽(主题槽 → appearance 通用 logo → 内置),整页预览随之切换;
+    // 页面背景与页头背景同由主题变量驱动
+    logoUrl: theme.assets.logoUrl || "/logo.png",
   };
 }
