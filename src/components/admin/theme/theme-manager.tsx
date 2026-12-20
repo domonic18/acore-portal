@@ -339,7 +339,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
           <div className="flex flex-col gap-2 px-4 py-3">
             <h2 className="text-sm font-semibold text-muted-foreground">CTM / Vanilla 系列候选</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              后续按需扩充;新增主题 = 一套色板 token + 一张缩略图,页面结构不变。
+              后续按需扩充;新增主题 = 主题表填一条(色板 / 文案,constants/themes.ts)+ 此处上传素材,缩略图与色板自动派生。
             </p>
           </div>
         </section>

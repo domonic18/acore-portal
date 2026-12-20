@@ -1,0 +1,139 @@
+/* 由 scripts/build/gen-themes-css.ts 从 src/constants/themes.ts 生成——勿手改,改表后跑 pnpm gen:themes
+ * (tests/unit/themes-generated 守新鲜度;角色含义见 themes.ts 的 ThemeColors 类型注释) */
+
+/* ---------- 基座字号刻度 / 字体(主题块按需覆写,留空即继承) ---------- */
+:root {
+  --theme-text-2xs: 0.6875rem;
+  --theme-text-xs: 0.75rem;
+  --theme-text-ui: 0.8125rem;
+  --theme-text-sm: 0.875rem;
+  --theme-text-base: 0.9375rem;
+  --theme-text-lg: 1.125rem;
+  --theme-text-xl: 1.25rem;
+  --theme-text-2xl: 1.5rem;
+  --theme-text-3xl: 1.875rem;
+  --theme-text-4xl: 2.25rem;
+  --theme-text-5xl: 3rem;
+  --theme-font-sans: "Sarasa Gothic SC", "Sarasa Term SC", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --theme-font-display: var(--theme-font-sans);
+}
+
+/* ---------- TBC 暖金(默认主题:无 data-theme 时 :root 亦取此块) ---------- */
+:root,
+:root[data-theme="tbc"] {
+  --theme-page: #080e1a;
+  --theme-deep: #060b14;
+  --theme-header: #1a1006;
+  --theme-footer: #0b1422;
+  --theme-panel: #14213a;
+  --theme-panel-hover: #172742;
+  --theme-panel-strong: #0e192c;
+  --theme-panel-inset: #0a1220;
+  --theme-surface: #14213a;
+  --theme-surface-hover: #1a2942;
+  --theme-surface-alt: #17293f;
+  --theme-chip: #132743;
+  --theme-warn-bg: #5d4a1e;
+  --theme-warn-line: #5d553a;
+  --theme-line: #1f3454;
+  --theme-line-strong: #2f5080;
+  --theme-line-soft: #1e3252;
+  --theme-line-muted: #1c2e4a;
+  --theme-line-row: #162c47;
+  --theme-line-menu: #1a2b45;
+  --theme-separator: #3c5f8a;
+  --theme-foreground: #d4e3f3;
+  --theme-heading: #eaf4fc;
+  --theme-body: #a6c4de;
+  --theme-muted: #7c9cbd;
+  --theme-link: #5cb8f0;
+  --theme-link-hover: #8ad4ff;
+  --theme-accent: #63b0dd;
+  --theme-num: #b8e3fb;
+  --theme-highlight: #f2ca72;
+  --theme-highlight-soft: #f7dfae;
+  --theme-highlight-strong: #ffe3a6;
+  --theme-highlight-deep: #d9a92f;
+  --theme-highlight-deep-hover: #e8bb45;
+  --theme-dot: #7c9cbd;
+  --theme-dot-hover: #9db9d4;
+  --theme-ink: #06101c;
+  --theme-ink-warm: #1a1408;
+  --theme-scrim: #04080f;
+  --theme-ok: #57b87d;
+  --theme-ok-text: #8ad896;
+  --theme-ok-bright: #6ee7b7;
+  --theme-danger: #eda9a9;
+  --theme-danger-strong: #d95a68;
+  --theme-danger-soft: #d99a9a;
+  --theme-danger-offline: #c0564e;
+  --theme-warn: #e0a94e;
+  --theme-warn-soft: #c49a4a;
+  --theme-ally: #2e5e96;
+  --theme-ally-text: #6fa3d6;
+  --theme-horde: #8e2f2a;
+  --theme-horde-text: #c96f66;
+  --theme-page-overlay: rgba(8, 14, 26, 0.62);
+  --theme-header-overlay: rgba(58, 30, 10, 0.62);
+  --theme-panel-overlay: rgba(14, 25, 44, 0.95);
+}
+
+/* ---------- WLK 冰蓝 ---------- */
+:root[data-theme="wlk"] {
+  --theme-page: #070d18;
+  --theme-deep: #04080f;
+  --theme-header: #0c1a2b;
+  --theme-footer: #07101b;
+  --theme-panel: #0f1d31;
+  --theme-panel-hover: #132539;
+  --theme-panel-strong: #0b1728;
+  --theme-panel-inset: #08121f;
+  --theme-surface: #101f30;
+  --theme-surface-hover: #142538;
+  --theme-surface-alt: #12263b;
+  --theme-chip: #102540;
+  --theme-warn-bg: #4a4526;
+  --theme-warn-line: #4a4a3a;
+  --theme-line: #1b3046;
+  --theme-line-strong: #2c5170;
+  --theme-line-soft: #1a2e45;
+  --theme-line-muted: #192c43;
+  --theme-line-row: #11243b;
+  --theme-line-menu: #14243a;
+  --theme-separator: #33587a;
+  --theme-foreground: #caddee;
+  --theme-heading: #e6f3fc;
+  --theme-body: #a2c0da;
+  --theme-muted: #7494b3;
+  --theme-link: #58b6ec;
+  --theme-link-hover: #86d0fb;
+  --theme-accent: #5cb8e6;
+  --theme-num: #b0e0fb;
+  --theme-highlight: #9ad9f6;
+  --theme-highlight-soft: #c4e9fa;
+  --theme-highlight-strong: #d8f2ff;
+  --theme-highlight-deep: #55a9cf;
+  --theme-highlight-deep-hover: #68b8dd;
+  --theme-dot: #7494b3;
+  --theme-dot-hover: #93b0cb;
+  --theme-ink: #04101c;
+  --theme-ink-warm: #0b1a24;
+  --theme-scrim: #03070d;
+  --theme-ok: #5cc48c;
+  --theme-ok-text: #86d3a4;
+  --theme-ok-bright: #74e0ab;
+  --theme-danger: #e79c9c;
+  --theme-danger-strong: #e0707c;
+  --theme-danger-soft: #d99a9a;
+  --theme-danger-offline: #c85e56;
+  --theme-warn: #d9a24e;
+  --theme-warn-soft: #bd9450;
+  --theme-ally: #2e5e96;
+  --theme-ally-text: #6fa3d6;
+  --theme-horde: #8e2f2a;
+  --theme-horde-text: #c96f66;
+  --theme-page-overlay: rgba(7, 13, 24, 0.62);
+  --theme-header-overlay: rgba(10, 26, 44, 0.62);
+  --theme-panel-overlay: rgba(11, 23, 40, 0.95);
+}

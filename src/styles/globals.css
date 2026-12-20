@@ -1,15 +1,19 @@
 /* 扫描面只限 src/(默认扫整个仓库:AGENTS.md / 单测里的示例类名会被当成消费点,生成死工具类) */
 @import "tailwindcss" source("../");
 @import "tw-animate-css";
+/* 主题令牌值(:root / :root[data-theme=…] 的 --theme-*)——由主题表生成,勿在此手写 */
+@import "./themes.generated.css";
 
 /*
- * 站点主题令牌(2026-11-06 主题系统):
+ * 站点主题令牌(2026-11-06 主题系统;2026-12-20 T2「主题 = 数据」):
  * 两套色板 TBC(暖,原观感)/ WLK(冷),由 <html data-theme="tbc|wlk"> 选择。
  * 颜色一律按**角色**命名而非色相:同一角色在两套主题里可换色相
  * (如 --theme-highlight:TBC 金 / WLK 冰蓝),故不得引入 --theme-gold 这类色相名。
  *
  * 三层结构:
- *  1) :root / :root[data-theme=…] 定义普通自定义属性 --theme-*(值随主题变);
+ *  1) 令牌值在 themes.generated.css——由 scripts/build/gen-themes-css.ts 从
+ *     src/constants/themes.ts 单表生成(色值 / 字号 / 字体 / 文案只登记那一次;
+ *     守卫 tests/unit/themes-generated 管新鲜度),本文件不再手写任何 --theme-* 值;
  *  2) @theme inline 把 --theme-* 桥接成 Tailwind 工具类(bg-panel / text-muted …);
  *     ⚠️ @theme inline 不会把变量写进 :root,故手写 CSS 一律引用 var(--theme-*),
  *     不可引用 var(--color-*)。
@@ -17,169 +21,8 @@
  *     页面背景挂在 html 上(background-attachment:fixed 需挂 html 才是视口相对),
  *     body 保持透明让页面背景透出。
  *
- * 新增主题:constants/theme.ts 登记 id + 此处补一套同名 token 值。
+ * 新增主题:constants/themes.ts 填表(THEME_IDS + THEMES)+ `pnpm gen:themes`。
  */
-
-/* ---------- 令牌值:TBC(默认,暖色) ---------- */
-:root {
-  /* 表面 */
-  --theme-page: #080e1a; /* 页面底 */
-  --theme-deep: #060b14; /* 更深内嵌区 */
-  --theme-header: #1a1006; /* 页头底(暖棕,配合暖调遮罩) */
-  --theme-footer: #0b1422; /* 页脚底 */
-  --theme-panel: #14213a; /* 卡片底 */
-  --theme-panel-hover: #172742; /* 卡片悬停 */
-  --theme-panel-strong: #0e192c; /* 内容面板底(不透明) */
-  --theme-panel-inset: #0a1220; /* 面板内嵌块 */
-  --theme-surface: #14213a; /* 表格/列表行底 */
-  --theme-surface-hover: #1a2942; /* 行悬停 */
-  --theme-surface-alt: #17293f; /* 交替行底 */
-  --theme-chip: #132743; /* 小标签底 */
-  --theme-warn-bg: #5d4a1e; /* 警示块底 */
-  --theme-warn-line: #5d553a; /* 警示块描边 */
-
-  /* 字号刻度(11 档,单位 rem 随用户浏览器字号缩放;主题块按需覆写,留空即继承这里):
-     2xs 11 / xs 12 / ui 13 / sm 14 / base 15(全站正文主档,非 Tailwind 默认 16)/ lg 18 /
-     xl 20 / 2xl 24 / 3xl 30 / 4xl 36 / 5xl 48。源码禁 text-[Npx] 任意值(守卫 ⑥) */
-  --theme-text-2xs: 0.6875rem;
-  --theme-text-xs: 0.75rem;
-  --theme-text-ui: 0.8125rem;
-  --theme-text-sm: 0.875rem;
-  --theme-text-base: 0.9375rem;
-  --theme-text-lg: 1.125rem;
-  --theme-text-xl: 1.25rem;
-  --theme-text-2xl: 1.5rem;
-  --theme-text-3xl: 1.875rem;
-  --theme-text-4xl: 2.25rem;
-  --theme-text-5xl: 3rem;
-
-  /* 字体(主题可覆写;CJK 只换系统栈——中文 Web 字体 5–20MB 不值得整站加载,拉丁展示
-     字体如需再走 next/font 变量):sans = 全站正文(body 消费);mono = Tailwind 默认等宽栈
-     (71 处 font-mono 零视觉变化);display = 标题槽,默认同 sans、暂无消费点 */
-  --theme-font-sans:
-    "Sarasa Gothic SC", "Sarasa Term SC", ui-sans-serif, system-ui, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --theme-font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  --theme-font-display: var(--theme-font-sans);
-
-  /* 描边 */
-  --theme-line: #1f3454; /* 常规描边 */
-  --theme-line-strong: #2f5080; /* 强调描边(页头/轮播) */
-  --theme-line-soft: #1e3252; /* 弱描边 */
-  --theme-line-muted: #1c2e4a; /* 更弱描边 */
-  --theme-line-row: #162c47; /* 表格行分隔 */
-  --theme-line-menu: #1a2b45; /* 菜单描边 */
-  --theme-separator: #3c5f8a; /* 分隔线 */
-
-  /* 文字 */
-  --theme-foreground: #d4e3f3; /* 基础正文色 */
-  --theme-heading: #eaf4fc; /* 区块标题 */
-  --theme-body: #a6c4de; /* 次级正文 */
-  --theme-muted: #7c9cbd; /* 弱化说明 */
-  --theme-link: #5cb8f0; /* 链接 */
-  --theme-link-hover: #8ad4ff; /* 链接悬停 */
-  --theme-accent: #63b0dd; /* 主题蓝(圆点/进度) */
-  --theme-num: #b8e3fb; /* 大数字 */
-  --theme-highlight: #f2ca72; /* 点缀(标题条/价格) */
-  --theme-highlight-soft: #f7dfae; /* 点缀弱化 */
-  --theme-highlight-strong: #ffe3a6; /* 点缀强调 */
-  --theme-highlight-deep: #d9a92f; /* 点缀实底(按钮) */
-  --theme-highlight-deep-hover: #e8bb45; /* 点缀实底悬停 */
-  --theme-dot: #7c9cbd; /* 轮播圆点 */
-  --theme-dot-hover: #9db9d4; /* 轮播圆点悬停 */
-  --theme-ink: #06101c; /* 深色墨(反白文字底) */
-  --theme-ink-warm: #1a1408; /* 暖墨底 */
-  --theme-scrim: #04080f; /* 不透明遮罩(轮播控件底) */
-
-  /* 状态 */
-  --theme-ok: #57b87d; /* 在线/成功 */
-  --theme-ok-text: #8ad896; /* 成功文字 */
-  --theme-ok-bright: #6ee7b7; /* 高亮成功 */
-  --theme-danger: #eda9a9; /* 危险文字 */
-  --theme-danger-strong: #d95a68; /* 危险实色 */
-  --theme-danger-soft: #d99a9a; /* 危险弱化 */
-  --theme-danger-offline: #c0564e; /* 离线标记 */
-  --theme-warn: #e0a94e; /* 警告文字 */
-  --theme-warn-soft: #c49a4a; /* 警告弱化 */
-
-  /* 阵营(语义色,不随主题变) */
-  --theme-ally: #2e5e96; /* 联盟 */
-  --theme-ally-text: #6fa3d6; /* 联盟文字 */
-  --theme-horde: #8e2f2a; /* 部落 */
-  --theme-horde-text: #c96f66; /* 部落文字 */
-
-  /* 背景遮罩(与背景图叠加,保证文字可读) */
-  --theme-page-overlay: rgba(8, 14, 26, 0.62);
-  /* 页头遮罩取暖棕(非冷蓝):背景图是暖色夕阳,冷蓝遮罩会把页头压成灰蓝,违和 */
-  --theme-header-overlay: rgba(58, 30, 10, 0.62);
-  --theme-panel-overlay: rgba(14, 25, 44, 0.95);
-}
-
-/* ---------- 令牌值:WLK(冷色) ---------- */
-:root[data-theme="wlk"] {
-  --theme-page: #070d18;
-  --theme-deep: #04080f;
-  --theme-header: #0c1a2b;
-  --theme-footer: #07101b;
-  --theme-panel: #0f1d31;
-  --theme-panel-hover: #132539;
-  --theme-panel-strong: #0b1728;
-  --theme-panel-inset: #08121f;
-  --theme-surface: #101f30;
-  --theme-surface-hover: #142538;
-  --theme-surface-alt: #12263b;
-  --theme-chip: #102540;
-  --theme-warn-bg: #4a4526;
-  --theme-warn-line: #4a4a3a;
-
-  --theme-line: #1b3046;
-  --theme-line-strong: #2c5170;
-  --theme-line-soft: #1a2e45;
-  --theme-line-muted: #192c43;
-  --theme-line-row: #11243b;
-  --theme-line-menu: #14243a;
-  --theme-separator: #33587a;
-
-  --theme-foreground: #caddee;
-  --theme-heading: #e6f3fc;
-  --theme-body: #a2c0da;
-  --theme-muted: #7494b3;
-  --theme-link: #58b6ec;
-  --theme-link-hover: #86d0fb;
-  --theme-accent: #5cb8e6;
-  --theme-num: #b0e0fb;
-  --theme-highlight: #9ad9f6;
-  --theme-highlight-soft: #c4e9fa;
-  --theme-highlight-strong: #d8f2ff;
-  --theme-highlight-deep: #55a9cf;
-  --theme-highlight-deep-hover: #68b8dd;
-  --theme-dot: #7494b3;
-  --theme-dot-hover: #93b0cb;
-  --theme-ink: #04101c;
-  --theme-ink-warm: #0b1a24;
-  --theme-scrim: #03070d;
-
-  --theme-ok: #5cc48c;
-  --theme-ok-text: #86d3a4;
-  --theme-ok-bright: #74e0ab;
-  --theme-danger: #e79c9c;
-  --theme-danger-strong: #e0707c;
-  --theme-danger-soft: #d99a9a;
-  --theme-danger-offline: #c85e56;
-  --theme-warn: #d9a24e;
-  --theme-warn-soft: #bd9450;
-
-  --theme-ally: #2e5e96;
-  --theme-ally-text: #6fa3d6;
-  --theme-horde: #8e2f2a;
-  --theme-horde-text: #c96f66;
-
-  --theme-page-overlay: rgba(7, 13, 24, 0.62);
-  --theme-header-overlay: rgba(10, 26, 44, 0.62);
-  --theme-panel-overlay: rgba(11, 23, 40, 0.95);
-}
 
 /* ---------- shadcn/ui 语义层(Radix 组件桥接,2026-11-26 设计稿批准口径) ---------- */
 /*
