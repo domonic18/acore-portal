@@ -91,7 +91,7 @@ export function ProductStatusActions({
             size="sm"
             disabled={busy || !hydrated}
             onClick={() => post("published")}
-            className="text-[#6ee7b7] hover:text-[#a7f3d0]"
+            className="text-success hover:text-success-bright"
           >
             上架
           </Button>
@@ -130,7 +130,7 @@ export function ProductStatusActions({
           删除
         </Button>
       </div>
-      {error && <span className="text-xs text-[#eda9a9]">{error}</span>}
+      {error && <span className="text-xs text-destructive">{error}</span>}
     </div>
   );
 }

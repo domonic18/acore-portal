@@ -57,7 +57,7 @@ export default async function AdminSecurityPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[#6482a3]">
+        <p className="text-xs text-faint-foreground">
           统计窗口 {view.windowHours} 小时 · 生成于{" "}
           {formatDateTime(view.generatedAt)}
         </p>
@@ -91,10 +91,10 @@ export default async function AdminSecurityPage({
       </div>
 
       {alerts.raised.length > 0 && (
-        <Card className="border-[#eda9a9]/40">
+        <Card className="border-destructive/40">
           <CardHeader title={`本次新增告警 ${alerts.raised.length} 条`} />
           <CardBody>
-            <ul className="flex flex-col gap-1 text-sm text-[#dcebf7]">
+            <ul className="flex flex-col gap-1 text-sm text-foreground">
               {alerts.raised.map((a) => (
                 <li key={`${a.kind}:${a.subject}`}>{a.summary}</li>
               ))}
@@ -132,7 +132,7 @@ export default async function AdminSecurityPage({
               {prevHref && (
                 <Link
                   href={prevHref}
-                  className={`rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+                  className={`rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
                 >
                   较新
                 </Link>
@@ -140,7 +140,7 @@ export default async function AdminSecurityPage({
               {nextHref && (
                 <Link
                   href={nextHref}
-                  className={`rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+                  className={`rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
                 >
                   更早
                 </Link>

@@ -36,7 +36,7 @@ export default async function AdminReviewItemsPage({
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-3">
         <h1 className="text-2xl font-bold">迁移复核</h1>
-        <span className="text-xs text-[#6482a3]">共 {total} 项</span>
+        <span className="text-xs text-faint-foreground">共 {total} 项</span>
       </div>
       <nav className="flex flex-wrap gap-2 text-sm">
         {FILTERS.map((f) => {
@@ -48,8 +48,8 @@ export default async function AdminReviewItemsPage({
               href={`/admin/review-items?resolved=${f.value}`}
               className={`rounded-md px-3 py-1 text-[13px] transition ${FOCUS_RING} ${
                 active
-                  ? "border border-[#6fb7e0]/50 bg-[#6fb7e0]/10 text-[#a8d9f5]"
-                  : "border border-transparent text-[#93b2ce] hover:bg-[#13233a] hover:text-[#dcebf7]"
+                  ? "border border-primary/50 bg-primary/10 text-primary-bright"
+                  : "border border-transparent text-muted-foreground hover:bg-card hover:text-foreground"
               }`}
             >
               {f.label}
@@ -59,7 +59,7 @@ export default async function AdminReviewItemsPage({
       </nav>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           没有待处理的复核项。
         </p>
       ) : (
@@ -84,10 +84,10 @@ export default async function AdminReviewItemsPage({
                       {r.orderNo ? (
                         <span className="font-mono text-xs">{r.orderNo}</span>
                       ) : (
-                        <span className="text-xs text-[#6482a3]">无订单行</span>
+                        <span className="text-xs text-faint-foreground">无订单行</span>
                       )}
                       {r.pointCost !== null && (
-                        <span className="ml-2 text-xs text-[#93b2ce]">{r.pointCost} 积分</span>
+                        <span className="ml-2 text-xs text-muted-foreground">{r.pointCost} 积分</span>
                       )}
                     </Td>
                     <Td className="text-xs">
@@ -98,21 +98,21 @@ export default async function AdminReviewItemsPage({
                     </Td>
                     <Td>
                       {r.resolvedAt ? (
-                        <span className="text-xs text-[#93b2ce]">
+                        <span className="text-xs text-muted-foreground">
                           已落定 {formatDate(r.resolvedAt)}
                         </span>
                       ) : (
                         <Badge tone="warn">待复核</Badge>
                       )}
                       {r.orderStatus && (
-                        <span className="ml-2 text-xs text-[#6482a3]">
+                        <span className="ml-2 text-xs text-faint-foreground">
                           单={ORDER_STATUS_LABEL[r.orderStatus as OrderStatusValue] ?? r.orderStatus}
                         </span>
                       )}
                     </Td>
                     <Td>
                       {r.resolvedAt ? (
-                        <span className="text-xs text-[#6482a3]">-</span>
+                        <span className="text-xs text-faint-foreground">-</span>
                       ) : (
                         <ReviewActions reviewId={r.id} />
                       )}

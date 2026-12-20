@@ -78,15 +78,15 @@ export function ProductImagePanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] text-[#93b2ce]">商品图片</span>
-        <span className="text-xs text-[#6482a3]">首图即主图,最多 20 张</span>
+        <span className="text-[13px] text-muted-foreground">商品图片</span>
+        <span className="text-xs text-faint-foreground">首图即主图,最多 20 张</span>
       </div>
 
       {main ? (
         <button
           type="button"
           onClick={() => setPicker("replace")}
-          className={`group relative block aspect-square w-full overflow-hidden rounded-lg border border-[#22385a] bg-[#0b1526] ${FOCUS_RING}`}
+          className={`group relative block aspect-square w-full overflow-hidden rounded-lg border border-border bg-background ${FOCUS_RING}`}
           aria-label="替换主图"
           title="点击替换主图"
         >
@@ -97,12 +97,12 @@ export function ProductImagePanel({
             draggable={false}
             className="h-full w-full object-contain p-2"
           />
-          <span className="absolute inset-x-0 bottom-0 bg-[#0b1526]/85 py-1 text-center text-xs text-[#a8d9f5] opacity-0 transition group-hover:opacity-100">
+          <span className="absolute inset-x-0 bottom-0 bg-background/85 py-1 text-center text-xs text-primary-bright opacity-0 transition group-hover:opacity-100">
             点击替换主图
           </span>
         </button>
       ) : (
-        <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#22385a] bg-[#0b1526] text-xs text-[#6482a3]">
+        <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background text-xs text-faint-foreground">
           <span className="text-3xl">🖼</span>
           <span>暂无图片,点击下方「上传图片」或「从媒体库选择」</span>
         </div>
@@ -114,7 +114,7 @@ export function ProductImagePanel({
             <li
               key={`${url}-${i}`}
               data-testid={`product-image-item-${i}`}
-              className="flex w-20 flex-col gap-1 rounded-lg border border-[#22385a] bg-[#0b1526] p-1"
+              className="flex w-20 flex-col gap-1 rounded-lg border border-border bg-background p-1"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -124,7 +124,7 @@ export function ProductImagePanel({
                 className="h-14 w-full rounded object-contain"
               />
               {i === 0 && (
-                <span className="text-center text-[10px] text-[#6ee7b7]">主图</span>
+                <span className="text-center text-[10px] text-success">主图</span>
               )}
               <div className="flex items-center justify-between text-[11px]">
                 <button
@@ -132,7 +132,7 @@ export function ProductImagePanel({
                   onClick={() => move(i, i - 1)}
                   disabled={i === 0}
                   aria-label="上移"
-                  className={`rounded text-[#93b2ce] hover:text-[#dcebf7] disabled:opacity-30 ${FOCUS_RING}`}
+                  className={`rounded text-muted-foreground hover:text-foreground disabled:opacity-30 ${FOCUS_RING}`}
                 >
                   ↑
                 </button>
@@ -141,7 +141,7 @@ export function ProductImagePanel({
                   onClick={() => setMain(i)}
                   disabled={i === 0}
                   aria-label="设为主图"
-                  className={`rounded text-[#93b2ce] hover:text-[#dcebf7] disabled:opacity-30 ${FOCUS_RING}`}
+                  className={`rounded text-muted-foreground hover:text-foreground disabled:opacity-30 ${FOCUS_RING}`}
                 >
                   ★
                 </button>
@@ -150,7 +150,7 @@ export function ProductImagePanel({
                   onClick={() => move(i, i + 1)}
                   disabled={i === images.length - 1}
                   aria-label="下移"
-                  className={`rounded text-[#93b2ce] hover:text-[#dcebf7] disabled:opacity-30 ${FOCUS_RING}`}
+                  className={`rounded text-muted-foreground hover:text-foreground disabled:opacity-30 ${FOCUS_RING}`}
                 >
                   ↓
                 </button>
@@ -158,7 +158,7 @@ export function ProductImagePanel({
                   type="button"
                   onClick={() => onChange(images.filter((_, j) => j !== i))}
                   aria-label="移除"
-                  className={`rounded text-[#eda9a9] hover:text-[#f3c5c5] ${FOCUS_RING}`}
+                  className={`rounded text-destructive hover:text-destructive-bright ${FOCUS_RING}`}
                 >
                   ✕
                 </button>
@@ -176,7 +176,7 @@ export function ProductImagePanel({
           multiple
           disabled={busy}
           onChange={(e) => void handleUpload(e.target.files)}
-          className="text-xs text-[#93b2ce]"
+          className="text-xs text-muted-foreground"
           aria-label="上传商品图片"
         />
         <Button
@@ -187,18 +187,18 @@ export function ProductImagePanel({
         >
           {picker === "append" ? "收起媒体库" : "从媒体库选择"}
         </Button>
-        {busy && <span className="text-xs text-[#93b2ce]">上传中…</span>}
+        {busy && <span className="text-xs text-muted-foreground">上传中…</span>}
       </div>
 
       {(uploadError || error) && (
-        <p role="alert" className="text-xs text-[#eda9a9]">
+        <p role="alert" className="text-xs text-destructive">
           {uploadError ?? error}
         </p>
       )}
 
       {picker && (
-        <div className="max-h-72 overflow-y-auto rounded-lg border border-[#22385a] bg-[#0b1526] p-2">
-          <p className="mb-1 text-xs text-[#93b2ce]">
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-background p-2">
+          <p className="mb-1 text-xs text-muted-foreground">
             {picker === "replace" ? "选择一张图片替换主图" : "选择图片追加到图片列表"}
           </p>
           <MediaAssetList

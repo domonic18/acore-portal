@@ -54,7 +54,7 @@ export function RoleAssign({ userId, role }: { userId: string; role: string }) {
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">角色(分配后立即吊销该用户全部会话)</span>
+          <span className="text-muted-foreground">角色(分配后立即吊销该用户全部会话)</span>
           <Select
             value={roleValue}
             disabled={!hydrated}
@@ -78,11 +78,11 @@ export function RoleAssign({ userId, role }: { userId: string; role: string }) {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {msg && <p className="text-sm text-[#6ee7b7]">{msg}</p>}
+      {msg && <p className="text-sm text-success">{msg}</p>}
     </div>
   );
 }

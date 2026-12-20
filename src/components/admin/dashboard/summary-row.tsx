@@ -27,13 +27,13 @@ function MiniCard({
   hint?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[#22385a] bg-[#13233a] px-4 py-3">
-      <span className="shrink-0 text-[#6fb7e0] [&>svg]:h-4.5 [&>svg]:w-4.5">{icon}</span>
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <span className="shrink-0 text-primary [&>svg]:h-4.5 [&>svg]:w-4.5">{icon}</span>
       <span className="min-w-0">
-        <span className="block text-lg font-bold leading-6 text-[#dcebf7]">{value}</span>
-        <span className="block whitespace-nowrap text-[11.5px] text-[#6482a3]">{label}</span>
+        <span className="block text-lg font-bold leading-6 text-foreground">{value}</span>
+        <span className="block whitespace-nowrap text-[11.5px] text-faint-foreground">{label}</span>
         {hint && (
-          <span className="mt-0.5 block whitespace-nowrap text-[11px] text-[#6482a3]/80">{hint}</span>
+          <span className="mt-0.5 block whitespace-nowrap text-[11px] text-faint-foreground/80">{hint}</span>
         )}
       </span>
     </div>
@@ -74,15 +74,15 @@ export function DashboardSummaryRow({
       />
       <div
         data-testid="admin-funnel-strip"
-        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-xl border border-[#22385a] bg-[#13233a] px-2.5 py-3 text-[11.5px]"
+        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-xl border border-border bg-card px-2.5 py-3 text-[11.5px]"
       >
-        <ClipboardList aria-hidden="true" className="mr-0.5 h-4 w-4 shrink-0 text-[#6fb7e0]" />
+        <ClipboardList aria-hidden="true" className="mr-0.5 h-4 w-4 shrink-0 text-primary" />
         {steps.map((s, i) => (
           <span key={s.label} className="flex min-w-0 items-center">
-            {i > 0 && <ArrowRight aria-hidden="true" className="mx-0.5 h-3 w-3 shrink-0 text-[#6482a3]" />}
-            <span className="whitespace-nowrap text-[#93b2ce]">
-              {s.label} <span className="font-bold text-[#dcebf7]">{s.value}</span>
-              {s.rate && <span className="ml-0.5 text-[10px] text-[#6482a3]">({s.rate})</span>}
+            {i > 0 && <ArrowRight aria-hidden="true" className="mx-0.5 h-3 w-3 shrink-0 text-faint-foreground" />}
+            <span className="whitespace-nowrap text-muted-foreground">
+              {s.label} <span className="font-bold text-foreground">{s.value}</span>
+              {s.rate && <span className="ml-0.5 text-[10px] text-faint-foreground">({s.rate})</span>}
             </span>
           </span>
         ))}

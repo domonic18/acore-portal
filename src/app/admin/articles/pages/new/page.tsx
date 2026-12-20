@@ -11,7 +11,7 @@ export default function AdminPageNewPage() {
         <Link
           prefetch={false}
           href="/admin/articles/pages"
-          className={`rounded text-sm text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+          className={`rounded text-sm text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
         >
           ← 返回列表
         </Link>

@@ -91,7 +91,7 @@ export function TrendChart({
 
   if (!model) {
     return (
-      <div className="flex h-[180px] items-center justify-center text-[13px] text-[#6482a3]">
+      <div className="flex h-[180px] items-center justify-center text-[13px] text-faint-foreground">
         暂无数据。
       </div>
     );
@@ -205,10 +205,10 @@ export function TrendChart({
 
       {active && hover !== null && (
         <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 rounded-lg border border-[#22385a] bg-[#0b1526]/95 px-3 py-2 text-[12px] whitespace-nowrap text-[#dcebf7] shadow-lg"
+          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 rounded-lg border border-border bg-background/95 px-3 py-2 text-[12px] whitespace-nowrap text-foreground shadow-lg"
           style={{ left: `${(model.toX(hover) / W) * 100}%` }}
         >
-          <div className="text-[#93b2ce]">{active.date}</div>
+          <div className="text-muted-foreground">{active.date}</div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span
               className="inline-block h-2 w-2 rounded-full"
@@ -226,7 +226,7 @@ export function TrendChart({
         </div>
       )}
 
-      <div className="mt-2 flex items-center gap-4 text-[12px] text-[#93b2ce]">
+      <div className="mt-2 flex items-center gap-4 text-[12px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-full" style={{ background: CHART_COLORS.pv }} />
           浏览量 PV
@@ -264,7 +264,7 @@ export function DonutChart({
 
   if (total <= 0) {
     return (
-      <div className="flex items-center justify-center text-[13px] text-[#6482a3]">暂无数据。</div>
+      <div className="flex items-center justify-center text-[13px] text-faint-foreground">暂无数据。</div>
     );
   }
 
@@ -337,9 +337,9 @@ export function DonutChart({
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
               style={{ background: a.color }}
             />
-            <span className="min-w-0 flex-1 truncate text-[#c4d9ec]">{a.item.name}</span>
+            <span className="min-w-0 flex-1 truncate text-foreground-soft">{a.item.name}</span>
             <span
-              className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-[#1d3252]"
+              className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-inset"
               aria-hidden="true"
             >
               <span
@@ -347,8 +347,8 @@ export function DonutChart({
                 style={{ width: `${Math.max(3, a.share)}%`, background: a.color }}
               />
             </span>
-            <span className="shrink-0 text-[#93b2ce]">{a.item.value.toLocaleString("zh-CN")}</span>
-            <span className="w-12 shrink-0 text-right text-[#6482a3]">{a.share.toFixed(1)}%</span>
+            <span className="shrink-0 text-muted-foreground">{a.item.value.toLocaleString("zh-CN")}</span>
+            <span className="w-12 shrink-0 text-right text-faint-foreground">{a.share.toFixed(1)}%</span>
           </li>
         ))}
       </ul>
@@ -389,7 +389,7 @@ export function ColumnChart({
 
   if (points.length === 0) {
     return (
-      <div className="flex h-[120px] items-center justify-center text-[13px] text-[#6482a3]">暂无数据。</div>
+      <div className="flex h-[120px] items-center justify-center text-[13px] text-faint-foreground">暂无数据。</div>
     );
   }
 

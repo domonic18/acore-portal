@@ -102,20 +102,20 @@ export function ProductForm({
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#22385a] bg-[#0b1526]/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="min-w-0 text-[13px]">
-          {saveState === "saving" && <span className="text-[#93b2ce]">保存中…</span>}
-          {saveState === "saved" && <span className="text-[#6ee7b7]">已保存</span>}
+          {saveState === "saving" && <span className="text-muted-foreground">保存中…</span>}
+          {saveState === "saved" && <span className="text-success">已保存</span>}
           {saveState === "error" && serverError && (
-            <span role="alert" className="text-[#eda9a9]">
+            <span role="alert" className="text-destructive">
               {serverError}
             </span>
           )}
           {saveState !== "error" && dirty && (
-            <span className="text-[#e8c877]">有未保存的修改</span>
+            <span className="text-warning">有未保存的修改</span>
           )}
           {!dirty && saveState === "idle" && (
-            <span className="text-[#6482a3]">尚未修改</span>
+            <span className="text-faint-foreground">尚未修改</span>
           )}
         </div>
         <Button

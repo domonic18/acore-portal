@@ -28,7 +28,7 @@ export default async function AdminInvitationCodesPage({
       <InvitationGenerateForm />
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           暂无邀请码,先在上方批量生成。
         </p>
       ) : (
@@ -48,7 +48,7 @@ export default async function AdminInvitationCodesPage({
               const effDisabled = c.status === "disabled" || c.expired || c.usedCount >= c.maxUses;
               return (
                 <Tr key={c.id}>
-                  <Td className="font-mono text-xs text-[#dcebf7]">{c.code}</Td>
+                  <Td className="font-mono text-xs text-foreground">{c.code}</Td>
                   <Td>
                     <Badge tone={effDisabled ? "muted" : "ok"}>
                       {c.status === "disabled"
@@ -60,13 +60,13 @@ export default async function AdminInvitationCodesPage({
                             : "可用"}
                     </Badge>
                   </Td>
-                  <Td className="text-[#93b2ce]">
+                  <Td className="text-muted-foreground">
                     {c.usedCount}/{c.maxUses}
                   </Td>
-                  <Td className="text-xs text-[#93b2ce]">
+                  <Td className="text-xs text-muted-foreground">
                     {c.usedBy.length ? c.usedBy.join(", ") : "—"}
                   </Td>
-                  <Td className="whitespace-nowrap text-xs text-[#6482a3]">
+                  <Td className="whitespace-nowrap text-xs text-faint-foreground">
                     {c.expiresAt ? formatDate(c.expiresAt) : "永久"}
                   </Td>
                   <Td>

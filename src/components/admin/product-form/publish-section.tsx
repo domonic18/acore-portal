@@ -29,7 +29,7 @@ export function PublishSection({
         </Select>
       </FormField>
       <div className="flex flex-col gap-3">
-        <label className="flex items-center gap-2 text-[13px] text-[#93b2ce]">
+        <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Switch
             checked={values.listed}
             onChange={(v) => update({ listed: v })}
@@ -37,7 +37,7 @@ export function PublishSection({
           />
           <span>目录可见(前台商城列表展示)</span>
         </label>
-        <label className="flex items-center gap-2 text-[13px] text-[#93b2ce]">
+        <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Switch
             checked={values.featured}
             onChange={(v) => update({ featured: v })}

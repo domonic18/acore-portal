@@ -38,14 +38,14 @@ export function SecurityTopOffenders({ offenders }: { offenders: Offender[] }) {
         ) : (
           offenders.map((o) => (
             <Tr key={o.ip}>
-              <Td className="font-mono text-xs text-[#dcebf7]">{o.ip}</Td>
-              <Td className="text-xs text-[#93b2ce]">{o.region ?? "—"}</Td>
-              <Td className="text-[#eda9a9]">{o.fails}</Td>
-              <Td className="text-[#e8c877]">{o.targets}</Td>
+              <Td className="font-mono text-xs text-foreground">{o.ip}</Td>
+              <Td className="text-xs text-muted-foreground">{o.region ?? "—"}</Td>
+              <Td className="text-destructive">{o.fails}</Td>
+              <Td className="text-warning">{o.targets}</Td>
               <Td>
                 {o.locked ? <Badge tone="danger">已锁 IP</Badge> : <Badge tone="muted">未锁</Badge>}
               </Td>
-              <Td className="text-xs text-[#6482a3]">
+              <Td className="text-xs text-faint-foreground">
                 {formatDateTime(o.lastAt)}
               </Td>
             </Tr>

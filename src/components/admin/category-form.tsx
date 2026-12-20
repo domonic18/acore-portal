@@ -52,15 +52,15 @@ export function CategoryForm({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex w-full flex-col gap-1 text-sm sm:w-auto sm:min-w-[200px]">
-          <span className="text-[#93b2ce]">名称</span>
+          <span className="text-muted-foreground">名称</span>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex w-full flex-col gap-1 text-sm sm:w-auto sm:min-w-[200px]">
-          <span className="text-[#93b2ce]">slug</span>
+          <span className="text-muted-foreground">slug</span>
           <Input value={slug} onChange={(e) => setSlug(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">排序</span>
+          <span className="text-muted-foreground">排序</span>
           <Input
             type="number"
             value={sort}
@@ -69,7 +69,7 @@ export function CategoryForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[#93b2ce]">上级分类</span>
+          <span className="text-muted-foreground">上级分类</span>
           <Select
             aria-label="上级分类"
             value={parentId}
@@ -94,7 +94,7 @@ export function CategoryForm({
         </Button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

@@ -83,7 +83,7 @@ export function ForumThreadSelectAllCheckbox() {
       checked={allSelected}
       disabled={!hydrated}
       onChange={toggleAll}
-      className="align-middle accent-[#6fb7e0]"
+      className="align-middle accent-primary"
     />
   );
 }
@@ -98,7 +98,7 @@ export function ForumThreadRowCheckbox({ id }: { id: string }) {
       checked={selected.has(id)}
       disabled={!hydrated}
       onChange={() => toggle(id)}
-      className="align-middle accent-[#6fb7e0]"
+      className="align-middle accent-primary"
     />
   );
 }
