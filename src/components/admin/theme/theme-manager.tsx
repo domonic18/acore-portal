@@ -22,8 +22,8 @@ import {
  * 主题卡 = 缩略图 + 色板条 + 「当前使用」/「启用此主题」+「整页预览」。
  *
  * 启用 = PUT theme 组 {active},保存即热生效(刷新前台即换肤);
- * 背景图(页头/页面/面板)按主题分别配置,留空=回落 appearance 组通用背景,
- * 面板位留空=纯色底(见 services/site/theme.ts 的取数口径)。
+ * 素材(logo / favicon / 页头 / 页面 / 面板背景)按主题分别配置,留空=回落 appearance 组
+ * 通用项(面板位无回落项,留空=纯色底;见 services/site/theme.ts 的取数口径)。
  *
  * 整页预览:写一枚短期 cookie 后新开前台页——只影响当前浏览器,
  * 不改库里的当前主题(预览完刷新即回落)。
@@ -88,9 +88,27 @@ function AssetEditor({
   return (
     <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
       <p className="text-xs leading-relaxed text-muted-foreground">
-        {THEME_LABELS[id]} 的背景图:留空 = 回落「设置 → 常规 → 站点外观」的通用背景(面板位无回落项,留空 = 纯色底)。
+        {THEME_LABELS[id]} 的素材:留空 = 回落「设置 → 常规 → 站点外观」的通用项(面板位无回落项,留空 = 纯色底)。
       </p>
       <div className="flex flex-col gap-2">
+        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
+          站点 logo(页头)
+          <span data-testid={`theme-asset-${id}-logo`}>
+            <MediaPickerField
+              value={assets.logoUrl}
+              onChange={(url) => onChange("logoUrl", url)}
+            />
+          </span>
+        </span>
+        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
+          favicon 图标(浏览器标签)
+          <span data-testid={`theme-asset-${id}-favicon`}>
+            <MediaPickerField
+              value={assets.faviconUrl}
+              onChange={(url) => onChange("faviconUrl", url)}
+            />
+          </span>
+        </span>
         <span className="flex flex-col gap-1 text-xs text-muted-foreground">
           页头背景图
           <span data-testid={`theme-asset-${id}-header`}>
@@ -128,7 +146,7 @@ function AssetEditor({
           disabled={busy}
           onClick={onSave}
         >
-          {busy ? "保存中…" : "保存背景图"}
+          {busy ? "保存中…" : "保存素材"}
         </Button>
         {error ? (
           <span role="alert" className="text-xs text-destructive">
@@ -182,6 +200,8 @@ export function ThemeManager({ view }: { view: ThemeView }) {
     const current = assets[id];
     try {
       await put({
+        [`${id}.logoUrl`]: current.logoUrl,
+        [`${id}.faviconUrl`]: current.faviconUrl,
         [`${id}.headerBackgroundUrl`]: current.headerBackgroundUrl,
         [`${id}.pageBackgroundUrl`]: current.pageBackgroundUrl,
         [`${id}.panelBackgroundUrl`]: current.panelBackgroundUrl,
@@ -208,7 +228,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ui text-muted-foreground">
-        全站配色主题;切换即时生效(刷新前台即换肤)。缩略图为该主题的站点概貌,更多主题后续在此扩充。
+        全站配色主题;切换即时生效(刷新前台即换肤)。logo / favicon / 背景图可按主题分别配置,留空回落「站点外观」通用项。
       </p>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -282,7 +302,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
                     size="sm"
                     onClick={() => setExpanded((prev) => (prev === id ? null : id))}
                   >
-                    背景图
+                    素材与背景图
                   </Button>
                 </div>
                 {error ? (

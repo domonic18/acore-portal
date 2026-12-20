@@ -5,8 +5,10 @@ import type { ThemeId } from "@/constants/theme";
  * 照 status-types 先例——敏感字段只回掩码态布尔,类型本身零凭据)
  */
 
-/** 主题背景资源槽位:页头/页面/面板,留空=回落 appearance 组或纯色底 */
+/** 主题素材槽位:logo/favicon/页头/页面/面板,留空=回落 appearance 组(面板位无回落项,留空=纯色底) */
 export type ThemeAssets = {
+  logoUrl: string;
+  faviconUrl: string;
   headerBackgroundUrl: string;
   pageBackgroundUrl: string;
   panelBackgroundUrl: string;

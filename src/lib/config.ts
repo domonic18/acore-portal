@@ -214,13 +214,18 @@ const configSchema = z.object({
     pageBackgroundUrl: assetUrlSchema.default("/background.jpg"),
   }),
   // 站点主题(2026-11-06 主题系统):active=当前主题 id(色板见 styles/globals.css,
-  // id 登记见 constants/theme.ts);每套主题可各自覆盖页头/页面/面板背景图,
-  // 留空=回落 appearance 组的通用背景配置(面板无对应项,留空=纯色底)
+  // id 登记见 constants/theme.ts);每套主题可各自覆盖页头/页面/面板背景图与
+  // logo / favicon(品牌素材主题槽,2026-12-20 样式评审 T1c),留空=回落 appearance
+  // 组的通用配置(面板无对应项,留空=纯色底)
   theme: z.object({
     active: z.enum(THEME_IDS).default(DEFAULT_THEME),
+    "tbc.logoUrl": assetUrlSchema.default(""),
+    "tbc.faviconUrl": assetUrlSchema.default(""),
     "tbc.headerBackgroundUrl": assetUrlSchema.default(""),
     "tbc.pageBackgroundUrl": assetUrlSchema.default(""),
     "tbc.panelBackgroundUrl": assetUrlSchema.default(""),
+    "wlk.logoUrl": assetUrlSchema.default(""),
+    "wlk.faviconUrl": assetUrlSchema.default(""),
     "wlk.headerBackgroundUrl": assetUrlSchema.default("/images/banner-wotlk.svg"),
     "wlk.pageBackgroundUrl": assetUrlSchema.default("/background.jpg"),
     "wlk.panelBackgroundUrl": assetUrlSchema.default(""),
@@ -374,9 +379,13 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
     theme: {
       // 非法 id 回落默认主题:单行脏数据不应让整站配置校验失败(500)
       active: isThemeId(flat["theme.active"] ?? "") ? flat["theme.active"]! : DEFAULT_THEME,
+      "tbc.logoUrl": flat["theme.tbc.logoUrl"] ?? "",
+      "tbc.faviconUrl": flat["theme.tbc.faviconUrl"] ?? "",
       "tbc.headerBackgroundUrl": flat["theme.tbc.headerBackgroundUrl"] ?? "",
       "tbc.pageBackgroundUrl": flat["theme.tbc.pageBackgroundUrl"] ?? "",
       "tbc.panelBackgroundUrl": flat["theme.tbc.panelBackgroundUrl"] ?? "",
+      "wlk.logoUrl": flat["theme.wlk.logoUrl"] ?? "",
+      "wlk.faviconUrl": flat["theme.wlk.faviconUrl"] ?? "",
       "wlk.headerBackgroundUrl":
         flat["theme.wlk.headerBackgroundUrl"] ?? "/images/banner-wotlk.svg",
       "wlk.pageBackgroundUrl": flat["theme.wlk.pageBackgroundUrl"] ?? "/background.jpg",
