@@ -339,8 +339,12 @@ describe("样式令牌守卫", () => {
     ]);
   });
 
-  it("⑥ globals.css 每条 --text-* / --font-* 桥接都有 :root 的 --theme-* 定义,且 body 字体走令牌", () => {
-    const css = readFileSync(path.join(ROOT, "src/styles/globals.css"), "utf8");
+  it("⑥ 字号 / 字体桥接闭合:每条 --text-* / --font-* 桥接都有 --theme-* 定义(值在生成物里),且 body 字体走令牌", () => {
+    // --theme-text-* / --theme-font-* 的值随主题表生成在 themes.generated.css(T2),桥接留在 globals.css
+    const css =
+      readFileSync(path.join(ROOT, "src/styles/globals.css"), "utf8") +
+      "\n" +
+      readFileSync(path.join(ROOT, "src/styles/themes.generated.css"), "utf8");
     const bridged = [...css.matchAll(/^\s*--text-([\w-]+):\s*var\(--theme-text-\1\);/gm)].map(
       (m) => m[1]!,
     );
