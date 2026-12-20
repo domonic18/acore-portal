@@ -10,7 +10,7 @@ export default async function AdminSettingsGamePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-ui text-muted-foreground">
         游戏侧通道配置:SOAP 发货命令层与游戏四库连接串;连接串口令只写不读,回显脱敏。
       </p>
       <SoapGroup view={view.soap} />

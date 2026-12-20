@@ -281,7 +281,7 @@ export function SidebarManager({
             data-testid={`sidebar-comp-${key}`}
             className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-3 first:border-t-0 first:pt-0"
           >
-            <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] text-primary-bright">
+            <span className="rounded bg-primary/15 px-1.5 py-0.5 text-2xs text-primary-bright">
               内置
             </span>
             <div className="w-44 shrink-0">

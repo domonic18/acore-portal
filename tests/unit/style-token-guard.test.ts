@@ -22,6 +22,10 @@ import path from "node:path";
  *     `[#hex]` 余量 = 小塔启动器品牌渐变(规则 26 ⑥)。
  *  ⑤ ui/ 里的站点主题词表只许出现在登记过的「前台镜像」基件(site-input / pagination
  *     的 shop·account tone)——ui/ 默认是后台语义层,前台词表渗入会随主题漂移后台。
+ *  ⑥ 字号 / 字体只走刻度(text-2xs / xs / ui / sm / base / lg / xl / 2xl / 3xl / 4xl / 5xl
+ *     与 font-sans / font-mono / font-display,经 `--text-*` / `--font-*` 桥接 `--theme-*`,
+ *     主题可覆写)——源码零 `text-[Npx]` / `font-[…]` 任意值;globals.css 里每条桥接都必须有
+ *     `:root` 定义,body 字体必须消费 `--theme-font-sans`。
  *
  * `bg-deep` 不在禁用词表里:它已改走语义层(`--color-deep: var(--deep)`,
  * 后台作用域钉 #081120),是合法的后台深底写法;前台 `:root` 下 `--deep` 直连
@@ -68,6 +72,8 @@ const PALETTE_RE = new RegExp(
 );
 const LITERAL_RE =
   /(?<![\w-])(text|bg|border|ring|shadow|fill|stroke|divide|from|to|via)-(white|black)(\/\d{1,3})?(?![\w-])/g;
+const FONT_PX_RE = /(?<![\w-])text-\[\d+(?:\.\d+)?px\](?![\w([])/g;
+const FONT_FAMILY_RE = /(?<![\w-])font-\[[^\]]+\](?![\w([])/g;
 const SITE_NAMES = [
   "body",
   "muted",
@@ -313,4 +319,55 @@ describe("样式令牌守卫", () => {
     const files = [...new Set(ui.site.map((x) => x.split(":")[0]!))];
     expect(files.filter((f) => !UI_SITE_ALLOW.has(f))).toEqual([]);
   });
+
+  it("⑥ 字号 / 字体刻度:源码零 text-[Npx] 与 font-[…] 任意值(统一走 text-2xs…5xl / font-sans|mono|display)", () => {
+    const hits = [...adminFiles, ...uiFiles, ...siteFiles].flatMap((f) =>
+      scanFont(readFileSync(f, "utf8"), rel(f)),
+    );
+    expect(hits.join("\n")).toBe("");
+    const synthetic = scanFont(
+      [
+        'const a = <p className="text-[13px] lg:text-[32px]">x</p>;',
+        'const b = <p className="font-[Sarasa_Gothic_SC] text-ui leading-[20px]">x</p>;',
+      ].join("\n"),
+      "synthetic.tsx",
+    );
+    expect(synthetic).toEqual([
+      "synthetic.tsx:1 text-[13px]",
+      "synthetic.tsx:1 text-[32px]",
+      "synthetic.tsx:2 font-[Sarasa_Gothic_SC]",
+    ]);
+  });
+
+  it("⑥ globals.css 每条 --text-* / --font-* 桥接都有 :root 的 --theme-* 定义,且 body 字体走令牌", () => {
+    const css = readFileSync(path.join(ROOT, "src/styles/globals.css"), "utf8");
+    const bridged = [...css.matchAll(/^\s*--text-([\w-]+):\s*var\(--theme-text-\1\);/gm)].map(
+      (m) => m[1]!,
+    );
+    expect(bridged).toEqual(
+      expect.arrayContaining(["2xs", "xs", "ui", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]),
+    );
+    for (const step of bridged) {
+      expect(css, step).toMatch(new RegExp(`^\\s*--theme-text-${step}:\\s*[0-9.]+rem;`, "m"));
+    }
+    const fonts = [...css.matchAll(/^\s*--font-([\w-]+):\s*var\(--theme-font-\1\);/gm)].map(
+      (m) => m[1]!,
+    );
+    expect(fonts.sort()).toEqual(["display", "mono", "sans"]);
+    for (const f of fonts) {
+      expect(css, f).toMatch(new RegExp(`^\\s*--theme-font-${f}:`, "m"));
+    }
+    expect(css).toMatch(/^body\s*\{[^}]*font-family:\s*var\(--theme-font-sans\);/m);
+  });
 });
+
+function scanFont(source: string, label: string): string[] {
+  const out: string[] = [];
+  stripComments(source)
+    .split("\n")
+    .forEach((line, idx) => {
+      for (const m of line.matchAll(FONT_PX_RE)) out.push(`${label}:${idx + 1} ${m[0]}`);
+      for (const m of line.matchAll(FONT_FAMILY_RE)) out.push(`${label}:${idx + 1} ${m[0]}`);
+    });
+  return out;
+}

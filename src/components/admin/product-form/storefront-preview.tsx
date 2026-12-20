@@ -21,7 +21,7 @@ export function StorefrontPreview({
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-[13px] text-muted-foreground">商城卡片预览</span>
+      <span className="text-ui text-muted-foreground">商城卡片预览</span>
       <div className="flex flex-col gap-2 rounded-md border border-line p-3">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element

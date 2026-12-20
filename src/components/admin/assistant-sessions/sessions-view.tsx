@@ -117,7 +117,7 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                 <Td className="whitespace-nowrap">
                   <span className="text-foreground">{r.user || "已注销用户"}</span>
                   {r.userRole && (
-                    <span className="ml-1.5 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
+                    <span className="ml-1.5 rounded border border-border px-1.5 py-0.5 text-2xs text-muted-foreground">
                       {r.userRole}
                     </span>
                   )}
@@ -127,8 +127,8 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                 </Td>
                 <Td className="whitespace-nowrap">{r.runs}</Td>
                 <Td className="whitespace-nowrap text-primary-bright">{r.tokens}</Td>
-                <Td className="whitespace-nowrap text-[12px] text-muted-foreground">{r.createdAt}</Td>
-                <Td className="whitespace-nowrap text-[12px] text-muted-foreground">{r.lastMessageAt}</Td>
+                <Td className="whitespace-nowrap text-xs text-muted-foreground">{r.createdAt}</Td>
+                <Td className="whitespace-nowrap text-xs text-muted-foreground">{r.lastMessageAt}</Td>
                 <Td className="whitespace-nowrap">
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
@@ -136,7 +136,7 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                       onClick={() => toggle(r.threadId)}
                       aria-expanded={open}
                       aria-label={`${open ? "收起" : "查看"}会话「${r.title || r.threadId}」`}
-                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] text-primary transition hover:bg-inset hover:text-primary-bright ${FOCUS_RING}`}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-primary transition hover:bg-inset hover:text-primary-bright ${FOCUS_RING}`}
                     >
                       {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       {open ? "收起" : "对话"}
@@ -158,29 +158,29 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                   <Td colSpan={7} className="bg-card">
                     <div data-testid={`assistant-thread-${r.threadId}`} className="flex flex-col gap-2 px-1 py-1">
                       {loadingId === r.threadId && (
-                        <p className="py-3 text-center text-[12.5px] text-muted-foreground">对话加载中…</p>
+                        <p className="py-3 text-center text-ui text-muted-foreground">对话加载中…</p>
                       )}
                       {errorId === r.threadId && (
-                        <p role="alert" className="py-3 text-center text-[12.5px] text-destructive">
+                        <p role="alert" className="py-3 text-center text-ui text-destructive">
                           对话加载失败,请稍后重试。
                         </p>
                       )}
                       {!(loadingId === r.threadId || errorId === r.threadId) &&
                         (messages[r.threadId]?.length ?? 0) === 0 && (
-                          <p className="py-3 text-center text-[12.5px] text-muted-foreground">
+                          <p className="py-3 text-center text-ui text-muted-foreground">
                             该会话暂无可读消息(checkpoint 缺失或仅含系统帧)。
                           </p>
                         )}
                       {messages[r.threadId]?.map((m, i) => (
                         <div
                           key={i}
-                          className={`max-w-[85%] rounded-lg px-3 py-2 text-[12.5px] leading-relaxed whitespace-pre-wrap ${
+                          className={`max-w-[85%] rounded-lg px-3 py-2 text-ui leading-relaxed whitespace-pre-wrap ${
                             m.role === "user"
                               ? "self-end bg-card text-foreground"
                               : "self-start border border-border bg-inset text-foreground-soft"
                           }`}
                         >
-                          <span className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
+                          <span className="mb-1 block text-2xs font-semibold text-muted-foreground">
                             {m.role === "user" ? "用户" : "小塔"}
                           </span>
                           {m.content}

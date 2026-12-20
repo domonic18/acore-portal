@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { FOCUS_RING } from "./admin-tokens";
 import { cn } from "@/lib/cn";
 
-const CHIP = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[12.5px] transition select-none`;
+const CHIP = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-ui transition select-none`;
 const ACTIVE = "border-primary bg-primary/15 font-medium text-primary-bright";
 const INACTIVE = "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground";
 

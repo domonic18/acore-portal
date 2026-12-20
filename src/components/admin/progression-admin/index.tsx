@@ -178,7 +178,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
     <div className="flex flex-col gap-4" data-testid="progression-editor">
       <section className="rounded-xl border border-border bg-card px-4 py-3 lg:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ui text-muted-foreground">
             <label className="flex items-center gap-2">
               当前阶段
               <Select
@@ -188,7 +188,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
                   setSaved(false);
                   setCurrentId(e.target.value || null);
                 }}
-                className="w-auto py-1 text-[13px]"
+                className="w-auto py-1 text-ui"
               >
                 <option value="">自动(回退末位开放)</option>
                 {items
@@ -207,7 +207,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
               </strong>
             </span>
             {effectiveCurrent && !currentId && (
-              <span className="text-[12px] text-faint-foreground">
+              <span className="text-xs text-faint-foreground">
                 当前按末位开放阶段推算
               </span>
             )}
@@ -215,12 +215,12 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
 
           <div className="flex items-center gap-3">
             {dirty && (
-              <span data-testid="progression-dirty" className="text-[12px] text-warning">
+              <span data-testid="progression-dirty" className="text-xs text-warning">
                 ● 有未保存的修改
               </span>
             )}
             {!dirty && saved && (
-              <span data-testid="progression-saved" className="text-[12px] text-success">
+              <span data-testid="progression-saved" className="text-xs text-success">
                 已更新,前台即时生效
               </span>
             )}
@@ -231,7 +231,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
               data-testid="progression-reset"
               onClick={reset}
               disabled={busy || !dirty}
-              className="py-1.5 text-[12.5px]"
+              className="py-1.5 text-ui"
             >
               撤销修改
             </Button>
@@ -242,17 +242,17 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
               data-testid="progression-save"
               onClick={submit}
               disabled={busy}
-              className="bg-[#e8c877] px-5 py-1.5 text-[12.5px] text-[#0a1220] hover:bg-[#f3d78f] active:bg-[#d9b968]"
+              className="bg-[#e8c877] px-5 py-1.5 text-ui text-[#0a1220] hover:bg-[#f3d78f] active:bg-[#d9b968]"
             >
               {busy ? "保存中…" : "更新"}
             </Button>
           </div>
         </div>
-        <p className="mt-2 text-[12px] text-faint-foreground">
+        <p className="mt-2 text-xs text-faint-foreground">
           直接在下方时间轴上编辑:点击卡片右上「编辑」修改内容,↑ ↓ 调整顺序,「设为当前」钉住当前阶段;改动一次性「更新」。
         </p>
         {error && (
-          <p data-testid="progression-error" className="mt-2 text-[12.5px] text-destructive">
+          <p data-testid="progression-error" className="mt-2 text-ui text-destructive">
             {error}
           </p>
         )}

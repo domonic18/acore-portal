@@ -146,31 +146,31 @@ export function StatsTopPagesPanel({
       hint="按区间内浏览量排序;标题按文章/页面解析,解析不到的显示路径。"
     >
       {topPages.length === 0 ? (
-        <p className="text-[13px] text-faint-foreground">暂无数据。</p>
+        <p className="text-ui text-faint-foreground">暂无数据。</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {topPages.map((p, i) => (
             <li key={`${p.uri}-${p.type}`} className="flex items-start gap-2.5">
-              <span className="w-5 shrink-0 pt-0.5 text-right text-[12px] text-faint-foreground">
+              <span className="w-5 shrink-0 pt-0.5 text-right text-xs text-faint-foreground">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] text-foreground" title={p.title ?? p.uri}>
+                <div className="truncate text-ui text-foreground" title={p.title ?? p.uri}>
                   {p.title ?? p.uri}
                 </div>
                 <code
-                  className="block truncate font-mono text-[11px] leading-4 text-faint-foreground/80"
+                  className="block truncate font-mono text-2xs leading-4 text-faint-foreground/80"
                   title={p.uri}
                 >
                   {p.uri}
                 </code>
               </div>
               {p.type && (
-                <span className="hidden shrink-0 rounded bg-inset px-1.5 py-0.5 text-[10.5px] text-muted-foreground sm:inline">
+                <span className="hidden shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-muted-foreground sm:inline">
                   {p.type}
                 </span>
               )}
-              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-[12.5px] text-foreground">
+              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-ui text-foreground">
                 {p.hits.toLocaleString("zh-CN")}
               </span>
               <span className="mt-1.5 h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-inset">
@@ -258,10 +258,10 @@ export function StatsSearchEnginePanel({
           <ul className="flex flex-col gap-2">
             {acquisition.terms.map((t) => (
               <li key={t.term} className="flex items-center gap-2.5">
-                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground-soft">
+                <span className="min-w-0 flex-1 truncate text-ui text-foreground-soft">
                   {t.term}
                 </span>
-                <span className="w-14 shrink-0 text-right font-mono text-[12.5px] text-foreground">
+                <span className="w-14 shrink-0 text-right font-mono text-ui text-foreground">
                   {t.count.toLocaleString("zh-CN")}
                 </span>
                 <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-inset">
@@ -312,17 +312,17 @@ export function StatsSpiderPanel({
       hint="Caddy 边缘日志聚合(5 分钟消费一次),按 User-Agent 识别爬虫;PV/UV 为真人埋点口径不含爬虫,爬虫看这里。更新时刻兼作日志管道心跳。"
     >
       {spider.lastIngestAt === null ? (
-        <p className="text-[13px] text-faint-foreground">暂无边缘数据(等待日志管道首次消费)。</p>
+        <p className="text-ui text-faint-foreground">暂无边缘数据(等待日志管道首次消费)。</p>
       ) : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="flex items-baseline gap-1.5">
             <span
-              className="font-mono text-[20px] font-semibold leading-none text-primary"
+              className="font-mono text-xl font-semibold leading-none text-primary"
               data-testid="stats-spider-today"
             >
               {spider.today.botRequests.toLocaleString("zh-CN")}
             </span>
-            <span className="text-[12px] text-faint-foreground">
+            <span className="text-xs text-faint-foreground">
               今日爬虫请求 · 占边缘流量 {spider.today.botShare}%(总{" "}
               {spider.today.totalRequests.toLocaleString("zh-CN")})
             </span>
@@ -334,11 +334,11 @@ export function StatsSpiderPanel({
                 .map((v) => `${EDGE_VENDOR_LABEL[v.vendor] ?? v.vendor} ${v.count.toLocaleString("zh-CN")}`)
                 .join(" · ")}
             >
-              <span className="text-[11px] text-faint-foreground">厂商</span>
+              <span className="text-2xs text-faint-foreground">厂商</span>
               {topVendors.map((v) => (
                 <span
                   key={v.vendor}
-                  className="rounded-full bg-inset px-2.5 py-0.5 text-[11.5px] text-foreground-soft"
+                  className="rounded-full bg-inset px-2.5 py-0.5 text-xs text-foreground-soft"
                 >
                   {EDGE_VENDOR_LABEL[v.vendor] ?? v.vendor}{" "}
                   <span className="font-mono">{v.count.toLocaleString("zh-CN")}</span>
@@ -348,7 +348,7 @@ export function StatsSpiderPanel({
           )}
           {spider.statuses.length > 0 && (
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-faint-foreground">状态码</span>
+              <span className="text-2xs text-faint-foreground">状态码</span>
               {spider.statuses.map((s) => (
                 <Badge key={s.status} tone={spiderTone(s.status)}>
                   {s.status} · {s.count.toLocaleString("zh-CN")}
@@ -356,7 +356,7 @@ export function StatsSpiderPanel({
               ))}
             </span>
           )}
-          <span className="ml-auto text-[11.5px] text-faint-foreground">
+          <span className="ml-auto text-xs text-faint-foreground">
             数据更新于 {formatTime(new Date(spider.lastIngestAt))}
           </span>
         </div>

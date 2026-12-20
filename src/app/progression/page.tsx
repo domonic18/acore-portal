@@ -37,7 +37,7 @@ export default async function ProgressionPage() {
       <ContentPanel className="p-5 lg:p-6">
         <nav
           aria-label="面包屑"
-          className="mb-3 flex flex-wrap items-center gap-2 text-[11px] lg:text-[13.5px]"
+          className="mb-3 flex flex-wrap items-center gap-2 text-2xs lg:text-sm"
         >
           <Link href="/announcements" className="text-muted hover:text-link">
             公告
@@ -48,10 +48,10 @@ export default async function ProgressionPage() {
           <span className="text-body">渐进计划</span>
         </nav>
 
-        <h1 className="text-[26px] font-bold leading-tight text-heading lg:text-[32px]">
+        <h1 className="text-2xl font-bold leading-tight text-heading lg:text-3xl">
           渐进计划
         </h1>
-        <p className="mt-2 text-[13px] leading-6 text-muted">
+        <p className="mt-2 text-ui leading-6 text-muted">
           服务器的整体渐进计划参照{" "}
           <a
             href="https://www.chromiecraft.com/en/progression/"
@@ -70,7 +70,7 @@ export default async function ProgressionPage() {
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-1.5">
-              <p className="text-[13.5px] text-body">
+              <p className="text-sm text-body">
                 当前阶段：
                 {position.current ? (
                   <a
@@ -83,7 +83,7 @@ export default async function ProgressionPage() {
                   <span className="text-muted">待定</span>
                 )}
               </p>
-              <p className="text-[13.5px] text-body">
+              <p className="text-sm text-body">
                 下一阶段：
                 {position.next ? (
                   <a
@@ -96,7 +96,7 @@ export default async function ProgressionPage() {
                   <span className="text-muted">暂无</span>
                 )}
               </p>
-              <p className="text-[12px] text-muted">
+              <p className="text-xs text-muted">
                 北京时间 UTC+8 · 与服务器时间自动校准
               </p>
             </div>
@@ -141,46 +141,46 @@ export default async function ProgressionPage() {
                       />
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-2 lg:hidden">
-                      <span className="text-[12.5px] text-foreground">
+                      <span className="text-ui text-foreground">
                         {formatPhaseDate(n.phaseDate)}
                       </span>
                       {isCurrent && (
-                        <span className="rounded-full bg-highlight/12 px-2 py-0.5 text-[10.5px] text-highlight">
+                        <span className="rounded-full bg-highlight/12 px-2 py-0.5 text-2xs text-highlight">
                           当前
                         </span>
                       )}
                       {isNext && (
-                        <span className="rounded-full bg-link/12 px-2 py-0.5 text-[10.5px] text-num">
+                        <span className="rounded-full bg-link/12 px-2 py-0.5 text-2xs text-num">
                           下一阶段
                         </span>
                       )}
                       {locked && !isNext && (
-                        <span className="rounded-full bg-body/12 px-2 py-0.5 text-[10.5px] text-body">
+                        <span className="rounded-full bg-body/12 px-2 py-0.5 text-2xs text-body">
                           未开放
                         </span>
                       )}
                     </div>
-                    <h2 className="text-[14.5px] font-bold leading-6 text-highlight lg:text-[15px]">
+                    <h2 className="text-base font-bold leading-6 text-highlight lg:text-base">
                       {n.title}
                     </h2>
                     {n.bodyMd && (
-                      <p className="mt-1.5 whitespace-pre-line text-[13px] leading-6 text-body">
+                      <p className="mt-1.5 whitespace-pre-line text-ui leading-6 text-body">
                         {n.bodyMd}
                       </p>
                     )}
                     <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
                       {isCurrent && (
-                        <span className="rounded-full bg-highlight/12 px-2 py-0.5 text-[10.5px] text-highlight">
+                        <span className="rounded-full bg-highlight/12 px-2 py-0.5 text-2xs text-highlight">
                           当前阶段
                         </span>
                       )}
                       {isNext && (
-                        <span className="rounded-full bg-link/12 px-2 py-0.5 text-[10.5px] text-num">
+                        <span className="rounded-full bg-link/12 px-2 py-0.5 text-2xs text-num">
                           下一阶段
                         </span>
                       )}
                       {locked && !isNext && (
-                        <span className="rounded-full bg-body/12 px-2 py-0.5 text-[10.5px] text-body">
+                        <span className="rounded-full bg-body/12 px-2 py-0.5 text-2xs text-body">
                           未开放
                         </span>
                       )}

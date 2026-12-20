@@ -31,9 +31,9 @@ function MiniCard({
       <span className="shrink-0 text-primary [&>svg]:h-4.5 [&>svg]:w-4.5">{icon}</span>
       <span className="min-w-0">
         <span className="block text-lg font-bold leading-6 text-foreground">{value}</span>
-        <span className="block whitespace-nowrap text-[11.5px] text-faint-foreground">{label}</span>
+        <span className="block whitespace-nowrap text-xs text-faint-foreground">{label}</span>
         {hint && (
-          <span className="mt-0.5 block whitespace-nowrap text-[11px] text-faint-foreground/80">{hint}</span>
+          <span className="mt-0.5 block whitespace-nowrap text-2xs text-faint-foreground/80">{hint}</span>
         )}
       </span>
     </div>
@@ -74,7 +74,7 @@ export function DashboardSummaryRow({
       />
       <div
         data-testid="admin-funnel-strip"
-        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-xl border border-border bg-card px-2.5 py-3 text-[11.5px]"
+        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-xl border border-border bg-card px-2.5 py-3 text-xs"
       >
         <ClipboardList aria-hidden="true" className="mr-0.5 h-4 w-4 shrink-0 text-primary" />
         {steps.map((s, i) => (
@@ -82,7 +82,7 @@ export function DashboardSummaryRow({
             {i > 0 && <ArrowRight aria-hidden="true" className="mx-0.5 h-3 w-3 shrink-0 text-faint-foreground" />}
             <span className="whitespace-nowrap text-muted-foreground">
               {s.label} <span className="font-bold text-foreground">{s.value}</span>
-              {s.rate && <span className="ml-0.5 text-[10px] text-faint-foreground">({s.rate})</span>}
+              {s.rate && <span className="ml-0.5 text-2xs text-faint-foreground">({s.rate})</span>}
             </span>
           </span>
         ))}

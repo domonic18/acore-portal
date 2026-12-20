@@ -83,7 +83,7 @@ const DrawerTitle = React.forwardRef<
     <DialogPrimitive.Title
       ref={ref}
       {...props}
-      className={cn("text-[15px] font-semibold text-foreground", className)}
+      className={cn("text-base font-semibold text-foreground", className)}
     />
   );
 });

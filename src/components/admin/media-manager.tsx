@@ -42,12 +42,12 @@ export function MediaManager() {
         <div className="flex flex-col gap-2 text-sm">
           <MediaCategorySelect value={category} onChange={setCategory} />
           {message && (
-            <span className="text-[13px] text-success" role="status">
+            <span className="text-ui text-success" role="status">
               {message}
             </span>
           )}
           {error && (
-            <span role="alert" className="text-[13px] text-destructive">
+            <span role="alert" className="text-ui text-destructive">
               {error}
             </span>
           )}

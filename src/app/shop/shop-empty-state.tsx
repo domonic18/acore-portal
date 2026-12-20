@@ -23,15 +23,15 @@ export function ShopEmptyState({
     return (
       <div className="rounded-xl border border-dashed border-line bg-panel/60 px-6 py-14 text-center">
         <Package className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
-        <h3 className="mt-3 text-[15px] font-semibold text-heading">
+        <h3 className="mt-3 text-base font-semibold text-heading">
           「{categoryLabel ?? "该分类"}」暂无上架商品
         </h3>
-        <p className="mt-1.5 text-[13px] text-muted">
+        <p className="mt-1.5 text-ui text-muted">
           该分类下的商品目前都还未上架,上架后即可在此选购。
         </p>
         <Link
           href={clearHref}
-          className="mt-5 inline-block rounded-lg bg-highlight-deep px-5 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-highlight-deep-hover"
+          className="mt-5 inline-block rounded-lg bg-highlight-deep px-5 py-2 text-ui font-semibold text-ink transition-colors hover:bg-highlight-deep-hover"
         >
           返回全部商品
         </Link>
@@ -43,13 +43,13 @@ export function ShopEmptyState({
     return (
       <div className="rounded-xl border border-dashed border-line bg-panel/60 px-6 py-14 text-center">
         <SearchX className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
-        <h3 className="mt-3 text-[15px] font-semibold text-heading">没有匹配的商品</h3>
-        <p className="mt-1.5 text-[13px] text-muted">
+        <h3 className="mt-3 text-base font-semibold text-heading">没有匹配的商品</h3>
+        <p className="mt-1.5 text-ui text-muted">
           换个关键词或放宽价格区间试试,也可以直接清除全部筛选。
         </p>
         <Link
           href={clearHref}
-          className="mt-5 inline-block rounded-lg bg-highlight-deep px-5 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-highlight-deep-hover"
+          className="mt-5 inline-block rounded-lg bg-highlight-deep px-5 py-2 text-ui font-semibold text-ink transition-colors hover:bg-highlight-deep-hover"
         >
           清除全部筛选
         </Link>
@@ -60,8 +60,8 @@ export function ShopEmptyState({
   return (
     <div className="rounded-xl border border-dashed border-line bg-panel/60 px-6 py-14 text-center">
       <PackageOpen className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
-      <h3 className="mt-3 text-[15px] font-semibold text-heading">暂时没有在售商品</h3>
-      <p className="mt-1.5 text-[13px] text-muted">商品上架后会显示在这里。</p>
+      <h3 className="mt-3 text-base font-semibold text-heading">暂时没有在售商品</h3>
+      <p className="mt-1.5 text-ui text-muted">商品上架后会显示在这里。</p>
     </div>
   );
 }

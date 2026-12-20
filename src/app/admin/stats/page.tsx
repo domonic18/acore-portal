@@ -107,7 +107,7 @@ export default async function AdminStatsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[12.5px] text-faint-foreground">
+          <p className="text-ui text-faint-foreground">
             PV/UV 与画像为真人埋点实时统计;旧站时期的维度取自 WP Statistics 存档,与新数据合并展示。
           </p>
         </div>

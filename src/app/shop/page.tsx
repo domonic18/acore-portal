@@ -98,8 +98,8 @@ export default async function ShopPage({
       <ContentPanel className="mx-auto flex max-w-6xl flex-col gap-5 p-4 lg:p-6">
         <header className="flex items-center justify-between gap-4 border-b border-line pb-4">
           <div>
-            <h1 className="text-[22px] font-bold leading-tight text-heading lg:text-[26px]">商城</h1>
-            <p className="mt-1 text-[12.5px] text-muted">用积分兑换游戏道具与账号服务</p>
+            <h1 className="text-2xl font-bold leading-tight text-heading lg:text-2xl">商城</h1>
+            <p className="mt-1 text-ui text-muted">用积分兑换游戏道具与账号服务</p>
           </div>
           <Link
             href="/cart"
@@ -126,15 +126,15 @@ export default async function ShopPage({
             <div className="flex flex-wrap items-center gap-2.5">
               <ShopSearchBox query={query} />
               <div className="flex items-center gap-2 rounded-xl border border-line bg-panel-inset px-3">
-                <span className="text-[11px] tracking-wider text-muted">排序</span>
+                <span className="text-2xs tracking-wider text-muted">排序</span>
                 <ShopSortSelect query={query} />
               </div>
               <div
                 data-testid="shop-result-count"
-                className="rounded-xl border border-line bg-panel px-3.5 py-2 text-[13px] text-muted"
+                className="rounded-xl border border-line bg-panel px-3.5 py-2 text-ui text-muted"
               >
                 共{" "}
-                <span className="text-[16px] font-bold tabular-nums text-highlight">
+                <span className="text-base font-bold tabular-nums text-highlight">
                   {result.total}
                 </span>{" "}
                 件商品

@@ -36,7 +36,7 @@ function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       {...props}
       className={cn(
-        "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-[13px] text-foreground outline-none data-[highlighted]:bg-hover data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-ui text-foreground outline-none data-[highlighted]:bg-hover data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         className,
       )}
@@ -51,7 +51,7 @@ function DropdownMenuLabel({
   return (
     <DropdownMenuPrimitive.Label
       {...props}
-      className={cn("px-2 pb-1 pt-1.5 text-[11px] text-muted-foreground", className)}
+      className={cn("px-2 pb-1 pt-1.5 text-2xs text-muted-foreground", className)}
     />
   );
 }

@@ -8,7 +8,7 @@ import type { McpRecentCall } from "@/constants/mcp";
 export function CallsPanel({ calls }: { calls: McpRecentCall[] }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-[14px] font-semibold text-foreground">最近调用</h2>
+      <h2 className="text-sm font-semibold text-foreground">最近调用</h2>
       <Table minWidth="min-w-[560px]">
         <THead>
           <tr>
@@ -30,7 +30,7 @@ export function CallsPanel({ calls }: { calls: McpRecentCall[] }) {
                 <Td className={call.ok ? "whitespace-nowrap text-success" : "whitespace-nowrap text-destructive"}>
                   {call.ok ? "成功" : "失败"}
                 </Td>
-                <Td className="whitespace-nowrap font-mono text-[12px]">{call.targetId ?? "—"}</Td>
+                <Td className="whitespace-nowrap font-mono text-xs">{call.targetId ?? "—"}</Td>
                 <Td className="whitespace-nowrap text-muted-foreground">
                   {call.durationMs === null ? "—" : `${call.durationMs} ms`}
                 </Td>

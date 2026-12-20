@@ -70,7 +70,7 @@ export function ModeratorActions({
   }
 
   const btn =
-    "rounded-lg border px-2.5 py-1.5 text-[12px] disabled:opacity-50 disabled:cursor-not-allowed";
+    "rounded-lg border px-2.5 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed";
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-alt px-3.5 py-2.5 text-xs">

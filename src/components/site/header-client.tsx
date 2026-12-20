@@ -74,7 +74,7 @@ export function SiteHeaderClient({
                 />
               </>
             ) : (
-              <div className="flex items-center gap-3 text-[15px]">
+              <div className="flex items-center gap-3 text-base">
                 <Link href="/login" className="text-highlight hover:text-highlight-strong">
                   登 录
                 </Link>

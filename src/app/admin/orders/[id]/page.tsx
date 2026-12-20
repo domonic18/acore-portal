@@ -30,7 +30,7 @@ export default async function AdminOrderDetailPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-2xl font-bold text-foreground">{order.orderNo}</h1>
-        <Badge tone={ORDER_STATUS_TONE[status] ?? "muted"} className="text-[13px]">
+        <Badge tone={ORDER_STATUS_TONE[status] ?? "muted"} className="text-ui">
           {ORDER_STATUS_LABEL[status] ?? order.status}
         </Badge>
         <span className="text-sm font-medium text-warning">{order.pointCost} 积分</span>

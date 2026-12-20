@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* 扫描面只限 src/(默认扫整个仓库:AGENTS.md / 单测里的示例类名会被当成消费点,生成死工具类) */
+@import "tailwindcss" source("../");
 @import "tw-animate-css";
 
 /*
@@ -36,6 +37,32 @@
   --theme-chip: #132743; /* 小标签底 */
   --theme-warn-bg: #5d4a1e; /* 警示块底 */
   --theme-warn-line: #5d553a; /* 警示块描边 */
+
+  /* 字号刻度(11 档,单位 rem 随用户浏览器字号缩放;主题块按需覆写,留空即继承这里):
+     2xs 11 / xs 12 / ui 13 / sm 14 / base 15(全站正文主档,非 Tailwind 默认 16)/ lg 18 /
+     xl 20 / 2xl 24 / 3xl 30 / 4xl 36 / 5xl 48。源码禁 text-[Npx] 任意值(守卫 ⑥) */
+  --theme-text-2xs: 0.6875rem;
+  --theme-text-xs: 0.75rem;
+  --theme-text-ui: 0.8125rem;
+  --theme-text-sm: 0.875rem;
+  --theme-text-base: 0.9375rem;
+  --theme-text-lg: 1.125rem;
+  --theme-text-xl: 1.25rem;
+  --theme-text-2xl: 1.5rem;
+  --theme-text-3xl: 1.875rem;
+  --theme-text-4xl: 2.25rem;
+  --theme-text-5xl: 3rem;
+
+  /* 字体(主题可覆写;CJK 只换系统栈——中文 Web 字体 5–20MB 不值得整站加载,拉丁展示
+     字体如需再走 next/font 变量):sans = 全站正文(body 消费);mono = Tailwind 默认等宽栈
+     (71 处 font-mono 零视觉变化);display = 标题槽,默认同 sans、暂无消费点 */
+  --theme-font-sans:
+    "Sarasa Gothic SC", "Sarasa Term SC", ui-sans-serif, system-ui, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --theme-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+  --theme-font-display: var(--theme-font-sans);
 
   /* 描边 */
   --theme-line: #1f3454; /* 常规描边 */
@@ -310,6 +337,25 @@
   --radius-control: var(--radius-control);
   --radius-overlay: var(--radius-overlay);
 
+  /* 字号刻度桥接(text-2xs / text-ui 为新增档,其余覆盖 Tailwind 默认值;行高沿用
+     Tailwind 各档默认 companion——与 html 的 1.5 一致,新档 2xs / ui 不配行高即继承) */
+  --text-2xs: var(--theme-text-2xs);
+  --text-xs: var(--theme-text-xs);
+  --text-ui: var(--theme-text-ui);
+  --text-sm: var(--theme-text-sm);
+  --text-base: var(--theme-text-base);
+  --text-lg: var(--theme-text-lg);
+  --text-xl: var(--theme-text-xl);
+  --text-2xl: var(--theme-text-2xl);
+  --text-3xl: var(--theme-text-3xl);
+  --text-4xl: var(--theme-text-4xl);
+  --text-5xl: var(--theme-text-5xl);
+
+  /* 字体桥接(font-sans / font-mono / font-display;手写 CSS 仍引用 var(--theme-font-*)) */
+  --font-sans: var(--theme-font-sans);
+  --font-mono: var(--theme-font-mono);
+  --font-display: var(--theme-font-display);
+
   /* 弹层双层阴影(设计稿口径:近影 + 远景晕) */
   --shadow-pop: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 12px 32px -6px rgb(0 0 0 / 0.45);
   --shadow-overlay: 0 4px 6px -1px rgb(0 0 0 / 0.35), 0 16px 40px -8px rgb(0 0 0 / 0.5);
@@ -328,9 +374,7 @@ html {
 body {
   background-color: transparent;
   color: var(--theme-foreground);
-  font-family:
-    "Sarasa Gothic SC", "Sarasa Term SC", ui-sans-serif, system-ui, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: var(--theme-font-sans);
 }
 
 /* 搜索/问答命中高亮(关键词层与语义层共用;主题切换随 --theme-highlight 联动) */

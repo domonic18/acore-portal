@@ -123,7 +123,7 @@ export function MediaLightbox({
           <DialogPrimitive.Title className="sr-only">
             {`媒体预览:${asset.originalName}`}
           </DialogPrimitive.Title>
-          <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-2.5 text-[13px] text-white/90">
+          <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-2.5 text-ui text-white/90">
             <span className="min-w-0 truncate font-medium">{asset.originalName}</span>
             <span className="text-white/50">{formatSize(asset.sizeBytes)}</span>
             <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/70">

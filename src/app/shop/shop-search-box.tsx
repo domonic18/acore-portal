@@ -35,7 +35,7 @@ export function ShopSearchBox({ query }: { query: ShopQuery }) {
         defaultValue={query.keyword}
         placeholder="搜索商品名…"
         aria-label="搜索商品"
-        className="min-w-0 flex-1 bg-transparent py-2.5 text-[13.5px] text-foreground outline-none placeholder:text-muted"
+        className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-foreground outline-none placeholder:text-muted"
       />
       <button type="submit" className="sr-only">
         搜索

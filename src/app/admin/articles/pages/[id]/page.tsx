@@ -38,7 +38,7 @@ export default async function AdminPageEditPage({ params }: { params: { id: stri
         <Card>
           <CardHeader title="系统生成内容(前台实时显示)" />
           <CardBody>
-            <p className="text-[13px] leading-6 text-muted-foreground">
+            <p className="text-ui leading-6 text-muted-foreground">
               下列链接按栏目、论坛版块与商城分类自动生成,新增或改名后立即生效,无需在此维护;
               正文编辑器只用于撰写显示在链接上方的导语。
             </p>

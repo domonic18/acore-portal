@@ -42,7 +42,7 @@ export default async function AdminOrdersPage({
               key={f.value}
               prefetch={false}
               href={f.value ? `/admin/orders?status=${f.value}` : "/admin/orders"}
-              className={`rounded-md px-3 py-1 text-[13px] transition ${FOCUS_RING} ${
+              className={`rounded-md px-3 py-1 text-ui transition ${FOCUS_RING} ${
                 active
                   ? "border border-primary/50 bg-primary/10 text-primary-bright"
                   : "border border-transparent text-muted-foreground hover:bg-card hover:text-foreground"

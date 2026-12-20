@@ -15,7 +15,7 @@ export function ContentAsideCard({
       data-testid={testId ?? `aside-${title}`}
       className="rounded-xl border border-line bg-panel p-5"
     >
-      <h2 className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold text-num">
+      <h2 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-num">
         <span
           aria-hidden="true"
           className="h-[15px] w-[5px] shrink-0 rounded-full bg-accent"
