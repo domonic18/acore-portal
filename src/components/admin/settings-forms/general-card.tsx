@@ -244,14 +244,14 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
         title="站点外观"
         description="favicon / 页头 logo / 页头与页面背景图;填站内路径或 http(s) 图片地址,保存后即时生效(配色主题在独立菜单「站点主题」)"
       >
-        <Row label="站点 logo" hint="/logo.png(留空用内置)">
+        <Row label="站点 logo" hint="/logo.png(留空用内置;「站点主题」可按主题单独覆盖)">
           <Input
             data-testid="settings-field-appearance-logoUrl"
             value={logoUrl}
             onChange={(e) => setLogoUrl(e.target.value)}
           />
         </Row>
-        <Row label="favicon 图标" hint="/favicon-32.png(留空用内置)">
+        <Row label="favicon 图标" hint="/favicon-32.png(留空用内置;「站点主题」可按主题单独覆盖)">
           <Input
             data-testid="settings-field-appearance-faviconUrl"
             value={faviconUrl}
