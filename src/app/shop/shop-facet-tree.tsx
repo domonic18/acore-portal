@@ -114,10 +114,10 @@ function FacetBranch({
             className="h-1.5 w-1.5 shrink-0 rounded-full"
             style={{ backgroundColor: accent, boxShadow: `0 0 6px ${accent}66` }}
           />
-          <span className="truncate text-[13.5px]">{node.name}</span>
+          <span className="truncate text-sm">{node.name}</span>
         </Link>
 
-        <span className="shrink-0 text-[11.5px] tabular-nums text-muted">{node.subtreeCount}</span>
+        <span className="shrink-0 text-xs tabular-nums text-muted">{node.subtreeCount}</span>
       </div>
 
       {hasChildren && isOpen ? (

@@ -11,11 +11,11 @@ export function ArchiveSearch() {
       <SiteInput
         name="q"
         placeholder="搜索标题…"
-        className="w-full rounded-lg px-3.5 py-2 text-[13.5px]"
+        className="w-full rounded-lg px-3.5 py-2 text-sm"
       />
       <button
         type="submit"
-        className="shrink-0 rounded-lg bg-link px-4 py-2 text-[13.5px] font-semibold text-ink hover:bg-link-hover"
+        className="shrink-0 rounded-lg bg-link px-4 py-2 text-sm font-semibold text-ink hover:bg-link-hover"
       >
         搜索
       </button>

@@ -27,7 +27,7 @@ export function ThreadStatusBadge({
   if (!label || key === "none") return null;
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-[3px] text-[11px] leading-none ${STATUS_TONE[key] ?? ""}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-[3px] text-2xs leading-none ${STATUS_TONE[key] ?? ""}`}
     >
       【{label}】
     </span>
@@ -36,7 +36,7 @@ export function ThreadStatusBadge({
 
 export function PinnedBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-highlight/30 bg-highlight/12 px-2 py-[3px] text-[11px] leading-none text-highlight">
+    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-highlight/30 bg-highlight/12 px-2 py-[3px] text-2xs leading-none text-highlight">
       置顶
     </span>
   );
@@ -45,7 +45,7 @@ export function PinnedBadge() {
 /** 加精徽标:版主精选,标题前显示「精」 */
 export function FeaturedBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-highlight-strong/50 bg-highlight-strong/15 px-2 py-[3px] text-[11px] font-medium leading-none text-highlight-strong">
+    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-highlight-strong/50 bg-highlight-strong/15 px-2 py-[3px] text-2xs font-medium leading-none text-highlight-strong">
       精
     </span>
   );

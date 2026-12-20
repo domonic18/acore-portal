@@ -32,10 +32,10 @@ function Chip({
   return (
     <span
       title={title}
-      className="inline-flex items-baseline gap-1.5 rounded bg-inset px-2 py-1 text-[11.5px] text-muted-foreground"
+      className="inline-flex items-baseline gap-1.5 rounded bg-inset px-2 py-1 text-xs text-muted-foreground"
     >
       {label}
-      <span className="font-mono text-[12.5px] text-foreground">{value}</span>
+      <span className="font-mono text-ui text-foreground">{value}</span>
     </span>
   );
 }
@@ -109,7 +109,7 @@ export function StatsRegionMapPanel({
             />
           </svg>
           <div className="mt-2 flex items-center gap-1.5">
-            <span className="text-[11px] text-faint-foreground">低</span>
+            <span className="text-2xs text-faint-foreground">低</span>
             {HEAT_STEPS.map((c) => (
               <span
                 key={c}
@@ -117,7 +117,7 @@ export function StatsRegionMapPanel({
                 style={{ backgroundColor: c }}
               />
             ))}
-            <span className="text-[11px] text-faint-foreground">高</span>
+            <span className="text-2xs text-faint-foreground">高</span>
           </div>
         </div>
 

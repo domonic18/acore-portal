@@ -15,7 +15,7 @@ export function DetailSection({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[13px] text-muted-foreground">
+      <span className="text-ui text-muted-foreground">
         详情(Markdown,支持粘贴/选择图片;留空=详情页显示描述)
       </span>
       <MarkdownEditor value={values.detailMd} onChange={(v) => update({ detailMd: v })} />

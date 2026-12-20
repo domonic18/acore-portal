@@ -42,7 +42,7 @@ export function HeaderUserMenu({
   };
 
   const itemClass =
-    "h-auto w-full justify-start rounded-md px-4 py-2 text-[15px] text-body data-[highlighted]:bg-panel data-[highlighted]:text-link";
+    "h-auto w-full justify-start rounded-md px-4 py-2 text-base text-body data-[highlighted]:bg-panel data-[highlighted]:text-link";
 
   return (
     <DropdownMenu>

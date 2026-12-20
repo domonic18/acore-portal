@@ -67,14 +67,14 @@ export function KpiCard({
       className="flex flex-col justify-between rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[12px] text-faint-foreground">{label}</span>
+        <span className="text-xs text-faint-foreground">{label}</span>
         {icon && (
           <span className={`shrink-0 [&>svg]:h-4.5 [&>svg]:w-4.5 ${toneCls}`}>{icon}</span>
         )}
       </div>
 
       <div className="mt-1.5 flex items-end justify-between gap-2">
-        <span className="text-[26px] leading-8 font-bold text-foreground">
+        <span className="text-2xl leading-8 font-bold text-foreground">
           {formatNumber(metric.value)}
         </span>
         {spark && spark.length > 1 && (
@@ -82,7 +82,7 @@ export function KpiCard({
         )}
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px]">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         {!hideDelta && (
           <span className={`inline-flex items-center gap-0.5 ${deltaTone}`}>
             <DeltaIcon className="h-3.5 w-3.5" aria-hidden="true" />

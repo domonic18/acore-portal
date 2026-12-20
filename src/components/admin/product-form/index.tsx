@@ -103,7 +103,7 @@ export function ProductForm({
       </div>
 
       <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="min-w-0 text-[13px]">
+        <div className="min-w-0 text-ui">
           {saveState === "saving" && <span className="text-muted-foreground">保存中…</span>}
           {saveState === "saved" && <span className="text-success">已保存</span>}
           {saveState === "error" && serverError && (

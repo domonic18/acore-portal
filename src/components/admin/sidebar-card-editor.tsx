@@ -34,7 +34,7 @@ export function PageChips({
       {SITE_PAGE_TYPES.map((page) => (
         <label
           key={page}
-          className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] transition ${FOCUS_RING} ${
+          className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs transition ${FOCUS_RING} ${
             pages.includes(page)
               ? "border-primary bg-primary/15 text-primary-bright"
               : "border-border bg-background text-muted-foreground hover:border-primary/40"
@@ -64,7 +64,7 @@ function CardPreview({ card }: { card: SidebarCardConfig }) {
     >
       <p className="mb-3 text-xs text-faint-foreground">前台效果预览</p>
       <div className="rounded-xl border border-line bg-panel p-5">
-        <h3 className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold text-num">
+        <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-num">
           <span aria-hidden="true" className="h-[15px] w-[5px] shrink-0 rounded-full bg-accent" />
           {card.title.trim() || <span className="text-faint-foreground">卡片标题</span>}
         </h3>
@@ -91,7 +91,7 @@ function CardPreview({ card }: { card: SidebarCardConfig }) {
           ) : null}
         </div>
       </div>
-      <p className="mt-2 text-[11px] leading-4 text-faint-foreground">
+      <p className="mt-2 text-2xs leading-4 text-faint-foreground">
         实际是否显示由「显示页面」决定;前台按卡片列表顺序展示。
       </p>
     </aside>
@@ -223,7 +223,7 @@ export function SidebarCardRow({
                   placeholder="显示在标题下方,如:频道号见公告"
                   className="w-72 py-1"
                 />
-                <span className="text-[11px] text-faint-foreground">无链接的纯文字卡可只填说明</span>
+                <span className="text-2xs text-faint-foreground">无链接的纯文字卡可只填说明</span>
               </label>
             </div>
 

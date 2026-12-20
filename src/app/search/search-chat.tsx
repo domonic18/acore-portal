@@ -15,11 +15,11 @@ export function SearchChat(): React.ReactElement {
     <div className="flex h-[68vh] min-h-[460px] flex-col overflow-hidden rounded-xl border border-line bg-panel">
       <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
         <span className="text-sm font-semibold text-heading">小塔助手</span>
-        <span className="text-[11px] text-muted">站内内容问答 · 回答附来源链接</span>
+        <span className="text-2xs text-muted">站内内容问答 · 回答附来源链接</span>
         <button
           type="button"
           onClick={startNewThread}
-          className="ml-auto flex items-center gap-1 rounded-md border border-line bg-panel-inset px-2 py-1 text-[11px] text-muted hover:text-heading"
+          className="ml-auto flex items-center gap-1 rounded-md border border-line bg-panel-inset px-2 py-1 text-2xs text-muted hover:text-heading"
         >
           <RotateCcw className="size-3" aria-hidden />
           新会话

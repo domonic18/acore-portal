@@ -74,7 +74,7 @@ export function ProgressionCardEditor({
       className={`relative scroll-mt-24 rounded-xl border bg-card shadow-[0_10px_40px_rgba(0,0,0,0.35)] ${border}`}
       data-testid={item.id ? `progression-card-${item.id}` : `progression-card-new-${item.uid}`}
     >
-      <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-deep/92 px-1 py-1 text-[11px] text-muted-foreground shadow backdrop-blur">
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-deep/92 px-1 py-1 text-2xs text-muted-foreground shadow backdrop-blur">
         <span className="px-1 text-faint-foreground">#{index + 1}</span>
         {!editing && (
           <button
@@ -126,7 +126,7 @@ export function ProgressionCardEditor({
         {editing ? (
           <div className="grid gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 阶段日期
                 <Input
                   data-testid="progression-date"
@@ -135,9 +135,9 @@ export function ProgressionCardEditor({
                   onChange={(e) => onChange({ phaseDate: e.target.value })}
                   className="w-full"
                 />
-                <span className="text-[11px] text-faint-foreground">留空 = 未定档</span>
+                <span className="text-2xs text-faint-foreground">留空 = 未定档</span>
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 开放状态
                 <Select
                   data-testid="progression-status"
@@ -151,7 +151,7 @@ export function ProgressionCardEditor({
                 </Select>
               </label>
             </div>
-            <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               阶段标题
               <Input
                 data-testid="progression-title"
@@ -162,7 +162,7 @@ export function ProgressionCardEditor({
                 className="font-semibold"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               阶段说明(保留换行)
               <Textarea
                 data-testid="progression-body"
@@ -172,7 +172,7 @@ export function ProgressionCardEditor({
                 placeholder={"每行一条,如:\n团本:●熔火之心"}
               />
             </label>
-            <div className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               配图(4:3)
               <div className="flex items-center gap-2">
                 <Input
@@ -196,7 +196,7 @@ export function ProgressionCardEditor({
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={busy}
-                  className="shrink-0 py-1.5 text-[12px] text-primary-bright"
+                  className="shrink-0 py-1.5 text-xs text-primary-bright"
                 >
                   {uploading ? "上传中…" : "上传"}
                 </Button>
@@ -207,14 +207,14 @@ export function ProgressionCardEditor({
                     size="sm"
                     onClick={() => onChange({ imageUrl: "" })}
                     disabled={busy}
-                    className="shrink-0 text-[12px] text-destructive hover:text-destructive-bright"
+                    className="shrink-0 text-xs text-destructive hover:text-destructive-bright"
                   >
                     清除
                   </Button>
                 )}
               </div>
               {uploadError && (
-                <p data-testid="progression-upload-error" className="text-[12px] text-destructive">
+                <p data-testid="progression-upload-error" className="text-xs text-destructive">
                   {uploadError}
                 </p>
               )}
@@ -250,16 +250,16 @@ export function ProgressionCardEditor({
               />
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2 lg:hidden">
-              <span className="text-[12.5px] text-[#cfc8c8]">
+              <span className="text-ui text-[#cfc8c8]">
                 {formatPhaseDate(item.phaseDate || null)}
               </span>
               <StateBadge isCurrent={isCurrent} status={item.status} />
             </div>
-            <h2 className="text-[14.5px] font-bold leading-6 text-[#f3aa37] lg:text-[15px]">
+            <h2 className="text-base font-bold leading-6 text-[#f3aa37] lg:text-base">
               {item.title || "未命名阶段"}
             </h2>
             {item.bodyMd && (
-              <p className="mt-1.5 whitespace-pre-line text-[13px] leading-6 text-muted-foreground">
+              <p className="mt-1.5 whitespace-pre-line text-ui leading-6 text-muted-foreground">
                 {item.bodyMd}
               </p>
             )}
@@ -276,14 +276,14 @@ export function ProgressionCardEditor({
 function StateBadge({ isCurrent, status }: { isCurrent: boolean; status: "locked" | "open" }) {
   if (isCurrent) {
     return (
-      <span className="rounded-full bg-warning/12 px-2 py-0.5 text-[10.5px] text-warning">
+      <span className="rounded-full bg-warning/12 px-2 py-0.5 text-2xs text-warning">
         当前阶段
       </span>
     );
   }
   if (status === "locked") {
     return (
-      <span className="rounded-full bg-muted-foreground/12 px-2 py-0.5 text-[10.5px] text-muted-foreground">
+      <span className="rounded-full bg-muted-foreground/12 px-2 py-0.5 text-2xs text-muted-foreground">
         未开放
       </span>
     );

@@ -23,7 +23,7 @@ export function FormField({
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <label className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-ui text-muted-foreground">
           {label}
           {required && <span className="text-destructive"> *</span>}
         </span>
@@ -59,7 +59,7 @@ export function FieldGroupTitle({
   className?: string;
 }) {
   return (
-    <h3 className={`text-[12px] font-semibold tracking-wide text-faint-foreground ${className}`}>
+    <h3 className={`text-xs font-semibold tracking-wide text-faint-foreground ${className}`}>
       {children}
     </h3>
   );

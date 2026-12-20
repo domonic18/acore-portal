@@ -37,7 +37,7 @@ export function CardHeader({
         className,
       )}
     >
-      <h2 className="text-[14px] font-semibold text-foreground">{title}</h2>
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       {actions}
     </div>
   );

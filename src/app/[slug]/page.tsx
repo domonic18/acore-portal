@@ -37,10 +37,10 @@ export async function generateMetadata({
 
 /** 正文排版:分节标题竖条/免责声明提示块/步骤引用卡/图片域内缩放(p02 设计稿) */
 const PAGE_BODY_CLS = [
-  "mt-6 max-w-none text-[14.5px] leading-[1.95] text-body",
+  "mt-6 max-w-none text-base leading-[1.95] text-body",
   "[&_h1]:hidden",
-  "[&_h2]:mt-9 [&_h2]:scroll-mt-24 [&_h2]:border-l-[3px] [&_h2]:border-highlight [&_h2]:pl-3 [&_h2]:text-[18px] [&_h2]:font-bold [&_h2]:leading-7 [&_h2]:text-heading",
-  "[&_h3]:mt-6 [&_h3]:scroll-mt-24 [&_h3]:text-[16px] [&_h3]:font-semibold [&_h3]:text-heading",
+  "[&_h2]:mt-9 [&_h2]:scroll-mt-24 [&_h2]:border-l-[3px] [&_h2]:border-highlight [&_h2]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:leading-7 [&_h2]:text-heading",
+  "[&_h3]:mt-6 [&_h3]:scroll-mt-24 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-heading",
   "[&_p]:my-3",
   "[&_a]:text-link [&_a:hover]:text-highlight",
   "[&_blockquote]:my-4 [&_blockquote]:rounded-xl [&_blockquote]:border [&_blockquote]:border-line [&_blockquote]:bg-panel [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:text-body",
@@ -95,7 +95,7 @@ export default async function ContentStaticPage({
         <ContentPanel className="p-5 lg:p-6">
           <nav
             aria-label="面包屑"
-            className="mb-3 flex flex-wrap items-center gap-2 text-[11px] lg:text-[13.5px]"
+            className="mb-3 flex flex-wrap items-center gap-2 text-2xs lg:text-sm"
           >
             <Link href="/" className="text-muted hover:text-link">
               首页
@@ -108,10 +108,10 @@ export default async function ContentStaticPage({
 
           <article className="min-w-0">
             <header className="border-b border-line pb-4">
-              <h1 className="text-[26px] font-bold leading-tight text-heading lg:text-[32px]">
+              <h1 className="text-2xl font-bold leading-tight text-heading lg:text-3xl">
                 {page.title}
               </h1>
-              <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted lg:text-[13px]">
+              <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted lg:text-ui">
                 <span>更新：{formatDate(page.updatedAt)}</span>
                 {position?.current && (
                   <span>

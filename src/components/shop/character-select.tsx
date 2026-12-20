@@ -33,7 +33,7 @@ export function CharacterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || characters.length === 0}
-        className="border-line bg-panel-inset py-2 text-[13.5px]"
+        className="border-line bg-panel-inset py-2 text-sm"
       >
         <option value="">{characters.length === 0 ? "名下暂无角色" : "请选择角色"}</option>
         {characters.map((c) => (

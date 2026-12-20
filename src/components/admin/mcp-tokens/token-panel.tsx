@@ -55,10 +55,10 @@ export function TokenPanel({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[14px] font-semibold text-foreground">访问令牌</h2>
+        <h2 className="text-sm font-semibold text-foreground">访问令牌</h2>
         <span
           data-testid="mcp-token-status"
-          className={token.configured ? "text-[13px] text-success" : "text-[13px] text-muted-foreground"}
+          className={token.configured ? "text-ui text-success" : "text-ui text-muted-foreground"}
         >
           {token.configured ? "生效中" : "未配置"}
         </span>
@@ -67,7 +67,7 @@ export function TokenPanel({
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-deep px-3 py-2.5">
         <code
           data-testid="mcp-token-masked"
-          className="min-w-0 flex-1 break-all font-mono text-[13px] text-foreground"
+          className="min-w-0 flex-1 break-all font-mono text-ui text-foreground"
         >
           {token.maskedToken || "—"}
         </code>
@@ -106,11 +106,11 @@ export function TokenPanel({
             {busy === "rotate" ? "轮换中…" : "轮换令牌"}
           </Button>
         )}
-        {copied && <span className="text-[13px] text-success">已复制到剪贴板</span>}
+        {copied && <span className="text-ui text-success">已复制到剪贴板</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] text-muted-foreground">作用域</span>
+        <span className="text-ui text-muted-foreground">作用域</span>
         <div className="inline-flex overflow-hidden rounded-lg border border-border">
           {(["read", "write"] as const).map((value) => (
             <button
@@ -120,7 +120,7 @@ export function TokenPanel({
               aria-pressed={scope === value}
               disabled={busy !== null || !hydrated}
               onClick={() => void onScopeChange(value)}
-              className={`px-3 py-1 text-[12.5px] disabled:opacity-60 ${
+              className={`px-3 py-1 text-ui disabled:opacity-60 ${
                 scope === value
                   ? "bg-primary/30 font-semibold text-primary-bright"
                   : "bg-deep text-muted-foreground hover:text-foreground"
@@ -130,10 +130,10 @@ export function TokenPanel({
             </button>
           ))}
         </div>
-        <span className="text-[12px] text-muted-foreground">切换即时生效,无需轮换;只读令牌调写工具返回 403</span>
+        <span className="text-xs text-muted-foreground">切换即时生效,无需轮换;只读令牌调写工具返回 403</span>
       </div>
 
-      <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
+      <dl className="grid gap-2 text-ui sm:grid-cols-2">
         <div className="flex gap-2">
           <dt className="text-muted-foreground">有效期</dt>
           <dd className="text-foreground-soft">长期有效(无过期)</dd>
@@ -154,7 +154,7 @@ export function TokenPanel({
         </div>
       </dl>
 
-      <p className="text-[12px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         令牌等同管理员凭证,泄露请立即轮换(旧令牌即时失效);明文仅管理员会话可取,取回动作留审计。
       </p>
     </section>

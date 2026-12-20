@@ -61,7 +61,7 @@ export function HeaderDesktopNav({ items }: { items: readonly SiteNavItem[] }) {
                   <li key={child.label}>
                     <Link
                       href={child.href}
-                      className="block px-4 py-2 text-[15px] text-body hover:bg-panel hover:text-link"
+                      className="block px-4 py-2 text-base text-body hover:bg-panel hover:text-link"
                     >
                       {child.label}
                     </Link>
@@ -94,7 +94,7 @@ export function HeaderMobileNav({
   return (
     <nav
       aria-label="移动导航"
-      className="overscroll-contain text-[15px] lg:hidden"
+      className="overscroll-contain text-base lg:hidden"
     >
       <ul className="px-4 py-3">
           {items.map((item) => {

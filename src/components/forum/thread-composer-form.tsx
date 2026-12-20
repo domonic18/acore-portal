@@ -66,7 +66,7 @@ export function ThreadComposerForm({ boardSlug }: { boardSlug: string }) {
         >
           {busy ? "发布中…" : "发布主题"}
         </Button>
-        <span className="text-[11.5px] text-muted">
+        <span className="text-xs text-muted">
           发布前请阅读论坛公约;先发后审,违规内容将被版主删除
         </span>
       </div>

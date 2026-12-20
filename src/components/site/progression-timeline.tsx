@@ -90,7 +90,7 @@ export function ProgressionTimeline({ items }: { items: ProgressionTimelineItem[
                     : "hidden lg:col-start-3 lg:row-start-1 lg:flex lg:justify-start lg:pl-7 lg:pt-7"
                 }
               >
-                <span className="whitespace-nowrap text-[14px] text-foreground">
+                <span className="whitespace-nowrap text-sm text-foreground">
                   {item.dateLabel}
                 </span>
               </div>
