@@ -140,4 +140,20 @@ describe("AI_MCP_PRESETS", () => {
       }
     }
   });
+
+  it("当预设增多时应保持 key 与工具前缀唯一(前缀重名 = 暴露给模型的工具名冲突,后加载者被跳过)", () => {
+    const keys = AI_MCP_PRESETS.map((p) => p.key);
+    const prefixes = AI_MCP_PRESETS.map((p) => p.toolPrefix);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(new Set(prefixes).size).toBe(prefixes.length);
+  });
+
+  it("当 ranking 预设存在时其工具面不应含封禁名单(服务端有意不暴露)", () => {
+    const ranking = AI_MCP_PRESETS.find((p) => p.key === "ranking");
+    expect(ranking).toBeDefined();
+    expect(ranking?.url).toBe("https://rank.lokta.cn/api/mcp");
+    expect(ranking?.toolPrefix).toBe("rank");
+    expect(ranking?.allowedTools.length).toBeGreaterThan(0);
+    expect(ranking?.allowedTools.join(",")).not.toMatch(/ban/i);
+  });
 });
