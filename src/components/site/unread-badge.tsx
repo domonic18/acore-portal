@@ -50,7 +50,7 @@ export function UnreadBadge() {
         {count !== null && count > 0 && (
           <span
             data-testid="unread-count"
-            className="absolute -right-1 -top-1 min-w-4 rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-4 text-white"
+            className="absolute -right-1 -top-1 min-w-4 rounded-full bg-danger-strong px-1 text-center text-[10px] font-bold leading-4 text-ink"
           >
             {count > 99 ? "99+" : count}
           </span>

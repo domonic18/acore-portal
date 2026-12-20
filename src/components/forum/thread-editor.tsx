@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MarkdownComposer } from "@/components/forum/markdown-composer";
+import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
 
 /**
@@ -60,14 +61,14 @@ export function ThreadEditor({
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4" data-testid="thread-editor">
       <label className="flex flex-col gap-1 text-[13px] text-heading">
         标题
-        <input
+        <SiteInput
           type="text"
           value={draftTitle}
           onChange={(e) => setDraftTitle(e.target.value)}
           maxLength={64}
           required
           data-testid="thread-edit-title"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-[14px] text-heading focus:border-accent focus:outline-none"
+          className="text-[14px]"
         />
       </label>
       <MarkdownComposer value={draftContent} onChange={setDraftContent} placeholder="支持 Markdown 语法…" rows={8} />

@@ -56,7 +56,7 @@ export function HeaderDesktopNav({ items }: { items: readonly SiteNavItem[] }) {
               </span>
             )}
             {item.children && (
-              <ul className="invisible absolute left-0 top-full z-50 min-w-44 rounded-lg border border-line-strong bg-panel-strong py-1.5 opacity-0 shadow-xl shadow-black/40 transition group-hover:visible group-hover:opacity-100">
+              <ul className="invisible absolute left-0 top-full z-50 min-w-44 rounded-lg border border-line-strong bg-panel-strong py-1.5 opacity-0 shadow-xl shadow-scrim/40 transition group-hover:visible group-hover:opacity-100">
                 {item.children.map((child) => (
                   <li key={child.label}>
                     <Link

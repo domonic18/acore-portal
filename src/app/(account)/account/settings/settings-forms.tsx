@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
 
 function EmailTokenConfirmer() {
@@ -67,7 +68,7 @@ function NicknameForm({ initial }: { initial: string }) {
       <h2 className="text-lg font-semibold">昵称</h2>
       <label className="flex flex-col gap-1 text-sm">
         昵称(2-64 个字符)
-        <input
+        <SiteInput
           type="text"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
@@ -75,16 +76,15 @@ function NicknameForm({ initial }: { initial: string }) {
           minLength={2}
           maxLength={64}
           placeholder="未设置"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading placeholder:text-muted focus:border-accent focus:outline-none"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       {message && (
-        <p role="status" className="text-sm text-green-400">
+        <p role="status" className="text-sm text-ok-text">
           {message}
         </p>
       )}
@@ -136,34 +136,32 @@ function ChangePasswordForm() {
       <h2 className="text-lg font-semibold">修改密码</h2>
       <label className="flex flex-col gap-1 text-sm">
         当前密码
-        <input
+        <SiteInput
           type="password"
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
           required
           autoComplete="current-password"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         新密码(至少 8 位,含字母和数字)
-        <input
+        <SiteInput
           type="password"
           value={next}
           onChange={(e) => setNext(e.target.value)}
           required
           minLength={8}
           autoComplete="new-password"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       {message && (
-        <p role="status" className="text-sm text-green-400">
+        <p role="status" className="text-sm text-ok-text">
           {message}
         </p>
       )}
@@ -209,33 +207,31 @@ function ChangeEmailForm() {
       <h2 className="text-lg font-semibold">更换邮箱</h2>
       <label className="flex flex-col gap-1 text-sm">
         新邮箱
-        <input
+        <SiteInput
           type="email"
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           required
           autoComplete="email"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         当前密码
-        <input
+        <SiteInput
           type="password"
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
           required
           autoComplete="current-password"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       {message && (
-        <p role="status" className="text-sm text-green-400">
+        <p role="status" className="text-sm text-ok-text">
           {message}
         </p>
       )}
