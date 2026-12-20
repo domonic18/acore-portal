@@ -61,6 +61,23 @@ test.describe("游客菜单(FR-201)", () => {
     );
   });
 
+  test("数据库▾ 首项「游戏数据库」外链 db.lokta.cn,新标签打开(2026-12-20)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "主导航" });
+    const link = nav.getByRole("link", { name: "游戏数据库", exact: true });
+    // 折叠态只占 DOM 不可见,悬停数据库后展开;不点击(站外站点不在 E2E 范围)
+    await expect(link).toBeHidden();
+    await nav.getByText("数据库", { exact: true }).hover();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://db.lokta.cn");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+    // 站内工具页四项仍为同标签站内链接
+    await expect(nav.getByRole("link", { name: "英雄榜" })).toHaveAttribute("href", "/hardcore");
+  });
+
   test("首页▾ 二级菜单对齐原站(项目简介/教程/下载)", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "主导航" });
@@ -161,6 +178,21 @@ test.describe("游客菜单(FR-201)", () => {
     // 遮罩点击关闭抽屉(侧边浮出不再推挤页面;点左侧纯遮罩区,避开右侧抽屉面板)
     await page.mouse.click(40, 200);
     await expect(menu).toHaveCount(0);
+  });
+
+  test("375px 抽屉内数据库▾ 展开后「游戏数据库」为新标签外链(2026-12-20)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByTestId("mobile-menu-button").click();
+    const menu = page.getByTestId("mobile-menu");
+    await menu.getByTestId("mobile-submenu-toggle-数据库").click();
+    const link = menu.getByRole("link", { name: "游戏数据库", exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "https://db.lokta.cn");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
   });
 });
 
