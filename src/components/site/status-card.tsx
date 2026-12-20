@@ -88,7 +88,8 @@ export function StatusCard({ initial }: { initial: ServerStatusResult }) {
         </div>
       </div>
 
-      {/* 阵营比条:联盟蓝/部落红;下方居中 "N : M"(E2E 契约:元素文本恰为该格式) */}
+      {/* 阵营比条:联盟蓝/部落红;下方居中 "N : M"(E2E 契约:元素文本恰为该格式)。
+          数字压在固定阵营色(游戏数据,不随主题)上,白字是有意的图上取色,不走主题词表 */}
       <div className="mt-4">
         <div
           className="flex h-[22px] overflow-hidden rounded-full border border-line text-[11px] leading-[20px] text-white/90"

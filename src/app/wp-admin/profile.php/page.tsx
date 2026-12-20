@@ -29,11 +29,11 @@ export default function LegacyProfilePage({
   return (
     <main className="container-site flex flex-1 items-center justify-center py-10">
       <ContentPanel className="flex w-full max-w-xl flex-col items-center gap-4 p-8 text-center">
-        <p className="text-sm font-medium tracking-widest text-[#c9a227]">旧版入口</p>
-        <h1 className="text-xl font-bold text-[#dcebf7]">
+        <p className="text-sm font-medium tracking-widest text-highlight">旧版入口</p>
+        <h1 className="text-xl font-bold text-heading">
           {target ? `${target.label}已迁移` : "该页面已迁移"}
         </h1>
-        <p className="max-w-md text-sm leading-7 text-[#8fa0b8]">
+        <p className="max-w-md text-sm leading-7 text-body">
           {target
             ? `旧版 ${target.label} 入口已并入「我的账户」,请从新入口继续操作;登录后将自动进入对应功能页。`
             : "旧版个人资料子页已并入「我的账户」,相关自助服务请从用户中心进入。"}
@@ -41,19 +41,19 @@ export default function LegacyProfilePage({
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
           <Link
             href={target?.href ?? "/account/overview"}
-            className="rounded bg-[#c9a227] px-4 py-2 font-medium text-[#1a1408] hover:bg-[#dbb535]"
+            className="rounded bg-highlight-deep px-4 py-2 font-medium text-ink-warm hover:bg-highlight-deep-hover"
           >
             前往{target?.label ?? "我的账户"}
           </Link>
           <Link
             href="/account/overview"
-            className="rounded border border-[#243350] px-4 py-2 text-[#c7d2e0] hover:border-[#c9a227] hover:text-[#e6d8a8]"
+            className="rounded border border-line px-4 py-2 text-body hover:border-highlight-deep hover:text-highlight-soft"
           >
             我的账户
           </Link>
           <Link
             href="/"
-            className="rounded border border-[#243350] px-4 py-2 text-[#c7d2e0] hover:border-[#c9a227] hover:text-[#e6d8a8]"
+            className="rounded border border-line px-4 py-2 text-body hover:border-highlight-deep hover:text-highlight-soft"
           >
             返回首页
           </Link>

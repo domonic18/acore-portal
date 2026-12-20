@@ -16,6 +16,9 @@ import { HOME_CAROUSEL_FALLBACK_HREF } from "@/constants/content";
  * 视频物料(2026-11-06):配了 videoUrl 即静音自动播放+循环,imageUrl 作封面;
  * 视频加载失败(坏地址/格式不支持)回退渲染封面图,按 banner id 记账,
  * 同一张再转回来不重复重试。
+ *
+ * 标题 text-white ×3 有意不走主题词表(规则 26 ⑤ 图上取色例外):压在 scrim 深底 /
+ * 任意物料图上,任何主题下都要最大对比。
  */
 export function HomeCarousel({
   banners,

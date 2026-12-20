@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import CaptchaWidget from "@/components/auth/captcha-widget";
+import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
 
 /** 注册页无密码输入(FR-005):激活链接设密 */
@@ -61,7 +62,7 @@ export default function RegisterForm({
           </p>
           <label className="flex flex-col gap-1 text-sm">
             用户名
-            <input
+            <SiteInput
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -69,18 +70,16 @@ export default function RegisterForm({
               minLength={2}
               maxLength={32}
               autoComplete="username"
-              className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             邮箱
-            <input
+            <SiteInput
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
             />
           </label>
           {captchaEnabled && (
@@ -90,7 +89,7 @@ export default function RegisterForm({
             />
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
