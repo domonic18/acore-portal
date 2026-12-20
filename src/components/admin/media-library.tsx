@@ -71,8 +71,8 @@ export function MediaAssetList({
 }) {
   const CHIP_BTN =
     "inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-[12.5px] transition select-none";
-  const CHIP_ACTIVE = "border-[#6fb7e0] bg-[#6fb7e0]/15 font-medium text-[#a8d9f5]";
-  const CHIP_IDLE = "border-[#22385a] text-[#93b2ce] hover:border-[#6fb7e0]/40 hover:text-[#dcebf7]";
+  const CHIP_ACTIVE = "border-primary bg-primary/15 font-medium text-primary-bright";
+  const CHIP_IDLE = "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground";
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState(defaultCategory);
@@ -139,7 +139,7 @@ export function MediaAssetList({
           placeholder="搜索文件名…"
           className="w-56"
         />
-        <span className="shrink-0 whitespace-nowrap text-[#6482a3]">共 {data?.total ?? "…"} 个</span>
+        <span className="shrink-0 whitespace-nowrap text-faint-foreground">共 {data?.total ?? "…"} 个</span>
       </div>
       {tabs.length > 0 && !kind && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="媒体分类">
@@ -171,13 +171,13 @@ export function MediaAssetList({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-[#eda9a9]">
+        <p role="alert" className="text-destructive">
           {error}
         </p>
       )}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {(data?.items ?? []).map((asset, index) => (
-          <li key={asset.id} className="group relative overflow-hidden rounded-lg border border-[#22385a] bg-[#13233a]">
+          <li key={asset.id} className="group relative overflow-hidden rounded-lg border border-border bg-card">
             <div className="relative aspect-[4/3]">
               {asset.mimeType.startsWith("image/") ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -202,7 +202,7 @@ export function MediaAssetList({
                 <button
                   type="button"
                   onClick={() => setViewer(index)}
-                  className="absolute inset-0 flex items-center justify-center text-[#6482a3]"
+                  className="absolute inset-0 flex items-center justify-center text-faint-foreground"
                 >
                   PDF
                 </button>
@@ -212,28 +212,28 @@ export function MediaAssetList({
                   type="button"
                   onClick={() => onPick(asset)}
                   title="点击插入"
-                  className="absolute inset-0 flex items-end justify-center bg-[#081120]/60 pb-3 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                  className="absolute inset-0 flex items-end justify-center bg-deep/60 pb-3 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
                 >
-                  <span className="rounded-lg bg-[#6fb7e0] px-3 py-1 text-xs font-semibold text-[#081120]">
+                  <span className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
                     插入
                   </span>
                 </button>
               )}
             </div>
             <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-              <span className="min-w-0 truncate text-xs text-[#dcebf7]" title={asset.originalName}>
+              <span className="min-w-0 truncate text-xs text-foreground" title={asset.originalName}>
                 {asset.originalName}
               </span>
               {onDelete ? (
                 <button
                   type="button"
                   onClick={() => remove(asset)}
-                  className={`shrink-0 rounded text-xs text-[#eda9a9] underline-offset-2 hover:text-[#f3c5c5] hover:underline ${FOCUS_RING}`}
+                  className={`shrink-0 rounded text-xs text-destructive underline-offset-2 hover:text-destructive-bright hover:underline ${FOCUS_RING}`}
                 >
                   删除
                 </button>
               ) : (
-                <span className="shrink-0 text-[10.5px] text-[#6482a3]">
+                <span className="shrink-0 text-[10.5px] text-faint-foreground">
                   {asset.sizeBytes >= 1024 * 1024
                     ? `${(asset.sizeBytes / 1024 / 1024).toFixed(1)}MB`
                     : `${Math.max(1, Math.round(asset.sizeBytes / 1024))}KB`}
@@ -243,7 +243,7 @@ export function MediaAssetList({
           </li>
         ))}
         {(data?.items ?? []).length === 0 && (
-          <li className="col-span-full py-10 text-center text-[13px] text-[#6482a3]">没有匹配的文件。</li>
+          <li className="col-span-full py-10 text-center text-[13px] text-faint-foreground">没有匹配的文件。</li>
         )}
       </ul>
       {viewer !== null && data && (
@@ -266,12 +266,12 @@ export function MediaAssetList({
         />
       )}
       {(data?.totalPages ?? 1) > 1 && (
-        <div className="flex items-center gap-3 text-xs text-[#93b2ce]">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className={`rounded text-[#6fb7e0] hover:text-[#a8d9f5] disabled:opacity-40 ${FOCUS_RING}`}
+            className={`rounded text-primary hover:text-primary-bright disabled:opacity-40 ${FOCUS_RING}`}
           >
             ← 上一页
           </button>
@@ -282,7 +282,7 @@ export function MediaAssetList({
             type="button"
             disabled={page >= (data?.totalPages ?? 1)}
             onClick={() => setPage((p) => p + 1)}
-            className={`rounded text-[#6fb7e0] hover:text-[#a8d9f5] disabled:opacity-40 ${FOCUS_RING}`}
+            className={`rounded text-primary hover:text-primary-bright disabled:opacity-40 ${FOCUS_RING}`}
           >
             下一页 →
           </button>
@@ -301,7 +301,7 @@ export function MediaCategorySelect({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-[#93b2ce]">
+    <label className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
       上传分类
       <Select
         value={value}

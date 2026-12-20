@@ -45,7 +45,7 @@ export function BasicSection({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-[#93b2ce]">商品类型</span>
+        <span className="text-[13px] text-muted-foreground">商品类型</span>
         <div className="flex gap-2" role="group" aria-label="商品类型">
           {[
             { key: "game_item", label: "物品类" },
@@ -63,8 +63,8 @@ export function BasicSection({
                 }}
                 className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${FOCUS_RING} ${
                   active
-                    ? "border-[#6fb7e0]/60 bg-[#6fb7e0]/15 font-medium text-[#a8d9f5]"
-                    : "border-[#22385a] text-[#93b2ce] hover:border-[#6fb7e0]/40 hover:text-[#dcebf7]"
+                    ? "border-primary/60 bg-primary/15 font-medium text-primary-bright"
+                    : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
                 }`}
               >
                 {opt.label}

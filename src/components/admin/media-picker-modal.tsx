@@ -70,9 +70,9 @@ export function MediaPickerModal({
           <Dropzone onFiles={(files) => void handleUpload(files)} busy={busy} />
           <div className="flex flex-col gap-2">
             <MediaCategorySelect value={category} onChange={setCategory} />
-            {busy && <span className="text-xs text-[#93b2ce]">上传中…</span>}
+            {busy && <span className="text-xs text-muted-foreground">上传中…</span>}
             {error && (
-              <span role="alert" className="text-xs text-[#eda9a9]">
+              <span role="alert" className="text-xs text-destructive">
                 {error}
               </span>
             )}

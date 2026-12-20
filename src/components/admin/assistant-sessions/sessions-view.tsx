@@ -83,7 +83,7 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
 
   if (items.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-line px-6 py-10 text-center text-muted">
+      <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-muted-foreground">
         暂无会话记录,用户与助手对话后这里会出现台账。
       </p>
     );
@@ -92,7 +92,7 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
   return (
     <div data-testid="admin-assistant-sessions">
       {deleteError && (
-        <p role="alert" className="mb-2 text-xs text-danger">
+        <p role="alert" className="mb-2 text-xs text-destructive">
           {deleteError}
         </p>
       )}
@@ -117,18 +117,18 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                 <Td className="whitespace-nowrap">
                   <span className="text-foreground">{r.user || "已注销用户"}</span>
                   {r.userRole && (
-                    <span className="ml-1.5 rounded border border-line px-1.5 py-0.5 text-[10.5px] text-muted">
+                    <span className="ml-1.5 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
                       {r.userRole}
                     </span>
                   )}
                 </Td>
                 <Td className="max-w-[280px]">
-                  <span className="line-clamp-2 text-body">{r.title || "(无标题)"}</span>
+                  <span className="line-clamp-2 text-foreground-soft">{r.title || "(无标题)"}</span>
                 </Td>
                 <Td className="whitespace-nowrap">{r.runs}</Td>
-                <Td className="whitespace-nowrap text-highlight">{r.tokens}</Td>
-                <Td className="whitespace-nowrap text-[12px] text-muted">{r.createdAt}</Td>
-                <Td className="whitespace-nowrap text-[12px] text-muted">{r.lastMessageAt}</Td>
+                <Td className="whitespace-nowrap text-primary-bright">{r.tokens}</Td>
+                <Td className="whitespace-nowrap text-[12px] text-muted-foreground">{r.createdAt}</Td>
+                <Td className="whitespace-nowrap text-[12px] text-muted-foreground">{r.lastMessageAt}</Td>
                 <Td className="whitespace-nowrap">
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
@@ -136,7 +136,7 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                       onClick={() => toggle(r.threadId)}
                       aria-expanded={open}
                       aria-label={`${open ? "收起" : "查看"}会话「${r.title || r.threadId}」`}
-                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] text-link transition hover:bg-chip hover:text-link-hover ${FOCUS_RING}`}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] text-primary transition hover:bg-inset hover:text-primary-bright ${FOCUS_RING}`}
                     >
                       {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       {open ? "收起" : "对话"}
@@ -155,19 +155,19 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
               </Tr>
               {open && (
                 <Tr>
-                  <Td colSpan={7} className="bg-panel-strong">
+                  <Td colSpan={7} className="bg-card">
                     <div data-testid={`assistant-thread-${r.threadId}`} className="flex flex-col gap-2 px-1 py-1">
                       {loadingId === r.threadId && (
-                        <p className="py-3 text-center text-[12.5px] text-muted">对话加载中…</p>
+                        <p className="py-3 text-center text-[12.5px] text-muted-foreground">对话加载中…</p>
                       )}
                       {errorId === r.threadId && (
-                        <p role="alert" className="py-3 text-center text-[12.5px] text-danger">
+                        <p role="alert" className="py-3 text-center text-[12.5px] text-destructive">
                           对话加载失败,请稍后重试。
                         </p>
                       )}
                       {!(loadingId === r.threadId || errorId === r.threadId) &&
                         (messages[r.threadId]?.length ?? 0) === 0 && (
-                          <p className="py-3 text-center text-[12.5px] text-muted">
+                          <p className="py-3 text-center text-[12.5px] text-muted-foreground">
                             该会话暂无可读消息(checkpoint 缺失或仅含系统帧)。
                           </p>
                         )}
@@ -176,11 +176,11 @@ export function SessionsView({ items }: { items: AssistantSessionViewRow[] }) {
                           key={i}
                           className={`max-w-[85%] rounded-lg px-3 py-2 text-[12.5px] leading-relaxed whitespace-pre-wrap ${
                             m.role === "user"
-                              ? "self-end bg-surface-alt text-foreground"
-                              : "self-start border border-line bg-chip text-body"
+                              ? "self-end bg-card text-foreground"
+                              : "self-start border border-border bg-inset text-foreground-soft"
                           }`}
                         >
-                          <span className="mb-1 block text-[10.5px] font-semibold text-muted">
+                          <span className="mb-1 block text-[10.5px] font-semibold text-muted-foreground">
                             {m.role === "user" ? "用户" : "小塔"}
                           </span>
                           {m.content}

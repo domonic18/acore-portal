@@ -52,7 +52,7 @@ export function CosGroup({ view }: { view: SettingsView["cos"] }) {
       <TextRow label="地域" testid="settings-field-cos-region" value={region} onChange={setRegion} />
       <TextRow label="SecretId" testid="settings-field-cos-secretId" value={secretId} onChange={setSecretId} />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">SecretKey</span>
+        <span className="w-56 shrink-0 text-muted-foreground">SecretKey</span>
         <SecretInput
           testid="settings-field-cos-secretKey"
           configured={view.secretKeyConfigured}
@@ -76,7 +76,7 @@ export function CosGroup({ view }: { view: SettingsView["cos"] }) {
         {probe ? (
           <span
             data-testid="settings-test-cos-result"
-            className={`text-sm ${probe.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}
+            className={`text-sm ${probe.ok ? "text-success" : "text-destructive"}`}
           >
             {probe.text}
           </span>

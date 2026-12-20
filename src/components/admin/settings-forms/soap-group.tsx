@@ -46,7 +46,7 @@ export function SoapGroup({ view }: { view: SettingsView["soap"] }) {
       <TextRow label="SOAP 地址" testid="settings-field-soap-url" value={url} onChange={setUrl} />
       <TextRow label="账号" testid="settings-field-soap-user" value={user} onChange={setUser} />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">口令</span>
+        <span className="w-56 shrink-0 text-muted-foreground">口令</span>
         <SecretInput
           testid="settings-field-soap-password"
           configured={view.passwordConfigured}
@@ -70,7 +70,7 @@ export function SoapGroup({ view }: { view: SettingsView["soap"] }) {
         {probe ? (
           <span
             data-testid="settings-test-soap-result"
-            className={`text-sm ${probe.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}
+            className={`text-sm ${probe.ok ? "text-success" : "text-destructive"}`}
           >
             {probe.text}
           </span>

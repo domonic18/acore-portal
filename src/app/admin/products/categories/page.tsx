@@ -30,7 +30,7 @@ export default async function AdminCategoriesPage() {
     <div className="flex flex-col gap-4">
       <CategoryForm parentOptions={parentOptions} />
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           暂无分类,先在上方新增一个。
         </p>
       ) : (
@@ -47,26 +47,26 @@ export default async function AdminCategoriesPage() {
           <tbody>
             {rows.map((c) => (
               <Tr key={c.id}>
-                <Td className="text-[#dcebf7]">
+                <Td className="text-foreground">
                   <span style={{ paddingLeft: `${c.depth * 18}px` }} className="inline-flex items-center gap-1.5">
                     {c.depth > 0 ? (
-                      <span className="text-[#3f5f85]" aria-hidden="true">
+                      <span className="text-faint-foreground" aria-hidden="true">
                         └
                       </span>
                     ) : null}
                     {c.name}
                   </span>
                 </Td>
-                <Td className="font-mono text-xs text-[#93b2ce]">{c.slug}</Td>
-                <Td className="text-[#93b2ce]">{c.sort}</Td>
-                <Td className="text-[#93b2ce]">
+                <Td className="font-mono text-xs text-muted-foreground">{c.slug}</Td>
+                <Td className="text-muted-foreground">{c.sort}</Td>
+                <Td className="text-muted-foreground">
                   {c.ownCount === 0 ? (
-                    <span className="text-[#eda9a9]">0 商品</span>
+                    <span className="text-destructive">0 商品</span>
                   ) : (
                     c.ownCount
                   )}
                 </Td>
-                <Td className="text-[#93b2ce]">{c.subtreeCount}</Td>
+                <Td className="text-muted-foreground">{c.subtreeCount}</Td>
               </Tr>
             ))}
           </tbody>

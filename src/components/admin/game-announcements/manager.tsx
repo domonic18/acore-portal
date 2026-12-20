@@ -75,7 +75,7 @@ function WowAlertPreview({ title, content }: { title: string; content: string })
   return (
     <div
       data-testid="announcement-preview"
-      className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap rounded-lg border border-line bg-panel-strong p-3 font-mono text-[13px] leading-6"
+      className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-[13px] leading-6"
     >
       {title ? <div className="font-bold text-[#ffff00]">{title}：</div> : null}
       {segments.map((seg, i) =>
@@ -88,7 +88,7 @@ function WowAlertPreview({ title, content }: { title: string; content: string })
         ),
       )}
       {!title && segments.length === 0 ? (
-        <span className="text-muted">预览区:填标题与正文后实时着色</span>
+        <span className="text-muted-foreground">预览区:填标题与正文后实时着色</span>
       ) : null}
     </div>
   );
@@ -195,7 +195,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
         <Button type="button" onClick={openNew}>
           新建公告
         </Button>
-        <p className="text-[13px] text-muted">
+        <p className="text-[13px] text-muted-foreground">
           面向游戏客户端/登录页的通告(SERVERALERT: 纯文本投递),与网站「内容」分立;
           正文支持 WoW 颜色标记 <code>|cAARRGGBB</code>…<code>|r</code>,右侧实时预览。
         </p>
@@ -204,14 +204,14 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
       {expanded ? (
         <div
           data-testid="announcement-editor"
-          className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 lg:flex-row"
+          className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 lg:flex-row"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <h3 className="text-[15px] font-semibold text-heading">
+            <h3 className="text-[15px] font-semibold text-foreground">
               {expanded === "new" ? "新建公告" : "编辑公告"}
             </h3>
             <label className="flex flex-col gap-1 text-[13px]">
-              <span className="text-muted">标题</span>
+              <span className="text-muted-foreground">标题</span>
               <Input
                 value={draft.title}
                 onChange={(e) => update({ title: e.target.value })}
@@ -220,7 +220,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
               />
             </label>
             <label className="flex flex-col gap-1 text-[13px]">
-              <span className="text-muted">正文(支持 |cAARRGGBB 着色,|r 恢复默认)</span>
+              <span className="text-muted-foreground">正文(支持 |cAARRGGBB 着色,|r 恢复默认)</span>
               <Textarea
                 value={draft.content}
                 onChange={(e) => update({ content: e.target.value })}
@@ -232,7 +232,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
             </label>
             <div className="flex flex-wrap gap-3">
               <label className="flex flex-col gap-1 text-[13px]">
-                <span className="text-muted">状态</span>
+                <span className="text-muted-foreground">状态</span>
                 <Select
                   value={draft.status}
                   onChange={(e) => update({ status: e.target.value as Draft["status"] })}
@@ -254,7 +254,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
             </div>
             <div className="flex flex-wrap gap-3">
               <label className="flex flex-col gap-1 text-[13px]">
-                <span className="text-muted">生效时间(留空=立即)</span>
+                <span className="text-muted-foreground">生效时间(留空=立即)</span>
                 <Input
                   type="datetime-local"
                   value={draft.effectiveFrom}
@@ -263,7 +263,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
                 />
               </label>
               <label className="flex flex-col gap-1 text-[13px]">
-                <span className="text-muted">失效时间(留空=不过期)</span>
+                <span className="text-muted-foreground">失效时间(留空=不过期)</span>
                 <Input
                   type="datetime-local"
                   value={draft.effectiveUntil}
@@ -284,7 +284,7 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
               >
                 取消
               </Button>
-              <span aria-live="polite" className="text-[13px] text-muted" data-testid="announcement-save-state">
+              <span aria-live="polite" className="text-[13px] text-muted-foreground" data-testid="announcement-save-state">
                 {saveState === "saving"
                   ? "保存中…"
                   : saveState === "saved"
@@ -295,14 +295,14 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
               </span>
             </div>
             {expanded !== "new" && versions.length > 0 ? (
-              <div className="flex flex-col gap-2 border-t border-line pt-3">
-                <p className="text-[13px] font-medium text-heading">
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <p className="text-[13px] font-medium text-foreground">
                   历史版本({versions.length})
                 </p>
                 <ul className="flex flex-col gap-1.5 text-[13px]">
                   {versions.map((v) => (
                     <li key={v.id} className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-muted">
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
                         {beijingDateTimeInput(v.createdAt)} · {v.title}
                       </span>
                       <Button
@@ -321,9 +321,9 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
             ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-2 lg:w-[340px]">
-            <p className="text-[13px] text-muted">游戏内预览</p>
+            <p className="text-[13px] text-muted-foreground">游戏内预览</p>
             <WowAlertPreview title={draft.title.trim()} content={draft.content} />
-            <p className="text-[12px] text-muted">
+            <p className="text-[12px] text-muted-foreground">
               投递形态:<code>SERVERALERT:</code> 头 + 标题行黄色,经 <code>/api/game/alert</code> 输出。
             </p>
           </div>
@@ -331,28 +331,28 @@ export function GameAnnouncementManager({ items }: { items: AnnouncementItem[] }
       ) : null}
 
       {items.length === 0 && !expanded ? (
-        <div className="rounded-xl border border-line bg-panel p-8 text-center text-[13px] text-muted">
+        <div className="rounded-xl border border-border bg-card p-8 text-center text-[13px] text-muted-foreground">
           还没有游戏公告。新建并发布后,游戏内登录通告即可拉取。
         </div>
       ) : null}
 
       {items.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <ul>
             {items.map((item, i) => (
               <li
                 key={item.id}
-                className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
+                className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0"
               >
-                <span className="w-6 shrink-0 text-[13px] text-muted">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-[14px] text-body" title={item.title}>
+                <span className="w-6 shrink-0 text-[13px] text-muted-foreground">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] text-foreground-soft" title={item.title}>
                   {item.title}
                 </span>
                 <Badge tone={item.status === "published" ? "ok" : "muted"}>
                   {item.status === "published" ? "已发布" : "草稿"}
                 </Badge>
                 {item.pinned ? <Badge tone="warn">置顶</Badge> : null}
-                <span className="hidden shrink-0 text-[12.5px] text-muted xl:inline">
+                <span className="hidden shrink-0 text-[12.5px] text-muted-foreground xl:inline">
                   {rangeSummary(item)}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">

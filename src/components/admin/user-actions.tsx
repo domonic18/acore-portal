@@ -78,10 +78,10 @@ export function UserActions({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-[#dcebf7]">积分手调</h2>
+        <h2 className="text-[14px] font-semibold text-foreground">积分手调</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="text-[#93b2ce]">调整分值(正数=增加,负数=扣减,不可为 0)</span>
+            <span className="text-muted-foreground">调整分值(正数=增加,负数=扣减,不可为 0)</span>
             <Input
               type="number"
               value={amount}
@@ -91,7 +91,7 @@ export function UserActions({
             />
           </label>
           <label className="flex flex-1 flex-col gap-1 text-sm">
-            <span className="text-[#93b2ce]">原因(2-255 字,必填,可从常用项选择)</span>
+            <span className="text-muted-foreground">原因(2-255 字,必填,可从常用项选择)</span>
             <Input
               list="adjust-reason-presets"
               value={reason}
@@ -116,21 +116,21 @@ export function UserActions({
           </Button>
         </div>
         {adjustError && (
-          <p role="alert" className="text-sm text-[#eda9a9]">
+          <p role="alert" className="text-sm text-destructive">
             {adjustError}
           </p>
         )}
-        {adjustMsg && <p className="text-sm text-[#6ee7b7]">{adjustMsg}</p>}
+        {adjustMsg && <p className="text-sm text-success">{adjustMsg}</p>}
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-[#dcebf7]">徽章授予</h2>
+        <h2 className="text-[14px] font-semibold text-foreground">徽章授予</h2>
         {badges.length === 0 ? (
-          <p className="text-sm text-[#6482a3]">暂无可选徽章,先在后台创建徽章定义。</p>
+          <p className="text-sm text-faint-foreground">暂无可选徽章,先在后台创建徽章定义。</p>
         ) : (
           <div className="flex items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-[#93b2ce]">徽章</span>
+              <span className="text-muted-foreground">徽章</span>
               <Select
                 value={badgeId}
                 onChange={(e) => setBadgeId(e.target.value)}
@@ -154,7 +154,7 @@ export function UserActions({
           </div>
         )}
         {badgeError && (
-          <p role="alert" className="text-sm text-[#eda9a9]">
+          <p role="alert" className="text-sm text-destructive">
             {badgeError}
           </p>
         )}

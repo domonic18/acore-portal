@@ -43,7 +43,7 @@ const PLACEHOLDER = "正文 Markdown(GFM:表格/代码块/删除线均支持)…
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center bg-[#0b1526] text-xs text-[#6482a3]">
+    <div className="flex h-full items-center justify-center bg-background text-xs text-faint-foreground">
       编辑器加载中…
     </div>
   ),
@@ -176,19 +176,19 @@ export function MarkdownEditor({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#22385a] bg-[#13233a] px-3 py-1.5 text-xs text-[#93b2ce] transition hover:border-[#6fb7e0]/50 hover:text-[#dcebf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <Library aria-hidden="true" className="h-3.5 w-3.5" />
           媒体库…
         </button>
         {uploading && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#93b2ce]">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ImageIcon aria-hidden="true" className="h-3.5 w-3.5 animate-pulse" />
             图片上传中…
           </span>
         )}
         {error && (
-          <p role="alert" className="text-xs text-[#eda9a9]">
+          <p role="alert" className="text-xs text-destructive">
             {error}
           </p>
         )}
@@ -196,7 +196,7 @@ export function MarkdownEditor({
         <button
           type="button"
           onClick={() => setSplit((v) => !v)}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#6fb7e0]/50 bg-[#6fb7e0]/10 px-3 py-1.5 text-xs font-semibold text-[#a8d9f5] transition hover:bg-[#6fb7e0]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-bright transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           {split ? (
             <>
@@ -214,7 +214,7 @@ export function MarkdownEditor({
       </div>
 
       <div ref={wrapRef} className={`admin-md ${split ? "grid items-start gap-3 lg:grid-cols-2" : ""}`}>
-        <div className="overflow-hidden rounded-lg border border-[#22385a]" style={{ height }}>
+        <div className="overflow-hidden rounded-lg border border-border" style={{ height }}>
           {hydrated ? (
           <MDEditor
             value={value}
@@ -232,7 +232,7 @@ export function MarkdownEditor({
               onChange={(e) => onChange(e.target.value)}
               onPaste={onPaste}
               style={{ height }}
-              className="w-full resize-none bg-[#0b1526] p-3 font-mono text-sm text-[#dcebf7] outline-none placeholder:text-[#6482a3]"
+              className="w-full resize-none bg-background p-3 font-mono text-sm text-foreground outline-none placeholder:text-faint-foreground"
               placeholder={PLACEHOLDER}
             />
           )}
@@ -240,16 +240,16 @@ export function MarkdownEditor({
         {split && withPreview && (
           <div
             style={{ height }}
-            className="overflow-y-auto rounded-lg border border-[#22385a] bg-[#0b1526] p-4"
+            className="overflow-y-auto rounded-lg border border-border bg-background p-4"
             data-testid="markdown-preview"
           >
             {preview && preview.toc.length > 0 && (
-              <nav aria-label="目录预览" className="mb-3 border-b border-[#22385a] pb-2 text-xs">
-                <p className="mb-1 font-medium text-[#e8c877]">目录</p>
+              <nav aria-label="目录预览" className="mb-3 border-b border-border pb-2 text-xs">
+                <p className="mb-1 font-medium text-warning">目录</p>
                 <ul className="space-y-0.5">
                   {preview.toc.map((item) => (
                     <li key={item.id} style={{ paddingLeft: (item.depth - 2) * 12 }}>
-                      <span className="text-[#93b2ce]">{item.text}</span>
+                      <span className="text-muted-foreground">{item.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -261,7 +261,7 @@ export function MarkdownEditor({
                 dangerouslySetInnerHTML={{ __html: preview.html }}
               />
             ) : (
-              <p className="text-xs text-[#6482a3]">
+              <p className="text-xs text-faint-foreground">
                 {value.trim() === "" ? "左侧输入 Markdown 后此处实时预览" : "预览生成中…"}
               </p>
             )}
