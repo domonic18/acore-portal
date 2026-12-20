@@ -51,6 +51,12 @@ export const MCP_TOOL = {
   CREATE_ARTICLE: "create_article",
   /** 下架 = status→draft(可逆);删除是硬删,不暴露(规则 35④) */
   UPDATE_ARTICLE: "update_article",
+  /** 静态页按 slug 更新(2026-12-20,issue #337):devlog 等正文;走 savePage 同一入口,删除不暴露 */
+  UPSERT_CONTENT_PAGE: "upsert_content_page",
+  /** 游戏内公告建+改同口(复用 saveAnnouncement:版本历史与审计照常落库;删除是硬删,不暴露) */
+  SAVE_GAME_ANNOUNCEMENT: "save_game_announcement",
+  /** 游戏内公告列表(发布前核对;不含正文) */
+  LIST_GAME_ANNOUNCEMENTS: "list_game_announcements",
 } as const;
 
 export type McpToolName = (typeof MCP_TOOL)[keyof typeof MCP_TOOL];

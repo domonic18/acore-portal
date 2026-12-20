@@ -7,6 +7,7 @@ import { ProductAdminError } from "@/server/services/catalog/admin/shared";
 import { ContentAdminError } from "@/server/services/content/admin/shared";
 import { ForumModerateError } from "@/server/services/forum/moderate";
 import { ForumWriteError } from "@/server/services/forum/write";
+import { GameAnnouncementError } from "@/server/services/game-announcement/admin";
 import { GameDbError } from "@/server/services/shared/game-identity";
 
 /**
@@ -143,6 +144,11 @@ export function toMcpFailure(err: unknown): McpToolOutcome {
     };
     const m = mapped[err.code];
     return { ok: false, code: m.code, message: err.message, ...(m.field ? { field: m.field } : {}) };
+  }
+  if (err instanceof GameAnnouncementError) {
+    return err.code === "NOT_FOUND"
+      ? { ok: false, code: "NOT_FOUND", message: err.message, field: "id" }
+      : { ok: false, code: "VALIDATION_FAILED", message: err.message };
   }
   return {
     ok: false,

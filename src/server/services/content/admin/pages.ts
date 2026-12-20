@@ -24,7 +24,25 @@ export async function listAdminPages() {
 
 export async function getAdminPage(id: bigint) {
   const row = await prisma.contentPage.findUnique({ where: { id } });
-  if (!row) return null;
+  return row ? toAdminPage(row) : null;
+}
+
+/** 按 slug 取页(MCP upsert_content_page 以 slug 定位;工具层禁直连库,故在 service 层开口) */
+export async function getAdminPageBySlug(slug: string) {
+  const row = await prisma.contentPage.findUnique({ where: { slug } });
+  return row ? toAdminPage(row) : null;
+}
+
+function toAdminPage(row: {
+  id: bigint;
+  slug: string;
+  title: string;
+  bodyMd: string;
+  status: ContentStatus;
+  sortOrder: number;
+  tocEnabled: boolean | null;
+  sidebarEnabled: boolean | null;
+}) {
   return {
     id: row.id.toString(),
     slug: row.slug,
