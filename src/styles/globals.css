@@ -482,8 +482,11 @@ mark {
 
 /* ---------- db.lokta.cn Tooltip SDK 链接图标 ---------- */
 /* SDK 给已图标化的链接前置 16px 图标(行内样式只带 border/margin-right),
- * 正文图片排版规则([&_img]:my-3 / rounded-lg / border-line)不得作用到它 */
+ * 正文图片排版规则([&_img]:my-3 / rounded-lg / border-line)不得作用到它;
+ * preflight 把 img 设成 display:block,会把「图标 + 名称」拆成两行(助手 / 论坛同样中招),
+ * 必须还原行内 */
 a[data-wowdb-iconized="1"] > img {
+  display: inline-block;
   margin-block: 0;
   border-radius: 0;
 }
