@@ -16,18 +16,28 @@ import path from "node:path";
  *     那层由 `@theme inline` 直连 `--theme-*`,在 `[data-admin-scope]` 下**不被覆写**,
  *     后台页面会随站点主题切换而漂移;例外 = 前台预览组件(规则 26 ⑤,刻意复用前台类名)
  *     与媒体叠层(lightbox / banner 缩略图,白字黑底有意不随主题)。
+ *  ④ 前台目录(src/app 非.admin、src/components 非 admin / ui、src/lib)禁调色板类与
+ *     黑/白字面类,`[#hex]` 走棘轮——前台配色只走站点主题词表(text-body / bg-panel …);
+ *     黑/白例外 = 图上取色(轮播标题压 scrim、二维码白底、阵营比条数字压固定阵营色),
+ *     `[#hex]` 余量 = 小塔启动器品牌渐变(规则 26 ⑥)。
+ *  ⑤ ui/ 里的站点主题词表只许出现在登记过的「前台镜像」基件(site-input / pagination
+ *     的 shop·account tone)——ui/ 默认是后台语义层,前台词表渗入会随主题漂移后台。
  *
  * `bg-deep` 不在禁用词表里:它已改走语义层(`--color-deep: var(--deep)`,
- * 后台作用域钉 #081120),是合法的后台深底写法。
+ * 后台作用域钉 #081120),是合法的后台深底写法;前台 `:root` 下 `--deep` 直连
+ * `--theme-deep`,同样随主题,两边共用这一个名字。
  */
 
 const ROOT = process.cwd();
 const ADMIN_DIRS = ["src/components/admin", "src/app/admin"].map((d) => path.join(ROOT, d));
 const UI_DIR = path.join(ROOT, "src/components/ui");
+const SITE_DIRS = ["src/app", "src/components", "src/lib"].map((d) => path.join(ROOT, d));
 
 /** ① 棘轮基线:替换一轮降一次,只降不升 */
 const ADMIN_HEX_BASELINE = 14;
 const UI_HEX_BASELINE = 0;
+/** ④ 前台 [#hex] 余量 = 小塔启动器渐变(assistant-drawer.tsx),待品牌素材主题槽(T1c)收口 */
+const SITE_HEX_BASELINE = 5;
 
 /** ② / ③ 例外:前台预览组件、媒体叠层、switch 滑块 */
 const SITE_TOKEN_ALLOW = new Set([
@@ -38,6 +48,17 @@ const SITE_TOKEN_ALLOW = new Set([
 ]);
 const UI_LITERAL_ALLOW = new Set(["src/components/ui/switch.tsx:bg-white"]);
 
+/** ④ 前台黑/白例外(图上取色,文件内须有 WHY 注释);⑤ ui/ 前台镜像基件登记 */
+const SITE_LITERAL_ALLOW = new Set([
+  "src/components/site/home-carousel.tsx:text-white",
+  "src/components/site/sidebar/qq-group.tsx:bg-white",
+  "src/components/site/status-card.tsx:text-white/90",
+]);
+const UI_SITE_ALLOW = new Set([
+  "src/components/ui/site-input.tsx",
+  "src/components/ui/pagination.tsx",
+]);
+
 const HEX_RE = /\[#[0-9a-fA-F]{3,8}\]/g;
 const PALETTE_NAMES =
   "gray|zinc|neutral|stone|slate|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
@@ -45,7 +66,8 @@ const PALETTE_RE = new RegExp(
   `(?<![\\w-])(text|bg|border|ring|from|to|via|divide|fill|stroke|accent|outline|decoration|shadow)-(${PALETTE_NAMES})-\\d{2,3}(?![\\w-])`,
   "g",
 );
-const LITERAL_RE = /(?<![\w-])(text|bg|border|ring)-(white|black)(\/\d{1,3})?(?![\w-])/g;
+const LITERAL_RE =
+  /(?<![\w-])(text|bg|border|ring|shadow|fill|stroke|divide|from|to|via)-(white|black)(\/\d{1,3})?(?![\w-])/g;
 const SITE_NAMES = [
   "body",
   "muted",
@@ -179,9 +201,22 @@ const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join("/"
 
 const adminFiles = ADMIN_DIRS.flatMap((d) => walk(d));
 const uiFiles = walk(UI_DIR);
+const siteFiles = SITE_DIRS.flatMap((d) => walk(d)).filter((file) => {
+  const r = rel(file);
+  return (
+    !r.startsWith("src/app/admin/") &&
+    !r.startsWith("src/components/admin/") &&
+    !r.startsWith("src/components/ui/")
+  );
+});
 
-/** skip 为 true 的文件不查站点词表与黑/白字面类(白名单:预览组件 / 媒体叠层) */
-function scanAll(files: string[], skip: (file: string) => boolean): Finding {
+/** skip 为 true 的文件不查站点词表与黑/白字面类(白名单:预览组件 / 媒体叠层);
+ *  literalAllow 按 `文件:类名` 放行黑/白字面类 */
+function scanAll(
+  files: string[],
+  skip: (file: string) => boolean,
+  literalAllow: Set<string> = new Set(),
+): Finding {
   const out: Finding = { hex: 0, palette: [], literal: [], site: [] };
   for (const file of files) {
     const r = rel(file);
@@ -190,18 +225,20 @@ function scanAll(files: string[], skip: (file: string) => boolean): Finding {
     out.palette.push(...f.palette);
     if (skip(r)) continue;
     out.site.push(...f.site);
-    out.literal.push(...f.literal.filter((x) => !UI_LITERAL_ALLOW.has(`${r}:${x.split(" ")[1]}`)));
+    out.literal.push(...f.literal.filter((x) => !literalAllow.has(`${r}:${x.split(" ")[1]}`)));
   }
   return out;
 }
 
 const admin = scanAll(adminFiles, (r) => SITE_TOKEN_ALLOW.has(r));
-const ui = scanAll(uiFiles, () => false);
+const ui = scanAll(uiFiles, () => false, UI_LITERAL_ALLOW);
+const site = scanAll(siteFiles, () => false, SITE_LITERAL_ALLOW);
 
 describe("样式令牌守卫", () => {
   it("扫描到源码文件(守卫本身没跑空)", () => {
     expect(adminFiles.length).toBeGreaterThan(100);
     expect(uiFiles.length).toBeGreaterThan(10);
+    expect(siteFiles.length).toBeGreaterThan(100);
   });
 
   it("违规写法确实会被拦下,语义层写法不误判(守卫不是空转)", () => {
@@ -239,11 +276,12 @@ describe("样式令牌守卫", () => {
         " * 块注释里的 text-gray-400 不算,且吞掉的换行要还回来",
         " */",
         'const d = <p className="bg-black">x</p>;',
+        'const e = <p className="shadow-xl shadow-black/40">x</p>;',
       ].join("\n"),
       "synthetic.tsx",
     );
     expect(numbered.palette).toEqual([]);
-    expect(numbered.literal).toEqual(["synthetic.tsx:4 bg-black"]);
+    expect(numbered.literal).toEqual(["synthetic.tsx:4 bg-black", "synthetic.tsx:5 shadow-black/40"]);
   });
 
   it("① 后台目录 [#hex] 余量 ≤ 基线(只降不升;新代码缺变量先登记语义层)", () => {
@@ -263,5 +301,16 @@ describe("样式令牌守卫", () => {
     expect(admin.site.join("\n")).toBe("");
     expect(admin.palette.join("\n")).toBe("");
     expect(admin.literal.join("\n")).toBe("");
+  });
+
+  it("④ 前台目录零调色板类与黑/白字面类(图上取色白名单),[#hex] 余量 ≤ 基线", () => {
+    expect(site.palette.join("\n")).toBe("");
+    expect(site.literal.join("\n")).toBe("");
+    expect(site.hex).toBeLessThanOrEqual(SITE_HEX_BASELINE);
+  });
+
+  it("⑤ ui/ 站点主题词表只许出现在登记的前台镜像基件", () => {
+    const files = [...new Set(ui.site.map((x) => x.split(":")[0]!))];
+    expect(files.filter((f) => !UI_SITE_ALLOW.has(f))).toEqual([]);
   });
 });

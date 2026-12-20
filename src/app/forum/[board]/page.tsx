@@ -286,7 +286,7 @@ export default async function ForumBoardPage({
                   "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] transition",
                   t.key === tab
                     ? "border-highlight bg-highlight/14 font-semibold text-highlight-soft"
-                    : "border-line text-muted hover:border-border-strong hover:text-body",
+                    : "border-line text-muted hover:border-line-strong hover:text-body",
                 )}
               >
                 {t.label}

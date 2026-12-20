@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ContentPanel } from "@/components/site/content-panel";
+import { SiteInput } from "@/components/ui/site-input";
 import { ApiRequestError, errorMessage, requestJson } from "@/lib/api-client";
 
 function ResendForm() {
@@ -42,13 +43,12 @@ function ResendForm() {
       </p>
       <label className="flex flex-col gap-1 text-sm">
         注册邮箱
-        <input
+        <SiteInput
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
           autoComplete="email"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       <button
@@ -109,30 +109,28 @@ function SetPasswordForm() {
       </p>
       <label className="flex flex-col gap-1 text-sm">
         密码(至少 8 位,含字母和数字)
-        <input
+        <SiteInput
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={8}
           autoComplete="new-password"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         确认密码
-        <input
+        <SiteInput
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           required
           minLength={8}
           autoComplete="new-password"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
