@@ -71,7 +71,7 @@ export function ProductSelectAllCheckbox() {
       aria-label="全选商品"
       checked={allSelected}
       onChange={toggleAll}
-      className="align-middle accent-[#6fb7e0]"
+      className="align-middle accent-primary"
     />
   );
 }
@@ -84,7 +84,7 @@ export function ProductRowCheckbox({ id }: { id: string }) {
       aria-label={`选择商品 ${id}`}
       checked={selected.has(id)}
       onChange={() => toggle(id)}
-      className="align-middle accent-[#6fb7e0]"
+      className="align-middle accent-primary"
     />
   );
 }

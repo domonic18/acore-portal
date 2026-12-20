@@ -34,9 +34,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section data-testid={`settings-section-${id}`} className="border-t border-line px-4 py-4 first:border-t-0">
-      <h2 className="text-[13.5px] font-semibold text-heading">{title}</h2>
-      <p className="mt-0.5 mb-3 text-[11.5px] leading-relaxed text-muted">{description}</p>
+    <section data-testid={`settings-section-${id}`} className="border-t border-border px-4 py-4 first:border-t-0">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <p className="mt-0.5 mb-3 text-xs leading-relaxed text-muted-foreground">{description}</p>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   );
@@ -54,8 +54,8 @@ function Row({
   return (
     <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[250px_minmax(0,1fr)] sm:gap-4">
       <div>
-        <div className="text-[12.5px] font-semibold text-heading">{label}</div>
-        {hint ? <div className="mt-0.5 text-[11px] leading-relaxed text-muted">{hint}</div> : null}
+        <div className="text-ui font-semibold text-foreground">{label}</div>
+        {hint ? <div className="mt-0.5 text-2xs leading-relaxed text-muted-foreground">{hint}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -145,7 +145,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
   }
 
   return (
-    <div data-testid="settings-group-general" className="rounded-xl border border-line bg-panel-strong">
+    <div data-testid="settings-group-general" className="rounded-xl border border-border bg-card">
       <Section
         id="app"
         title="站点地址"
@@ -234,7 +234,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
               onChange={setTocEnabled}
               ariaLabel="显示正文目录"
             />
-            <span className="text-[12.5px] text-body">{tocEnabled ? "开启" : "关闭"}</span>
+            <span className="text-ui text-foreground-soft">{tocEnabled ? "开启" : "关闭"}</span>
           </span>
         </Row>
       </Section>
@@ -244,14 +244,14 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
         title="站点外观"
         description="favicon / 页头 logo / 页头与页面背景图;填站内路径或 http(s) 图片地址,保存后即时生效(配色主题在独立菜单「站点主题」)"
       >
-        <Row label="站点 logo" hint="/logo.png(留空用内置)">
+        <Row label="站点 logo" hint="/logo.png(留空用内置;「站点主题」可按主题单独覆盖)">
           <Input
             data-testid="settings-field-appearance-logoUrl"
             value={logoUrl}
             onChange={(e) => setLogoUrl(e.target.value)}
           />
         </Row>
-        <Row label="favicon 图标" hint="/favicon-32.png(留空用内置)">
+        <Row label="favicon 图标" hint="/favicon-32.png(留空用内置;「站点主题」可按主题单独覆盖)">
           <Input
             data-testid="settings-field-appearance-faviconUrl"
             value={faviconUrl}
@@ -295,7 +295,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
         </Row>
       </Section>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-xl border-t border-line bg-panel-strong px-4 py-3">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-xl border-t border-border bg-card px-4 py-3">
         <Button
           data-testid="settings-save-general"
           type="button"
@@ -306,19 +306,19 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
           {busy ? "保存中…" : "保存常规设置"}
         </Button>
         {error ? (
-          <span data-testid="settings-result-general" role="alert" className="text-[12.5px] text-danger">
+          <span data-testid="settings-result-general" role="alert" className="text-ui text-destructive">
             {error}
           </span>
         ) : saved ? (
-          <span data-testid="settings-result-general" className="text-[12.5px] text-ok-bright">
+          <span data-testid="settings-result-general" className="text-ui text-success">
             已保存,即时生效
           </span>
         ) : dirty ? (
-          <span data-testid="settings-result-general" className="text-[12.5px] text-highlight">
+          <span data-testid="settings-result-general" className="text-ui text-warning">
             ● 有未保存的修改
           </span>
         ) : null}
-        <span className="ml-auto text-[11.5px] text-muted">
+        <span className="ml-auto text-xs text-muted-foreground">
           一次保存提交五个分区;保存后即时生效(无需重启)
         </span>
       </div>

@@ -25,12 +25,12 @@ export default async function ProductFaqPage({
         <Link
           href={`/admin/products/${product.id}`}
           prefetch={false}
-          className="text-sm text-[#6fb7e0] hover:underline"
+          className="text-sm text-primary hover:underline"
         >
           返回商品编辑
         </Link>
       </div>
-      <p className="text-sm text-[#6482a3]">
+      <p className="text-sm text-faint-foreground">
         这里的问答会显示在商城该商品的详情页,顺序即前台展示顺序。
       </p>
       <ProductFaqManager

@@ -17,14 +17,14 @@ export function BannerEditorFields({
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         标题(可空=纯图无文案)
         <Input
           value={draft.title}
           onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         跳转链接(可空)
         <Input
           value={draft.linkUrl}
@@ -32,11 +32,11 @@ export function BannerEditorFields({
           placeholder="https://…"
         />
       </label>
-      <span className="flex flex-col gap-1 text-xs text-[#93b2ce] sm:col-span-2">
+      <span className="flex flex-col gap-1 text-xs text-muted-foreground sm:col-span-2">
         图片(媒体库选图/上传,即时预览)
         <MediaPickerField value={draft.imageUrl} onChange={(url) => setDraft((p) => ({ ...p, imageUrl: url }))} disabled={disabled} />
       </span>
-      <span className="flex flex-col gap-1 text-xs text-[#93b2ce] sm:col-span-2">
+      <span className="flex flex-col gap-1 text-xs text-muted-foreground sm:col-span-2">
         视频(可选,媒体库选视频;填了就静音循环播放,图片退为封面)
         <MediaPickerField
           value={draft.videoUrl}
@@ -46,7 +46,7 @@ export function BannerEditorFields({
           placeholder="/uploads/… 或 https://…"
         />
       </span>
-      <label className="flex items-center gap-2 text-xs text-[#93b2ce]">
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
         启用
         <Switch checked={draft.enabled} onChange={(v) => setDraft((p) => ({ ...p, enabled: v }))} ariaLabel="启用轮播物料" />
       </label>
@@ -61,7 +61,7 @@ export function BannerImagePreview({ url }: { url: string }) {
     <img
       src={url}
       alt="图片预览"
-      className="mb-3 aspect-[16/5] w-full rounded-lg border border-[#22385a] object-cover"
+      className="mb-3 aspect-[16/5] w-full rounded-lg border border-border object-cover"
     />
   );
 }

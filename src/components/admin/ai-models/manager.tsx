@@ -34,8 +34,8 @@ export function AiModelsManager({
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3">
-        <h2 className="text-[15px] font-semibold text-[#dcebf7]">角色绑定</h2>
-        <p className="text-[12.5px] text-[#6482a3]">
+        <h2 className="text-base font-semibold text-foreground">角色绑定</h2>
+        <p className="text-ui text-faint-foreground">
           每个用途绑主力 + 备用:主力停用时自动改走备用(静态选边,不是调用失败重试);改完即刻生效。
         </p>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -47,7 +47,7 @@ export function AiModelsManager({
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-[#dcebf7]">模型条目</h2>
+          <h2 className="text-base font-semibold text-foreground">模型条目</h2>
           <Button
             type="button"
             size="sm"
@@ -64,7 +64,7 @@ export function AiModelsManager({
         )}
 
         {models.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#22385a] px-4 py-8 text-center text-[13px] text-[#6482a3]">
+          <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-ui text-faint-foreground">
             还没有模型条目:点「新增条目」登记第一个模型(密钥可以留空后补)。
           </p>
         ) : (
@@ -182,7 +182,7 @@ function ModelRow({
         </Td>
         <Td>
           {model.bindingRoles.length === 0 ? (
-            <span className="text-[#6482a3]">未入绑定</span>
+            <span className="text-faint-foreground">未入绑定</span>
           ) : (
             <div className="flex flex-wrap gap-1">
               {model.bindingRoles.map((b) => (
@@ -224,7 +224,7 @@ function ModelRow({
               </Button>
             </div>
             {error ? (
-              <span role="alert" className="max-w-[190px] whitespace-normal text-[11.5px] text-[#eda9a9]">
+              <span role="alert" className="max-w-[190px] whitespace-normal text-xs text-destructive">
                 {error}
               </span>
             ) : null}
@@ -232,7 +232,7 @@ function ModelRow({
         </Td>
       </Tr>
       {expanded && (
-        <Tr className="bg-[#0b1526]/60">
+        <Tr className="bg-background/60">
           <Td colSpan={9}>
             <ModelForm model={model} onDone={() => onExpand(false)} />
           </Td>
@@ -251,10 +251,10 @@ function TestBadge({
   probe: AiModelProbeResult | null;
   testing: boolean;
 }) {
-  if (testing) return <span className="text-[#6482a3]">测试中…</span>;
+  if (testing) return <span className="text-faint-foreground">测试中…</span>;
   const status = probe?.ok ?? model.lastTest?.status === "ok";
   const failed = probe ? !probe.ok : model.lastTest?.status === "fail";
-  if (!model.lastTest && !probe) return <span className="text-[#6482a3]">未测试</span>;
+  if (!model.lastTest && !probe) return <span className="text-faint-foreground">未测试</span>;
   if (status && !failed) {
     return (
       <Badge tone="ok">
@@ -268,7 +268,7 @@ function TestBadge({
       <div>
         <Badge tone="danger">失败</Badge>
       </div>
-      <span role="alert" className="whitespace-normal text-[11.5px] leading-snug text-[#eda9a9]">
+      <span role="alert" className="whitespace-normal text-xs leading-snug text-destructive">
         {message}
       </span>
     </div>

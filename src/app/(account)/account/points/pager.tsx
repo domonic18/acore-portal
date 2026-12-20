@@ -75,7 +75,7 @@ export function PointsPager({
                     {POINT_TX_TYPE_LABEL[t.type as PointTxTypeValue] ?? t.type}
                   </td>
                   <td
-                    className={`whitespace-nowrap py-2 pr-3 ${t.amount >= 0 ? "text-green-400" : "text-red-400"}`}
+                    className={`whitespace-nowrap py-2 pr-3 ${t.amount >= 0 ? "text-ok-text" : "text-danger"}`}
                   >
                     {t.amount >= 0 ? "+" : ""}
                     {t.amount}
@@ -96,7 +96,7 @@ export function PointsPager({
         </table>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

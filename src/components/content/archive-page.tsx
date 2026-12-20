@@ -56,7 +56,7 @@ export function ArchivePage({
   return (
     <main className="container-site flex-1 py-6">
       <div className="mb-5 rounded-xl border border-line bg-panel px-5 py-4">
-        <nav aria-label="面包屑" className="mb-2.5 flex items-center gap-2 text-[13px]">
+        <nav aria-label="面包屑" className="mb-2.5 flex items-center gap-2 text-ui">
           <Link href={parent.href} className="text-muted hover:text-link">
             {parent.label}
           </Link>
@@ -68,8 +68,8 @@ export function ArchivePage({
 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[30px] font-bold leading-tight text-heading">{title}</h1>
-            <p className="mt-1.5 text-[13.5px] text-muted">
+            <h1 className="text-3xl font-bold leading-tight text-heading">{title}</h1>
+            <p className="mt-1.5 text-sm text-muted">
               共 {total} 篇
               {layout === "log" && " · 持续更新"}
               {q && (
@@ -115,7 +115,7 @@ export function ArchivePage({
                         />
                       )}
                       <div className="flex flex-1 flex-col p-4">
-                        <div className="mb-2 flex items-center gap-2 text-[11.5px]">
+                        <div className="mb-2 flex items-center gap-2 text-xs">
                           <span className="shrink-0 rounded bg-chip px-1.5 py-0.5 font-medium text-link">
                             {title}
                           </span>
@@ -123,15 +123,15 @@ export function ArchivePage({
                             {a.publishedAt && formatDate(a.publishedAt)}
                           </span>
                         </div>
-                        <h3 className="line-clamp-2 break-words text-[15.5px] font-semibold leading-6 text-heading group-hover:text-link">
+                        <h3 className="line-clamp-2 break-words text-base font-semibold leading-6 text-heading group-hover:text-link">
                           {a.title}
                         </h3>
                         {a.excerpt && (
-                          <p className="mt-2 line-clamp-2 break-words text-[13px] leading-6 text-body">
+                          <p className="mt-2 line-clamp-2 break-words text-ui leading-6 text-body">
                             {a.excerpt}
                           </p>
                         )}
-                        <p className="mt-auto pt-3 text-[12.5px] text-muted">
+                        <p className="mt-auto pt-3 text-ui text-muted">
                           {a.views} 次阅读
                         </p>
                       </div>
@@ -157,15 +157,15 @@ export function ArchivePage({
                       href={`/post/${encodeURIComponent(a.slug)}`}
                       className="group flex flex-col gap-1 px-4 py-3 transition hover:bg-panel-hover sm:flex-row sm:gap-3.5"
                     >
-                      <span className="shrink-0 text-[15px] font-bold text-highlight sm:w-[120px] sm:text-[17px]">
+                      <span className="shrink-0 text-base font-bold text-highlight sm:w-[120px] sm:text-lg">
                         {iso || "—"}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[14.5px] leading-[26px] text-body group-hover:text-link">
+                        <span className="block text-base leading-[26px] text-body group-hover:text-link">
                           {a.title}
                         </span>
                         {a.excerpt && (
-                          <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-5 text-muted">
+                          <span className="mt-0.5 line-clamp-2 block text-ui leading-5 text-muted">
                             {a.excerpt}
                           </span>
                         )}
@@ -186,26 +186,26 @@ export function ArchivePage({
                       className="group flex items-start gap-5 px-5 py-4 transition hover:bg-panel-hover"
                     >
                       <div className="w-[90px] shrink-0 text-right">
-                        <div className="text-[15px] font-semibold text-body">
+                        <div className="text-base font-semibold text-body">
                           {iso.slice(5)}
                         </div>
-                        <div className="text-[11.5px] text-muted">{iso.slice(0, 4)}</div>
+                        <div className="text-xs text-muted">{iso.slice(0, 4)}</div>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <span className="text-[12px] font-semibold text-highlight">
+                          <span className="text-xs font-semibold text-highlight">
                             {title}
                           </span>
-                          <h3 className="line-clamp-1 text-[16px] font-semibold text-heading group-hover:text-link">
+                          <h3 className="line-clamp-1 text-base font-semibold text-heading group-hover:text-link">
                             {a.title}
                           </h3>
                         </div>
                         {a.excerpt && (
-                          <p className="mt-1.5 line-clamp-2 text-[13px] leading-6 text-body">
+                          <p className="mt-1.5 line-clamp-2 text-ui leading-6 text-body">
                             {a.excerpt}
                           </p>
                         )}
-                        <p className="mt-1.5 text-[12px] text-muted">
+                        <p className="mt-1.5 text-xs text-muted">
                           {a.views} 次阅读
                         </p>
                       </div>
@@ -218,7 +218,7 @@ export function ArchivePage({
 
           <nav
             aria-label="分页"
-            className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3 rounded-xl border border-line bg-panel px-4 py-3 text-[13px]"
+            className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3 rounded-xl border border-line bg-panel px-4 py-3 text-ui"
           >
             <div className="flex items-center gap-1">
               {page > 1 && (
@@ -274,7 +274,7 @@ export function ArchivePage({
                 </Link>
               )}
             </div>
-            <span className="ml-auto text-[12px] text-muted">
+            <span className="ml-auto text-xs text-muted">
               第 {page} / {totalPages} 页 · 共 {total} 篇 · 每页 {size} 篇
             </span>
           </nav>

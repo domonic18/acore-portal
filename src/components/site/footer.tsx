@@ -31,7 +31,7 @@ export function SiteFooter({
 
   return (
     <footer className="mt-12 border-t border-line bg-footer">
-      <div className="container-site flex flex-col items-center gap-2.5 px-4 py-7 text-[13px] text-muted">
+      <div className="container-site flex flex-col items-center gap-2.5 px-4 py-7 text-ui text-muted">
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <Link href="/agreement" className="hover:text-highlight">
             用户协议
@@ -66,12 +66,12 @@ export function SiteFooter({
           )}
         </p>
         {copyrightEn && (
-          <p className="max-w-3xl whitespace-pre-line text-center text-[11px] leading-5 text-muted">
+          <p className="max-w-3xl whitespace-pre-line text-center text-2xs leading-5 text-muted">
             {copyrightEn}
           </p>
         )}
         {buildInfo && (
-          <p className="text-[11px] leading-5 text-muted">{buildInfo}</p>
+          <p className="text-2xs leading-5 text-muted">{buildInfo}</p>
         )}
       </div>
     </footer>

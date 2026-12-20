@@ -69,7 +69,7 @@ export function ReviewActions({ reviewId }: { reviewId: string }) {
         {busy === "reject" ? "驳回中…" : "驳回"}
       </Button>
       {error && (
-        <span role="alert" className="text-xs text-[#eda9a9]">
+        <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}

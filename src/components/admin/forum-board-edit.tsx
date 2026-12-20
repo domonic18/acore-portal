@@ -17,7 +17,7 @@ export function ForumBoardEditorFields({
     return (
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             slug(仅小写字母/数字/连字符)
             <Input
               required
@@ -26,7 +26,7 @@ export function ForumBoardEditorFields({
               placeholder="如 guild-hall"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             名称
             <Input
               required
@@ -35,17 +35,17 @@ export function ForumBoardEditorFields({
             />
           </label>
         </div>
-        <div className="flex flex-col gap-1.5 text-xs text-[#93b2ce]">
+        <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
           图标(点击选择,可不留空用默认首字)
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               aria-pressed={d.icon === ""}
               onClick={() => setD((p) => ({ ...p, icon: "" }))}
-              className={`grid h-9 w-9 place-items-center rounded-lg border text-[13px] transition ${FOCUS_RING} ${
+              className={`grid h-9 w-9 place-items-center rounded-lg border text-ui transition ${FOCUS_RING} ${
                 d.icon === ""
-                  ? "border-[#6fb7e0] bg-[#6fb7e0]/15 text-[#a8d9f5]"
-                  : "border-[#22385a] text-[#6482a3] hover:border-[#6fb7e0]/40"
+                  ? "border-primary bg-primary/15 text-primary-bright"
+                  : "border-border text-faint-foreground hover:border-primary/40"
               }`}
             >
               无
@@ -59,8 +59,8 @@ export function ForumBoardEditorFields({
                 onClick={() => setD((p) => ({ ...p, icon: key }))}
                 className={`grid h-9 w-9 place-items-center rounded-lg border transition [&>svg]:h-4.5 [&>svg]:w-4.5 ${FOCUS_RING} ${
                   d.icon === key
-                    ? "border-[#6fb7e0] bg-[#6fb7e0]/15 text-[#a8d9f5]"
-                    : "border-[#22385a] text-[#93b2ce] hover:border-[#6fb7e0]/40 hover:text-[#dcebf7]"
+                    ? "border-primary bg-primary/15 text-primary-bright"
+                    : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
                 }`}
               >
                 <NavIcon icon={key} className="h-4.5 w-4.5" />
@@ -68,7 +68,7 @@ export function ForumBoardEditorFields({
             ))}
           </div>
         </div>
-        <div className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
           版块说明(Markdown;列表行内显示纯文本首行,版块页头完整渲染)
           <MarkdownEditor
             value={d.description}

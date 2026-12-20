@@ -60,7 +60,7 @@ export function FloorBody({
             onClick={() => void save()}
             disabled={busy || draft.trim().length < 2}
             data-testid="floor-edit-save"
-            className="rounded-md bg-accent px-4 py-1.5 text-[13px] font-medium text-page hover:bg-link disabled:opacity-50"
+            className="rounded-md bg-accent px-4 py-1.5 text-ui font-medium text-page hover:bg-link disabled:opacity-50"
           >
             {busy ? "保存中…" : "保存修改"}
           </button>
@@ -71,7 +71,7 @@ export function FloorBody({
               setDraft(initialContent);
               setError("");
             }}
-            className="text-[13px] text-muted hover:text-link"
+            className="text-ui text-muted hover:text-link"
           >
             取消
           </button>
@@ -83,7 +83,7 @@ export function FloorBody({
   return (
     <>
       <div
-        className={`${bodyCls} mt-3 lg:text-[15px]`}
+        className={`${bodyCls} mt-3 lg:text-base`}
         dangerouslySetInnerHTML={{ __html: html }}
       />
       <div className="mt-2 flex justify-end">
@@ -94,7 +94,7 @@ export function FloorBody({
             setDraft(initialContent);
             setEditing(true);
           }}
-          className="text-[11.5px] text-muted underline-offset-2 hover:text-link hover:underline"
+          className="text-xs text-muted underline-offset-2 hover:text-link hover:underline"
         >
           编辑
         </button>

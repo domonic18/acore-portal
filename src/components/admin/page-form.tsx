@@ -105,13 +105,13 @@ export function PageForm({
         <CardHeader title="基础信息" />
         <CardBody className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">标题</span>
+            <span className="text-muted-foreground">标题</span>
             <Input value={values.title} onChange={(e) => set("title", e.target.value)} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">
+            <span className="text-muted-foreground">
               别名 slug(根级 /{"{slug}"} 路由;系统保留字会被拒绝)
-              {lockedSlug && <span className="ml-1 text-[#6482a3]">核心静态页,别名不可更改</span>}
+              {lockedSlug && <span className="ml-1 text-faint-foreground">核心静态页,别名不可更改</span>}
             </span>
             <Input
               value={values.slug}
@@ -120,7 +120,7 @@ export function PageForm({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">排序(网站地图用)</span>
+            <span className="text-muted-foreground">排序(网站地图用)</span>
             <Input
               type="number"
               min={0}
@@ -135,7 +135,7 @@ export function PageForm({
         <CardHeader title={systemGenerated ? "页面导语(Markdown)·可选" : "正文(Markdown)"} />
         <CardBody>
           {systemGenerated && (
-            <p className="mb-3 text-[13px] leading-6 text-[#93b2ce]">
+            <p className="mb-3 text-ui leading-6 text-muted-foreground">
               可选:显示在链接分组上方的介绍文字。留空则前台只显示自动生成的链接。
             </p>
           )}
@@ -161,14 +161,14 @@ export function PageForm({
         />
         <CardBody className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">状态</span>
+            <span className="text-muted-foreground">状态</span>
             <Select value={values.status} onChange={(e) => set("status", e.target.value)} className="w-auto">
               <option value="draft">草稿</option>
               <option value="published">发布</option>
             </Select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">左侧目录</span>
+            <span className="text-muted-foreground">左侧目录</span>
             <Select
               value={tocToValue(values.tocEnabled)}
               onChange={(e) => set("tocEnabled", valueToToc(e.target.value))}
@@ -182,7 +182,7 @@ export function PageForm({
             </Select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[#93b2ce]">右侧快捷入口</span>
+            <span className="text-muted-foreground">右侧快捷入口</span>
             <Select
               value={sidebarToValue(values.sidebarEnabled)}
               onChange={(e) => set("sidebarEnabled", e.target.value === "off" ? false : null)}
@@ -196,7 +196,7 @@ export function PageForm({
             </Select>
           </label>
           {error && (
-            <p role="alert" className="text-sm text-[#eda9a9]">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}

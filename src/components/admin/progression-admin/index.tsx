@@ -176,9 +176,9 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="progression-editor">
-      <section className="rounded-xl border border-[#22385a] bg-[#0d1a2e] px-4 py-3 lg:px-5">
+      <section className="rounded-xl border border-border bg-card px-4 py-3 lg:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#93b2ce]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ui text-muted-foreground">
             <label className="flex items-center gap-2">
               当前阶段
               <Select
@@ -188,7 +188,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
                   setSaved(false);
                   setCurrentId(e.target.value || null);
                 }}
-                className="w-auto py-1 text-[13px]"
+                className="w-auto py-1 text-ui"
               >
                 <option value="">自动(回退末位开放)</option>
                 {items
@@ -202,12 +202,12 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
             </label>
             <span>
               下一阶段:
-              <strong className="ml-1 font-semibold text-[#e8c877]">
+              <strong className="ml-1 font-semibold text-warning">
                 {nextItem?.title || "暂无"}
               </strong>
             </span>
             {effectiveCurrent && !currentId && (
-              <span className="text-[12px] text-[#6482a3]">
+              <span className="text-xs text-faint-foreground">
                 当前按末位开放阶段推算
               </span>
             )}
@@ -215,12 +215,12 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
 
           <div className="flex items-center gap-3">
             {dirty && (
-              <span data-testid="progression-dirty" className="text-[12px] text-[#e8c877]">
+              <span data-testid="progression-dirty" className="text-xs text-warning">
                 ● 有未保存的修改
               </span>
             )}
             {!dirty && saved && (
-              <span data-testid="progression-saved" className="text-[12px] text-[#6ee7b7]">
+              <span data-testid="progression-saved" className="text-xs text-success">
                 已更新,前台即时生效
               </span>
             )}
@@ -231,7 +231,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
               data-testid="progression-reset"
               onClick={reset}
               disabled={busy || !dirty}
-              className="py-1.5 text-[12.5px]"
+              className="py-1.5 text-ui"
             >
               撤销修改
             </Button>
@@ -242,24 +242,24 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
               data-testid="progression-save"
               onClick={submit}
               disabled={busy}
-              className="bg-[#e8c877] px-5 py-1.5 text-[12.5px] text-[#0a1220] hover:bg-[#f3d78f] active:bg-[#d9b968]"
+              className="bg-[#e8c877] px-5 py-1.5 text-ui text-[#0a1220] hover:bg-[#f3d78f] active:bg-[#d9b968]"
             >
               {busy ? "保存中…" : "更新"}
             </Button>
           </div>
         </div>
-        <p className="mt-2 text-[12px] text-[#6482a3]">
+        <p className="mt-2 text-xs text-faint-foreground">
           直接在下方时间轴上编辑:点击卡片右上「编辑」修改内容,↑ ↓ 调整顺序,「设为当前」钉住当前阶段;改动一次性「更新」。
         </p>
         {error && (
-          <p data-testid="progression-error" className="mt-2 text-[12.5px] text-[#eda9a9]">
+          <p data-testid="progression-error" className="mt-2 text-ui text-destructive">
             {error}
           </p>
         )}
       </section>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] py-16 text-center text-sm text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border py-16 text-center text-sm text-faint-foreground">
           暂无渐进阶段,点击下方「添加阶段」开始。
         </p>
       ) : (
@@ -314,7 +314,7 @@ export function ProgressionAdmin({ nodes }: { nodes: AdminProgressionNode[] }) {
           data-testid="progression-add"
           onClick={addItem}
           disabled={busy || items.length >= 200}
-          className="text-[#a8d9f5]"
+          className="text-primary-bright"
         >
           + 添加阶段
         </Button>

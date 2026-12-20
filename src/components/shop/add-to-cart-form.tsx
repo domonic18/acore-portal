@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ITEM_QUALITY_COLOR } from "@/constants/shop";
+import { SiteInput } from "@/components/ui/site-input";
 import { ApiRequestError, errorMessage, requestJson } from "@/lib/api-client";
 import { CharacterSelect, type CharacterOption } from "./character-select";
 
@@ -196,24 +197,23 @@ export function AddToCartForm({
       {fields.includes("unlockName") && (
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-foreground">目标名字</span>
-          <input
+          <SiteInput
             value={unlockName}
             onChange={(e) => setUnlockName(e.target.value)}
             disabled={busy}
-            className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
           />
         </label>
       )}
       <div className="flex items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           <span className="text-foreground">数量</span>
-          <input
+          <SiteInput
             type="number"
             min={1}
             value={qty}
             onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
             disabled={busy}
-            className="w-20 rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
+            className="w-20"
           />
         </label>
         <button
@@ -231,7 +231,7 @@ export function AddToCartForm({
         </p>
       )}
       {ok && (
-        <p role="status" className="text-sm text-green-400">
+        <p role="status" className="text-sm text-ok-text">
           已加入购物车,<Link href="/cart" className="underline">去结算</Link>
         </p>
       )}

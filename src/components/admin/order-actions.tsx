@@ -60,7 +60,7 @@ export function OrderActions({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

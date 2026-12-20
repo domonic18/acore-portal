@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 
 import { SEARCH_GROUP_LABELS, SEARCH_GROUPS } from "@/constants/search";
+import { SiteInput } from "@/components/ui/site-input";
 import {
   extractTerms,
   highlightParts,
@@ -92,13 +93,13 @@ function Hero() {
 function SearchForm({ q = "" }: { q?: string }) {
   return (
     <form action="/search" method="get" role="search" className="flex gap-2">
-      <input
+      <SiteInput
         type="search"
         name="q"
         defaultValue={q}
         placeholder="输入关键词,如:天赋、附魔、改名…"
         aria-label="搜索关键词"
-        className="h-11 w-full min-w-0 rounded-lg border border-line bg-panel px-4 text-sm text-body placeholder:text-muted focus:border-link focus:outline-none"
+        className="h-11 w-full min-w-0 rounded-lg bg-panel px-4 text-sm text-body"
       />
       <button
         type="submit"

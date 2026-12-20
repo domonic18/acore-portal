@@ -39,9 +39,13 @@ const APPEARANCE_KEYS = [
 ];
 const THEME_KEYS = [
   "theme.active",
+  "theme.tbc.logoUrl",
+  "theme.tbc.faviconUrl",
   "theme.tbc.headerBackgroundUrl",
   "theme.tbc.pageBackgroundUrl",
   "theme.tbc.panelBackgroundUrl",
+  "theme.wlk.logoUrl",
+  "theme.wlk.faviconUrl",
   "theme.wlk.headerBackgroundUrl",
   "theme.wlk.pageBackgroundUrl",
   "theme.wlk.panelBackgroundUrl",

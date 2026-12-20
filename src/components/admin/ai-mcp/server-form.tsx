@@ -137,7 +137,7 @@ export function ServerForm({
 
   return (
     <div
-      className="rounded-lg border border-[#22385a] bg-[#13233a]/60 p-4"
+      className="rounded-lg border border-border bg-card/60 p-4"
       data-testid={server ? `ai-mcp-form-${server.id}` : "ai-mcp-form-new"}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -206,11 +206,11 @@ export function ServerForm({
       </div>
 
       <div className="mt-3 flex flex-col gap-1.5">
-        <span className="text-[11.5px] text-[#6482a3]">
+        <span className="text-xs text-faint-foreground">
           允许工具(留空 = 全部;点「测试连接」拉取服务端工具清单后勾选)
         </span>
         {toolOptions.length === 0 ? (
-          <span className="text-[12px] text-[#6482a3]">尚未拉取到工具清单:先点「测试连接」。</span>
+          <span className="text-xs text-faint-foreground">尚未拉取到工具清单:先点「测试连接」。</span>
         ) : (
           <div className="flex flex-wrap gap-1.5" data-testid="ai-mcp-tool-chips">
             {toolOptions.map((tool) => (
@@ -255,13 +255,13 @@ export function ServerForm({
           收起
         </Button>
         {probe && (
-          <span role="status" className={`text-[12px] ${probe.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}>
+          <span role="status" className={`text-xs ${probe.ok ? "text-success" : "text-destructive"}`}>
             {probe.message}
             {probe.latencyMs > 0 && `(${probe.latencyMs}ms)`}
           </span>
         )}
         {error && (
-          <span role="alert" className="text-[12px] text-[#eda9a9]">
+          <span role="alert" className="text-xs text-destructive">
             {error}
           </span>
         )}
@@ -273,7 +273,7 @@ export function ServerForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11.5px] text-[#6482a3]">{label}</span>
+      <span className="text-xs text-faint-foreground">{label}</span>
       {children}
     </label>
   );

@@ -50,7 +50,7 @@ export default async function AccountOverviewPage() {
         </div>
       </section>
       {characterCount === null && (
-        <p role="alert" className="text-sm text-amber-400">
+        <p role="alert" className="text-sm text-warn">
           游戏数据暂时不可用,角色数与角色页稍后重试。
         </p>
       )}
@@ -65,7 +65,7 @@ export default async function AccountOverviewPage() {
               <li key={t.id} className="flex justify-between rounded-md border border-line px-3 py-2">
                 <span>{t.remark ?? t.type}</span>
                 <span className="flex gap-4">
-                  <span className={t.amount >= 0 ? "text-green-400" : "text-red-400"}>
+                  <span className={t.amount >= 0 ? "text-ok-text" : "text-danger"}>
                     {t.amount >= 0 ? "+" : ""}
                     {t.amount}
                   </span>

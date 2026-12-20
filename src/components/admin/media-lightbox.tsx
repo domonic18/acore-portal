@@ -16,6 +16,8 @@ import { FOCUS_RING } from "@/components/ui/admin-tokens";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorMessage, requestJson } from "@/lib/api-client";
 
+// 压在图片上的文字/按钮固定白字黑底,有意不随主题(AGENTS 规则 26 ⑤,style-token-guard 白名单)。
+
 function formatSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -116,12 +118,12 @@ export function MediaLightbox({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-60 bg-scrim/85" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-60 bg-deep/85" />
         <DialogPrimitive.Content className="fixed inset-0 z-60 flex flex-col outline-none">
           <DialogPrimitive.Title className="sr-only">
             {`媒体预览:${asset.originalName}`}
           </DialogPrimitive.Title>
-          <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-2.5 text-[13px] text-white/90">
+          <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-2.5 text-ui text-white/90">
             <span className="min-w-0 truncate font-medium">{asset.originalName}</span>
             <span className="text-white/50">{formatSize(asset.sizeBytes)}</span>
             <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/70">

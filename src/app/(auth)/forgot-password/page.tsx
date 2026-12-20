@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ContentPanel } from "@/components/site/content-panel";
+import { SiteInput } from "@/components/ui/site-input";
 import { ApiRequestError, errorMessage, requestJson } from "@/lib/api-client";
 
 export default function ForgotPasswordPage() {
@@ -47,17 +48,16 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1 text-sm">
                 注册邮箱
-                <input
+                <SiteInput
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="rounded-md border border-line bg-panel-inset px-3 py-2 text-heading focus:border-accent focus:outline-none"
                 />
               </label>
               {error && (
-                <p role="alert" className="text-sm text-red-400">
+                <p role="alert" className="text-sm text-danger">
                   {error}
                 </p>
               )}

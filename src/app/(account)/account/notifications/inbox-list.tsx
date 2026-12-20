@@ -112,7 +112,7 @@ export function InboxList({
                 )}
                 <span
                   className={`text-sm font-medium ${
-                    i.readAt === null ? "text-white" : "text-body"
+                    i.readAt === null ? "text-heading" : "text-body"
                   }`}
                 >
                   {i.title}
@@ -146,7 +146,7 @@ export function InboxList({
         </ul>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

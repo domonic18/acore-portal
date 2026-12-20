@@ -54,9 +54,9 @@ function toDraft(p: QuickEditProduct): Draft {
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11.5px] text-[#6482a3]">{label}</span>
+      <span className="text-xs text-faint-foreground">{label}</span>
       {children}
-      {hint && <span className="text-[11px] text-[#6482a3]/80">{hint}</span>}
+      {hint && <span className="text-2xs text-faint-foreground/80">{hint}</span>}
     </label>
   );
 }
@@ -137,8 +137,8 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
   return (
     <>
       <tr
-        className={`border-b border-[#22385a]/40 transition last:border-b-0 hover:bg-[#16283f] ${
-          product.lowStock ? "bg-[#e8c877]/5" : ""
+        className={`border-b border-border/40 transition last:border-b-0 hover:bg-hover ${
+          product.lowStock ? "bg-warning/5" : ""
         }`}
       >
         <td className="px-3 py-2.5">
@@ -152,10 +152,10 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
               alt=""
               loading="lazy"
               draggable={false}
-              className="h-9 w-9 rounded border border-[#22385a] object-contain"
+              className="h-9 w-9 rounded border border-border object-contain"
             />
           ) : (
-            <span aria-hidden className="text-lg text-[#6482a3]">
+            <span aria-hidden className="text-lg text-faint-foreground">
               {product.type === "game_item" ? "⚔" : "🛠"}
             </span>
           )}
@@ -164,7 +164,7 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
           <Link
             prefetch={false}
             href={`/admin/products/${product.id}`}
-            className="rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+            className="rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             {product.name}
           </Link>
@@ -174,17 +174,17 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
             </Badge>
           )}
         </td>
-        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-[#6482a3]">{product.sku}</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-[#93b2ce]">{product.categoryName}</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-[#e8c877]">{product.price}</td>
+        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-faint-foreground">{product.sku}</td>
+        <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{product.categoryName}</td>
+        <td className="whitespace-nowrap px-3 py-2.5 text-warning">{product.price}</td>
         <td className="whitespace-nowrap px-3 py-2.5">
           {product.stockEnabled ? (
-            <span className={product.lowStock ? "font-semibold text-[#e8c877]" : "text-[#c4d9ec]"}>
+            <span className={product.lowStock ? "font-semibold text-warning" : "text-foreground-soft"}>
               {product.stock}
               {product.lowStock && " (低库存)"}
             </span>
           ) : (
-            <span className="text-[#6482a3]">不限</span>
+            <span className="text-faint-foreground">不限</span>
           )}
         </td>
         <td className="whitespace-nowrap px-3 py-2.5">
@@ -219,8 +219,8 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
       </tr>
 
       {open && draft && (
-        <tr id={`quick-edit-${product.id}`} data-testid="product-quick-edit-row" className="bg-[#0b1526]/80">
-          <td colSpan={9} className="border-b border-[#22385a]/40 px-6 py-4">
+        <tr id={`quick-edit-${product.id}`} data-testid="product-quick-edit-row" className="bg-background/80">
+          <td colSpan={9} className="border-b border-border/40 px-6 py-4">
             <form
               data-testid="product-quick-edit-form"
               aria-label={`快速编辑:${product.name}`}
@@ -313,7 +313,7 @@ export function ProductQuickEditRow({ product }: { product: QuickEditProduct }) 
                   打开完整编辑 →
                 </ButtonLink>
                 {error && (
-                  <span role="alert" className="text-[12.5px] text-[#eda9a9]">
+                  <span role="alert" className="text-ui text-destructive">
                     {error}
                   </span>
                 )}

@@ -74,7 +74,7 @@ export function SiteHeaderClient({
                 />
               </>
             ) : (
-              <div className="flex items-center gap-3 text-[15px]">
+              <div className="flex items-center gap-3 text-base">
                 <Link href="/login" className="text-highlight hover:text-highlight-strong">
                   登 录
                 </Link>
@@ -90,7 +90,7 @@ export function SiteHeaderClient({
               <DrawerTrigger
                 asChild
                 data-testid="mobile-menu-button"
-                className="rounded-md border border-line-strong p-2 text-body hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 lg:hidden"
+                className="rounded-md border border-line-strong p-2 text-body hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 lg:hidden"
               >
                 <button type="button" aria-label="菜单">
                   <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -115,7 +115,7 @@ export function SiteHeaderClient({
               <DrawerContent
                 data-testid="mobile-menu"
                 aria-describedby={undefined}
-                className="w-72 max-w-[85vw] border-line bg-panel-strong shadow-xl shadow-black/40"
+                className="w-72 max-w-[85vw] border-line bg-panel-strong shadow-xl shadow-scrim/40"
               >
                 <DrawerTitle className="sr-only">导航菜单</DrawerTitle>
                 <HeaderMobileNav items={items} onClose={() => setMobileOpen(false)} />

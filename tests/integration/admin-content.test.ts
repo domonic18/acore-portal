@@ -12,6 +12,7 @@ import {
   deleteArticleCategory,
   deletePage,
   deleteTag,
+  getAdminPageBySlug,
   listAdminArticles,
   saveArticle,
   saveArticleCategory,
@@ -359,6 +360,32 @@ describe("静态页管理(T029 FR-216/R15)", () => {
     await deletePage(id, guardUids[0]!);
     await expect(prisma.contentPage.findUnique({ where: { id } })).resolves.toBeNull();
     await lastAudit(guardUids[0]!, AUDIT_ACTION.CONTENT_PAGE_DELETED);
+  });
+
+  it("按 slug 取页:getAdminPageBySlug 命中回全量编辑面,未命中 null(#337 MCP 以 slug 定位)", async () => {
+    const slug = `${PAGE_PREFIX}byslug`;
+    const { id } = await savePage({
+      slug,
+      title: "T29 byslug",
+      bodyMd: "<p>v1</p>",
+      status: "draft",
+      sortOrder: 7,
+      tocEnabled: false,
+      actorUserId: guardUids[0]!,
+    });
+    const hit = await getAdminPageBySlug(slug);
+    expect(hit).toEqual({
+      id: id.toString(),
+      slug,
+      title: "T29 byslug",
+      bodyMd: "<p>v1</p>",
+      status: "draft",
+      sortOrder: 7,
+      tocEnabled: false,
+      sidebarEnabled: null,
+    });
+    expect(await getAdminPageBySlug(`${slug}-none`)).toBeNull();
+    await deletePage(id, guardUids[0]!);
   });
 
   it("核心静态页不可删除/改别名 → CORE_PAGE_PROTECTED(issue #94)", async () => {

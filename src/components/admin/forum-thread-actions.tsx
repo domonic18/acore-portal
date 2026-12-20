@@ -66,13 +66,13 @@ export function ForumThreadActions({
           variant="secondary"
           size="sm"
           disabled={busy || !hydrated}
-          className="border-[#34d399]/40 bg-[#34d399]/10 text-[#6ee7b7] hover:border-[#34d399]/60 hover:text-[#6ee7b7]"
+          className="border-success-solid/40 bg-success-solid/10 text-success hover:border-success-solid/60 hover:text-success"
           onClick={() => act({ action: "undelete" })}
         >
           恢复
         </Button>
         {error && (
-          <span role="alert" className="text-xs text-[#eda9a9]">
+          <span role="alert" className="text-xs text-destructive">
             {error}
           </span>
         )}
@@ -132,7 +132,7 @@ export function ForumThreadActions({
         删除
       </Button>
       {error && (
-        <span role="alert" className="text-xs text-[#eda9a9]">
+        <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}

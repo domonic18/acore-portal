@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MarkdownComposer } from "@/components/forum/markdown-composer";
+import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
 
 /**
@@ -49,7 +50,7 @@ export function ThreadEditor({
         type="button"
         data-testid="thread-edit-button"
         onClick={() => setOpen(true)}
-        className="text-[12px] text-muted underline-offset-2 hover:text-link hover:underline"
+        className="text-xs text-muted underline-offset-2 hover:text-link hover:underline"
       >
         编辑
       </button>
@@ -58,16 +59,16 @@ export function ThreadEditor({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4" data-testid="thread-editor">
-      <label className="flex flex-col gap-1 text-[13px] text-heading">
+      <label className="flex flex-col gap-1 text-ui text-heading">
         标题
-        <input
+        <SiteInput
           type="text"
           value={draftTitle}
           onChange={(e) => setDraftTitle(e.target.value)}
           maxLength={64}
           required
           data-testid="thread-edit-title"
-          className="rounded-md border border-line bg-panel-inset px-3 py-2 text-[14px] text-heading focus:border-accent focus:outline-none"
+          className="text-sm"
         />
       </label>
       <MarkdownComposer value={draftContent} onChange={setDraftContent} placeholder="支持 Markdown 语法…" rows={8} />
@@ -82,7 +83,7 @@ export function ThreadEditor({
           onClick={() => void save()}
           disabled={busy || draftTitle.trim().length < 1 || draftContent.trim().length < 2}
           data-testid="thread-edit-save"
-          className="rounded-md bg-accent px-4 py-1.5 text-[13px] font-medium text-page hover:bg-link disabled:opacity-50"
+          className="rounded-md bg-accent px-4 py-1.5 text-ui font-medium text-page hover:bg-link disabled:opacity-50"
         >
           {busy ? "保存中…" : "保存修改"}
         </button>
@@ -94,7 +95,7 @@ export function ThreadEditor({
             setDraftContent(content);
             setError("");
           }}
-          className="text-[13px] text-muted hover:text-link"
+          className="text-ui text-muted hover:text-link"
         >
           取消
         </button>

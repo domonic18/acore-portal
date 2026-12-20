@@ -57,7 +57,7 @@ export function NotifyGroup({ view }: { view: SettingsView["notify"] }) {
         onChange={setFeishuEnabled}
       />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">飞书 Webhook 地址</span>
+        <span className="w-56 shrink-0 text-muted-foreground">飞书 Webhook 地址</span>
         <SecretInput
           testid="settings-field-notify-feishuWebhookUrl"
           configured={view.feishuWebhookConfigured}
@@ -66,7 +66,7 @@ export function NotifyGroup({ view }: { view: SettingsView["notify"] }) {
         />
       </label>
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">飞书签名密钥</span>
+        <span className="w-56 shrink-0 text-muted-foreground">飞书签名密钥</span>
         <SecretInput
           testid="settings-field-notify-feishuWebhookSecret"
           configured={view.feishuWebhookSecretConfigured}
@@ -89,13 +89,13 @@ export function NotifyGroup({ view }: { view: SettingsView["notify"] }) {
         {probe ? (
           <span
             data-testid="settings-test-notify-result"
-            className={`text-sm ${probe.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}
+            className={`text-sm ${probe.ok ? "text-success" : "text-destructive"}`}
           >
             {probe.text}
           </span>
         ) : null}
         {!feishuEnabled ? (
-          <span className="text-sm text-[#93b2ce]">告警开关当前关闭,通道仍可测试</span>
+          <span className="text-sm text-muted-foreground">告警开关当前关闭,通道仍可测试</span>
         ) : null}
       </div>
       <SaveBar

@@ -121,7 +121,7 @@ export default async function AdminProductsPage({
         </form>
 
         {items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+          <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
             {lowStock || q || type || categoryId
               ? "没有匹配的商品。"
               : "暂无商品。"}

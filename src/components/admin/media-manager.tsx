@@ -42,16 +42,16 @@ export function MediaManager() {
         <div className="flex flex-col gap-2 text-sm">
           <MediaCategorySelect value={category} onChange={setCategory} />
           {message && (
-            <span className="text-[13px] text-[#6ee7b7]" role="status">
+            <span className="text-ui text-success" role="status">
               {message}
             </span>
           )}
           {error && (
-            <span role="alert" className="text-[13px] text-[#eda9a9]">
+            <span role="alert" className="text-ui text-destructive">
               {error}
             </span>
           )}
-          <p className="max-w-xs text-xs leading-5 text-[#6482a3]">
+          <p className="max-w-xs text-xs leading-5 text-faint-foreground">
             图片与 PDF(单文件 ≤10MB)、视频 mp4/webm(单文件 ≤50MB);
             同内容文件只存一份(按内容哈希幂等)。删除后正文引用位置会变成死链,请先确认。
           </p>

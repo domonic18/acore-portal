@@ -22,11 +22,11 @@ export function SectionHeader({
     <div className={`mb-3 flex items-center gap-3 ${className}`}>
       <span className="sec-bar" aria-hidden="true" />
       <h2 className="text-xl font-bold text-heading">{title}</h2>
-      {meta && <span className="text-[13px] text-muted">{meta}</span>}
+      {meta && <span className="text-ui text-muted">{meta}</span>}
       {moreHref && (
         <Link
           href={moreHref}
-          className="ml-auto text-[13px] text-muted hover:text-link"
+          className="ml-auto text-ui text-muted hover:text-link"
         >
           {moreLabel}
         </Link>

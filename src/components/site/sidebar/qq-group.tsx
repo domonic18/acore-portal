@@ -45,7 +45,7 @@ export function QqGroup({
   const number = (
     <span
       data-testid="sidebar-qq-group-number"
-      className="text-[22px] font-bold leading-none tracking-wider text-highlight group-hover:text-highlight-strong"
+      className="text-2xl font-bold leading-none tracking-wider text-highlight group-hover:text-highlight-strong"
     >
       {qqGroup}
     </span>
@@ -79,17 +79,18 @@ export function QqGroup({
           type="button"
           onClick={copyGroup}
           data-testid="sidebar-qq-group-copy"
-          className="shrink-0 text-[11px] text-body hover:text-link"
+          className="shrink-0 text-2xs text-body hover:text-link"
         >
           {copied === "ok" ? "已复制" : "点击复制"}
         </button>
       </div>
-      <p data-testid="sidebar-qq-group-hint" className="mt-1.5 text-[12px] leading-5 text-body">
+      <p data-testid="sidebar-qq-group-hint" className="mt-1.5 text-xs leading-5 text-body">
         {qqGroupJoinUrl ? joinHint : copyHint}
       </p>
       {qqGroupQr && (
         <figure className="mt-3 flex flex-col items-center">
-          {/* 后台配置的任意图片地址(站内路径/外链),非构建期静态资源 */}
+          {/* 后台配置的任意图片地址(站内路径/外链),非构建期静态资源;
+              bg-white 是二维码容器的有意取色(扫码识别需要纯白留白区),不随主题(规则 26 ⑤) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={qqGroupQr}
@@ -97,7 +98,7 @@ export function QqGroup({
             data-testid="sidebar-qq-group-qr"
             className="h-40 w-40 rounded-lg border border-line bg-white p-1.5"
           />
-          <figcaption className="mt-1.5 text-[12px] text-body">扫码加群</figcaption>
+          <figcaption className="mt-1.5 text-xs text-body">扫码加群</figcaption>
         </figure>
       )}
     </SidebarCard>
