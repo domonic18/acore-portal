@@ -98,6 +98,8 @@ export async function getSettingsView(): Promise<SettingsView> {
         THEME_IDS.map((id) => [
           id,
           {
+            logoUrl: config.theme[`${id}.logoUrl`],
+            faviconUrl: config.theme[`${id}.faviconUrl`],
             headerBackgroundUrl: config.theme[`${id}.headerBackgroundUrl`],
             pageBackgroundUrl: config.theme[`${id}.pageBackgroundUrl`],
             panelBackgroundUrl: config.theme[`${id}.panelBackgroundUrl`],
