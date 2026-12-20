@@ -39,20 +39,20 @@ export function DashboardRecentOrders({ orders }: { orders: RecentOrder[] }) {
                 <Link
                   prefetch={false}
                   href={`/admin/orders/${o.id}`}
-                  className="rounded font-mono text-xs text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+                  className="rounded font-mono text-xs text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
                   {o.orderNo}
                 </Link>
               </Td>
-              <Td className="text-[#c4d9ec]">{displayUserName(o)}</Td>
-              <Td className="text-[#93b2ce]">{o.itemCount}</Td>
-              <Td className="font-medium text-[#e8c877]">{o.pointCost}</Td>
+              <Td className="text-foreground-soft">{displayUserName(o)}</Td>
+              <Td className="text-muted-foreground">{o.itemCount}</Td>
+              <Td className="font-medium text-warning">{o.pointCost}</Td>
               <Td>
                 <Badge tone={ORDER_STATUS_TONE[o.status as keyof typeof ORDER_STATUS_TONE] ?? "muted"}>
                   {ORDER_STATUS_LABEL[o.status as keyof typeof ORDER_STATUS_LABEL] ?? o.status}
                 </Badge>
               </Td>
-              <Td className="text-xs text-[#6482a3]">
+              <Td className="text-xs text-faint-foreground">
                 {formatDateTime(o.createdAt)}
               </Td>
             </Tr>

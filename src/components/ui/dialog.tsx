@@ -20,7 +20,7 @@ const DialogOverlay = React.forwardRef<
       ref={ref}
       {...props}
       className={cn(
-        "fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[4px]",
+        "fixed inset-0 z-50 bg-deep/70 backdrop-blur-[4px]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
       )}
@@ -39,7 +39,7 @@ const DialogContent = React.forwardRef<
         ref={ref}
         {...props}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-overlay border border-line-strong bg-popover p-5 shadow-overlay outline-none",
+          "fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-overlay border border-border-strong bg-popover p-5 shadow-overlay outline-none",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           className,
         )}
@@ -47,7 +47,7 @@ const DialogContent = React.forwardRef<
         {children}
         <DialogPrimitive.Close
           className={cn(
-            "absolute right-3 top-3 flex size-7 items-center justify-center rounded-md text-muted transition hover:bg-secondary hover:text-heading",
+            "absolute right-3 top-3 flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-secondary hover:text-foreground",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
           )}
         >
@@ -81,7 +81,7 @@ const DialogTitle = React.forwardRef<
     <DialogPrimitive.Title
       ref={ref}
       {...props}
-      className={cn("text-[15px] font-semibold text-heading", className)}
+      className={cn("text-[15px] font-semibold text-foreground", className)}
     />
   );
 });
@@ -94,7 +94,7 @@ const DialogDescription = React.forwardRef<
     <DialogPrimitive.Description
       ref={ref}
       {...props}
-      className={cn("text-[13px] leading-relaxed text-body", className)}
+      className={cn("text-[13px] leading-relaxed text-foreground-soft", className)}
     />
   );
 });

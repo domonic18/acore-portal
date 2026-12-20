@@ -110,7 +110,7 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
   return (
     <div className="flex flex-col gap-4">
       {dirty && (
-        <p className="rounded-lg border border-[#e8c877]/40 bg-[#e8c877]/10 px-3 py-2 text-[13px] text-[#e8c877]">
+        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-warning">
           有未保存的修改:未保存前刷新页面会丢失本次改动。
         </p>
       )}
@@ -122,16 +122,16 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
           return (
             <div
               key={rule.event}
-              className="rounded-xl border border-[#22385a] bg-[#0b1526] p-4"
+              className="rounded-xl border border-border bg-background p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[14px] font-semibold text-[#dcebf7]">{rule.label}</p>
-                <span className="font-mono text-[11px] text-[#6482a3]">{rule.event}</span>
+                <p className="text-[14px] font-semibold text-foreground">{rule.label}</p>
+                <span className="font-mono text-[11px] text-faint-foreground">{rule.event}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-end gap-4">
                 <label className="flex flex-col gap-1 text-[13px]">
-                  <span className="text-[#93b2ce]">分值</span>
+                  <span className="text-muted-foreground">分值</span>
                   <Input
                     type="number"
                     min={0}
@@ -145,25 +145,25 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
                   />
                 </label>
 
-                <label className="flex items-center gap-2 text-[13px] text-[#93b2ce]">
+                <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={draft.enabled}
                     aria-label={`${rule.label}启用`}
                     onChange={(e) => update(rule.event, { enabled: e.target.checked })}
-                    className="h-4 w-4 accent-[#6fb7e0]"
+                    className="h-4 w-4 accent-primary"
                   />
                   <span>启用</span>
                 </label>
               </div>
 
               {amountInvalid && (
-                <p role="alert" className="mt-2 text-[12px] text-[#eda9a9]">
+                <p role="alert" className="mt-2 text-[12px] text-destructive">
                   分值须是 0-{POINT_RULE_AMOUNT_MAX} 的整数。
                 </p>
               )}
 
-              <p className="mt-3 text-[12px] text-[#6482a3]">
+              <p className="mt-3 text-[12px] text-faint-foreground">
                 {rule.configured
                   ? `${rule.remark ?? "—"};停用后该事件不再发放积分。`
                   : "规则行缺失(历史环境未补种),保存后自动补种。"}
@@ -178,13 +178,13 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
           {busy ? "保存中…" : "保存规则"}
         </Button>
         {saved && !dirty && (
-          <span className="text-[13px] text-[#6ee7b7]">已保存,新的发放即刻按新规则执行。</span>
+          <span className="text-[13px] text-success">已保存,新的发放即刻按新规则执行。</span>
         )}
         {!dirty && !saved && (
-          <span className="text-[13px] text-[#6482a3]">当前配置已是最新。</span>
+          <span className="text-[13px] text-faint-foreground">当前配置已是最新。</span>
         )}
         {error && (
-          <span role="alert" className="text-[13px] text-[#eda9a9]">
+          <span role="alert" className="text-[13px] text-destructive">
             {error}
           </span>
         )}

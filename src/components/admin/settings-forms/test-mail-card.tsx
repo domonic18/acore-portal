@@ -37,11 +37,11 @@ export function TestMailCard() {
   return (
     <section
       data-testid="settings-testmail"
-      className="flex flex-col gap-3 rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <div>
-        <h2 className="font-semibold text-[#dcebf7]">测试发信</h2>
-        <p className="text-xs text-[#6482a3]">
+        <h2 className="font-semibold text-foreground">测试发信</h2>
+        <p className="text-xs text-faint-foreground">
           用当前 SMTP 配置直发一封测试邮件(不入发信队列),保存后即时生效
         </p>
       </div>
@@ -59,7 +59,7 @@ export function TestMailCard() {
         {result ? (
           <span
             data-testid="settings-testmail-result"
-            className={`text-sm ${result.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}
+            className={`text-sm ${result.ok ? "text-success" : "text-destructive"}`}
           >
             {result.text}
           </span>

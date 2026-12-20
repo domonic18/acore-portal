@@ -26,7 +26,7 @@ export function ServiceTrafficHourChart({
 }) {
   if (points.length === 0) {
     return (
-      <div className="flex h-[96px] items-center justify-center text-[13px] text-muted">
+      <div className="flex h-[96px] items-center justify-center text-[13px] text-muted-foreground">
         暂无数据。
       </div>
     );

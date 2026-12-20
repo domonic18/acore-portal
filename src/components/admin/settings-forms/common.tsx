@@ -64,7 +64,7 @@ export function TextRow({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-      <span className="w-56 shrink-0 text-[#93b2ce]">{label}</span>
+      <span className="w-56 shrink-0 text-muted-foreground">{label}</span>
       <Input
         data-testid={testid}
         type={type}
@@ -94,14 +94,14 @@ export function TextAreaRow({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm md:flex-row md:gap-3">
-      <span className="w-56 shrink-0 text-[#93b2ce]">{label}</span>
+      <span className="w-56 shrink-0 text-muted-foreground">{label}</span>
       <textarea
         data-testid={testid}
         value={value}
         rows={rows}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full max-w-xl rounded-lg border border-[#22385a] bg-[#0d1828] px-2.5 py-1.5 text-sm text-[#dcebf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+        className="w-full max-w-xl rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
       />
     </label>
   );
@@ -123,9 +123,9 @@ export function CheckRow({
   return (
     <label className="flex items-center gap-3 text-sm">
       <Switch data-testid={testid} checked={checked} onChange={onChange} ariaLabel={label} />
-      <span className="text-[#93b2ce]">
+      <span className="text-muted-foreground">
         {label}
-        {hint ? <span className="ml-2 text-xs text-[#6482a3]">{hint}</span> : null}
+        {hint ? <span className="ml-2 text-xs text-faint-foreground">{hint}</span> : null}
       </span>
     </label>
   );
@@ -145,11 +145,11 @@ export function GroupSection({
   return (
     <section
       data-testid={`settings-group-${name}`}
-      className="flex flex-col gap-3 rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <div>
-        <h2 className="font-semibold text-[#dcebf7]">{title}</h2>
-        <p className="text-xs text-[#6482a3]">{description}</p>
+        <h2 className="font-semibold text-foreground">{title}</h2>
+        <p className="text-xs text-faint-foreground">{description}</p>
       </div>
       {children}
     </section>
@@ -211,12 +211,12 @@ export function SaveBar({
         {busy ? "保存中…" : "保存"}
       </Button>
       {saved ? (
-        <span data-testid={`settings-result-${group}`} className="text-sm text-[#6ee7b7]">
+        <span data-testid={`settings-result-${group}`} className="text-sm text-success">
           已保存,即时生效
         </span>
       ) : null}
       {error ? (
-        <span data-testid={`settings-result-${group}`} className="text-sm text-[#eda9a9]">
+        <span data-testid={`settings-result-${group}`} className="text-sm text-destructive">
           {error}
         </span>
       ) : null}

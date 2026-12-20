@@ -213,13 +213,13 @@ export function SidebarManager({
           {busy ? "保存中…" : "保存全部"}
         </Button>
         {saved && !dirty ? (
-          <span data-testid="sidebar-save-result" className="text-sm text-[#6ee7b7]">
+          <span data-testid="sidebar-save-result" className="text-sm text-success">
             已保存,即时生效
           </span>
         ) : null}
-        {dirty ? <span className="text-sm text-[#e8c877]">有未保存的修改</span> : null}
+        {dirty ? <span className="text-sm text-warning">有未保存的修改</span> : null}
         {error ? (
-          <span data-testid="sidebar-error" role="alert" className="text-sm text-[#eda9a9]">
+          <span data-testid="sidebar-error" role="alert" className="text-sm text-destructive">
             {error}
           </span>
         ) : null}
@@ -227,16 +227,16 @@ export function SidebarManager({
 
       <section
         data-testid="sidebar-cards-section"
-        className="flex flex-col gap-2 rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+        className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
       >
         <div>
-          <h2 className="font-semibold text-[#dcebf7]">自定义快捷卡</h2>
-          <p className="text-xs text-[#6482a3]">
+          <h2 className="font-semibold text-foreground">自定义快捷卡</h2>
+          <p className="text-xs text-faint-foreground">
             显示在前台侧栏上方,按下列顺序;点击「编辑」修改标题、说明与链接,空白链接行保存时自动忽略。
           </p>
         </div>
         {cards.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-8 text-center text-[#6482a3]">
+          <p className="rounded-xl border border-dashed border-border px-6 py-8 text-center text-faint-foreground">
             暂无快捷卡;点击「添加快捷卡」创建(如:客户端下载、YY 频道)。
           </p>
         ) : (
@@ -267,11 +267,11 @@ export function SidebarManager({
 
       <section
         data-testid="sidebar-components-section"
-        className="flex flex-col gap-3 rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
       >
         <div>
-          <h2 className="font-semibold text-[#dcebf7]">内置组件</h2>
-          <p className="text-xs text-[#6482a3]">
+          <h2 className="font-semibold text-foreground">内置组件</h2>
+          <p className="text-xs text-faint-foreground">
             系统功能卡,显示在前台侧栏下方、快捷卡之后;内容由系统自动生成、不可编辑,只选择在哪些页面显示(全部取消 = 全站隐藏)。
           </p>
         </div>
@@ -279,14 +279,14 @@ export function SidebarManager({
           <div
             key={key}
             data-testid={`sidebar-comp-${key}`}
-            className="flex flex-wrap items-center gap-3 border-t border-[#1b2f4d] pt-3 first:border-t-0 first:pt-0"
+            className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-3 first:border-t-0 first:pt-0"
           >
-            <span className="rounded bg-[#6fb7e0]/15 px-1.5 py-0.5 text-[11px] text-[#a8d9f5]">
+            <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] text-primary-bright">
               内置
             </span>
             <div className="w-44 shrink-0">
-              <span className="text-sm text-[#dcebf7]">{SIDEBAR_COMPONENT_META[key].label}</span>
-              <p className="text-xs text-[#6482a3]">{SIDEBAR_COMPONENT_META[key].description}</p>
+              <span className="text-sm text-foreground">{SIDEBAR_COMPONENT_META[key].label}</span>
+              <p className="text-xs text-faint-foreground">{SIDEBAR_COMPONENT_META[key].description}</p>
             </div>
             <PageChips
               idPrefix={`sidebar-comp-${key}`}

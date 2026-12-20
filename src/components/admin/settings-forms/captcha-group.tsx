@@ -35,7 +35,7 @@ export function CaptchaGroup({ view }: { view: SettingsView["captcha"] }) {
         <p
           role="alert"
           data-testid="settings-warn-captcha-misconfigured"
-          className="rounded border border-[#5a2b2b] bg-[#2a1414] px-3 py-2 text-sm text-[#eda9a9]"
+          className="rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           人机验证已启用但配置缺失,当前实际未生效(登录端点已失败关闭)。
         </p>
@@ -47,7 +47,7 @@ export function CaptchaGroup({ view }: { view: SettingsView["captcha"] }) {
         onChange={setAppId}
       />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">AppSecretKey</span>
+        <span className="w-56 shrink-0 text-muted-foreground">AppSecretKey</span>
         <SecretInput
           testid="settings-field-captcha-appSecret"
           configured={view.appSecretConfigured}
@@ -62,7 +62,7 @@ export function CaptchaGroup({ view }: { view: SettingsView["captcha"] }) {
         onChange={setSecretId}
       />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-        <span className="w-56 shrink-0 text-[#93b2ce]">SecretKey</span>
+        <span className="w-56 shrink-0 text-muted-foreground">SecretKey</span>
         <SecretInput
           testid="settings-field-captcha-secretKey"
           configured={view.secretKeyConfigured}

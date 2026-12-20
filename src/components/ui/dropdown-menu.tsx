@@ -19,7 +19,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         {...props}
         className={cn(
-          "z-50 min-w-50 overflow-hidden rounded-overlay border border-line-strong bg-popover p-1.5 text-foreground shadow-pop",
+          "z-50 min-w-50 overflow-hidden rounded-overlay border border-border-strong bg-popover p-1.5 text-foreground shadow-pop",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           className,
         )}
@@ -36,8 +36,8 @@ function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       {...props}
       className={cn(
-        "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-[13px] text-foreground outline-none data-[highlighted]:bg-panel data-[highlighted]:text-heading data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted",
+        "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-[13px] text-foreground outline-none data-[highlighted]:bg-hover data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         className,
       )}
     />
@@ -51,7 +51,7 @@ function DropdownMenuLabel({
   return (
     <DropdownMenuPrimitive.Label
       {...props}
-      className={cn("px-2 pb-1 pt-1.5 text-[11px] text-muted", className)}
+      className={cn("px-2 pb-1 pt-1.5 text-[11px] text-muted-foreground", className)}
     />
   );
 }
@@ -63,7 +63,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       {...props}
-      className={cn("-mx-1.5 my-1.5 h-px bg-line", className)}
+      className={cn("-mx-1.5 my-1.5 h-px bg-border", className)}
     />
   );
 }

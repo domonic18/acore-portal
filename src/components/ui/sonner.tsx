@@ -16,8 +16,8 @@ export function Toaster() {
       toastOptions={{
         classNames: {
           toast: "!shadow-pop !text-[13px]",
-          title: "!text-heading !font-semibold",
-          description: "!text-body",
+          title: "!text-foreground !font-semibold",
+          description: "!text-foreground-soft",
         },
       }}
     />
