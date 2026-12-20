@@ -11,7 +11,7 @@ export default async function PointsPage() {
     return (
       <main className="flex flex-col gap-4">
         <h1 className="text-2xl font-bold">积分</h1>
-        <p role="alert" className="rounded border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-400">
+        <p role="alert" className="rounded border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn">
           积分数据暂不可用,请稍后重试。
         </p>
       </main>

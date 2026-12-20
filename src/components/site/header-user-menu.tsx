@@ -49,7 +49,7 @@ export function HeaderUserMenu({
       <DropdownMenuTrigger
         data-testid="user-menu-button"
         aria-label="账户菜单"
-        className="flex items-center rounded-full border border-line-strong hover:border-highlight/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="flex items-center rounded-full border border-line-strong hover:border-highlight/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         <UserAvatar name={avatarName} className="h-9 w-9 text-base" />
       </DropdownMenuTrigger>

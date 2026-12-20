@@ -25,7 +25,7 @@ export default async function CharactersPage() {
     <main className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">我的角色</h1>
       {error ? (
-        <p role="alert" className="rounded border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-400">
+        <p role="alert" className="rounded border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn">
           {error}
         </p>
       ) : characters.length === 0 ? (
@@ -66,12 +66,12 @@ export default async function CharactersPage() {
                 </span>
                 <span
                   className={`flex shrink-0 items-center gap-1.5 text-xs ${
-                    c.online ? "text-green-400" : "text-muted"
+                    c.online ? "text-ok-text" : "text-muted"
                   }`}
                 >
                   <span
                     aria-hidden
-                    className={`h-1.5 w-1.5 rounded-full ${c.online ? "bg-green-400" : "bg-muted"}`}
+                    className={`h-1.5 w-1.5 rounded-full ${c.online ? "bg-ok" : "bg-muted"}`}
                   />
                   {c.online ? "在线" : "离线"}
                 </span>
