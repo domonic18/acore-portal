@@ -43,38 +43,38 @@ export function KpiCard({
   hideDelta?: boolean;
 }) {
   const toneCls = {
-    accent: "text-[#6fb7e0]",
-    warn: "text-[#e8c877]",
-    danger: "text-[#eda9a9]",
-    ok: "text-[#6ee7b7]",
+    accent: "text-primary",
+    warn: "text-warning",
+    danger: "text-destructive",
+    ok: "text-success",
   }[tone];
 
   const { delta } = metric;
   const deltaTone =
     delta === null
-      ? "text-[#6482a3]"
+      ? "text-faint-foreground"
       : delta > 0
-        ? "text-[#6ee7b7]"
+        ? "text-success"
         : delta < 0
-          ? "text-[#eda9a9]"
-          : "text-[#6482a3]";
+          ? "text-destructive"
+          : "text-faint-foreground";
   const DeltaIcon =
     delta === null || delta === 0 ? Minus : delta > 0 ? ArrowUpRight : ArrowDownRight;
 
   return (
     <div
       data-testid={testid}
-      className="flex flex-col justify-between rounded-xl border border-[#22385a] bg-[#13233a] p-4"
+      className="flex flex-col justify-between rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[12px] text-[#6482a3]">{label}</span>
+        <span className="text-[12px] text-faint-foreground">{label}</span>
         {icon && (
           <span className={`shrink-0 [&>svg]:h-4.5 [&>svg]:w-4.5 ${toneCls}`}>{icon}</span>
         )}
       </div>
 
       <div className="mt-1.5 flex items-end justify-between gap-2">
-        <span className="text-[26px] leading-8 font-bold text-[#dcebf7]">
+        <span className="text-[26px] leading-8 font-bold text-foreground">
           {formatNumber(metric.value)}
         </span>
         {spark && spark.length > 1 && (
@@ -89,7 +89,7 @@ export function KpiCard({
             {delta === null ? "环比 —" : `环比 ${delta > 0 ? "+" : ""}${delta}%`}
           </span>
         )}
-        {hint && <span className="text-[#6482a3]">{hint}</span>}
+        {hint && <span className="text-faint-foreground">{hint}</span>}
       </div>
     </div>
   );

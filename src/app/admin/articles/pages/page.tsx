@@ -10,7 +10,7 @@ import { FOCUS_RING } from "@/components/ui/admin-tokens";
 /** 静态页列表(T032,FR-216):含 draft;行内编辑/删除;新建入口 */
 export default async function AdminPagesPage() {
   const items = await listAdminPages();
-  const linkCls = `rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`;
+  const linkCls = `rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -19,7 +19,7 @@ export default async function AdminPagesPage() {
         </ButtonLink>
       </div>
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           暂无静态页。
         </p>
       ) : (
@@ -44,14 +44,14 @@ export default async function AdminPagesPage() {
                       {p.title}
                     </Link>
                   </Td>
-                  <Td className="font-mono text-xs text-[#93b2ce]">/{p.slug}</Td>
+                  <Td className="font-mono text-xs text-muted-foreground">/{p.slug}</Td>
                   <Td>
                     <Badge tone={p.status === "published" ? "ok" : "muted"}>
                       {p.status === "published" ? "已发布" : "草稿"}
                     </Badge>
                   </Td>
-                  <Td className="text-[#93b2ce]">{p.sortOrder}</Td>
-                  <Td className="whitespace-nowrap text-xs text-[#6482a3]">{p.updatedAt.slice(0, 10)}</Td>
+                  <Td className="text-muted-foreground">{p.sortOrder}</Td>
+                  <Td className="whitespace-nowrap text-xs text-faint-foreground">{p.updatedAt.slice(0, 10)}</Td>
                   <Td>
                     <div className="flex items-center gap-2">
                       <Link prefetch={false} href={`/admin/articles/pages/${p.id}`} className={linkCls}>

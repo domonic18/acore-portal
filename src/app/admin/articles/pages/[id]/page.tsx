@@ -22,11 +22,11 @@ export default async function AdminPageEditPage({ params }: { params: { id: stri
   const systemGenerated = SYSTEM_GENERATED_PAGE_SLUGS.includes(page.slug);
   const groups = systemGenerated ? await getSiteMapPageView() : null;
   const core = CORE_PAGE_SLUGS.includes(page.slug);
-  const backLinkCls = `rounded text-sm text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`;
+  const backLinkCls = `rounded text-sm text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-[#dcebf7]">编辑静态页</h1>
+        <h1 className="text-2xl font-bold text-foreground">编辑静态页</h1>
         <Link href={`/${page.slug}`} className={backLinkCls}>
           前台查看 ↗
         </Link>
@@ -38,7 +38,7 @@ export default async function AdminPageEditPage({ params }: { params: { id: stri
         <Card>
           <CardHeader title="系统生成内容(前台实时显示)" />
           <CardBody>
-            <p className="text-[13px] leading-6 text-[#93b2ce]">
+            <p className="text-[13px] leading-6 text-muted-foreground">
               下列链接按栏目、论坛版块与商城分类自动生成,新增或改名后立即生效,无需在此维护;
               正文编辑器只用于撰写显示在链接上方的导语。
             </p>

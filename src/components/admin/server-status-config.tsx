@@ -48,11 +48,11 @@ export function ServerStatusConfigForm({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-[#22385a] bg-[#13233a] p-4">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
       <label className="flex items-center justify-between gap-3 text-sm">
         <span>
-          <span className="block text-[#dcebf7]">状态卡展示开关</span>
-          <span className="text-xs text-[#6482a3]">
+          <span className="block text-foreground">状态卡展示开关</span>
+          <span className="text-xs text-faint-foreground">
             关闭后 /api/status 返回 enabled:false,首页状态卡整卡隐藏
           </span>
         </span>
@@ -65,8 +65,8 @@ export function ServerStatusConfigForm({
 
       <label className="flex items-center justify-between gap-3 text-sm">
         <span>
-          <span className="block text-[#dcebf7]">维护模式</span>
-          <span className="text-xs text-[#6482a3]">开启后状态卡显示「维护模式」徽标</span>
+          <span className="block text-foreground">维护模式</span>
+          <span className="text-xs text-faint-foreground">开启后状态卡显示「维护模式」徽标</span>
         </span>
         <Switch
           checked={maintenance}
@@ -75,17 +75,17 @@ export function ServerStatusConfigForm({
         />
       </label>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#22385a]/70 bg-[#0b1526]/60 px-3 py-2 text-sm">
-        <span className="text-[#93b2ce]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2 text-sm">
+        <span className="text-muted-foreground">
           当前渐进阶段:
-          <span className="ml-1 text-[#dcebf7]">{currentNodeTitle ?? "未设置(回退末位开放节点)"}</span>
+          <span className="ml-1 text-foreground">{currentNodeTitle ?? "未设置(回退末位开放节点)"}</span>
         </span>
-        <span className="text-xs text-[#6482a3]">
+        <span className="text-xs text-faint-foreground">
           唯一配置入口在{" "}
           <Link
             prefetch={false}
             href="/admin/progression"
-            className="rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+            className="rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             渐进计划(设为当前)
           </Link>
@@ -102,8 +102,8 @@ export function ServerStatusConfigForm({
         >
           保存配置
         </Button>
-        {saved && <span className="text-xs text-[#6ee7b7]">已保存,即时生效。</span>}
-        {error && <span className="text-xs text-[#eda9a9]">{error}</span>}
+        {saved && <span className="text-xs text-success">已保存,即时生效。</span>}
+        {error && <span className="text-xs text-destructive">{error}</span>}
       </div>
     </div>
   );

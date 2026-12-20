@@ -15,44 +15,44 @@ export default async function AdminServerStatusPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl border border-[#22385a] bg-[#13233a] p-4 text-sm">
-        <h2 className="mb-2 font-semibold text-[#dcebf7]">实时读数(只读)</h2>
+      <section className="rounded-xl border border-border bg-card p-4 text-sm">
+        <h2 className="mb-2 font-semibold text-foreground">实时读数(只读)</h2>
         {status.enabled ? (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-[#93b2ce] md:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-muted-foreground md:grid-cols-4">
             <div>
               运行:
-              <span className="text-[#dcebf7]">
+              <span className="text-foreground">
                 {status.online ? "在线" : "离线"}
                 {status.degraded ? "(数据延迟)" : ""}
               </span>
             </div>
             <div>
-              在线:<span className="text-[#dcebf7]">{status.onlineCount ?? "--"}</span>
+              在线:<span className="text-foreground">{status.onlineCount ?? "--"}</span>
             </div>
             <div>
               阵营比:
-              <span className="text-[#dcebf7]">
+              <span className="text-foreground">
                 {status.allianceCount ?? "--"} : {status.hordeCount ?? "--"}
               </span>
             </div>
             <div>
-              登录队列:<span className="text-[#dcebf7]">{status.queueCount ?? "N/A"}</span>
+              登录队列:<span className="text-foreground">{status.queueCount ?? "N/A"}</span>
             </div>
             <div>
-              今日峰值:<span className="text-[#dcebf7]">{status.todayPeak ?? "--"}</span>
+              今日峰值:<span className="text-foreground">{status.todayPeak ?? "--"}</span>
             </div>
             <div>
-              角色总数:<span className="text-[#dcebf7]">{status.charTotal ?? "--"}</span>
+              角色总数:<span className="text-foreground">{status.charTotal ?? "--"}</span>
             </div>
             <div>
-              今日新注册:<span className="text-[#dcebf7]">{status.todayNewChars ?? "--"}</span>
+              今日新注册:<span className="text-foreground">{status.todayNewChars ?? "--"}</span>
             </div>
             <div>
-              当前阶段:<span className="text-[#dcebf7]">{status.currentStage ?? "待定"}</span>
+              当前阶段:<span className="text-foreground">{status.currentStage ?? "待定"}</span>
             </div>
           </dl>
         ) : (
-          <p className="text-[#6482a3]">状态卡展示已关闭,开启后此处显示实时读数。</p>
+          <p className="text-faint-foreground">状态卡展示已关闭,开启后此处显示实时读数。</p>
         )}
       </section>
 

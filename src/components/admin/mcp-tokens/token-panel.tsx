@@ -53,21 +53,21 @@ export function TokenPanel({
   const scope = token.scope ?? MCP_SCOPE.WRITE;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel-strong p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[14px] font-semibold text-heading">访问令牌</h2>
+        <h2 className="text-[14px] font-semibold text-foreground">访问令牌</h2>
         <span
           data-testid="mcp-token-status"
-          className={token.configured ? "text-[13px] text-ok-bright" : "text-[13px] text-muted"}
+          className={token.configured ? "text-[13px] text-success" : "text-[13px] text-muted-foreground"}
         >
           {token.configured ? "生效中" : "未配置"}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel-inset px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-deep px-3 py-2.5">
         <code
           data-testid="mcp-token-masked"
-          className="min-w-0 flex-1 break-all font-mono text-[13px] text-heading"
+          className="min-w-0 flex-1 break-all font-mono text-[13px] text-foreground"
         >
           {token.maskedToken || "—"}
         </code>
@@ -106,12 +106,12 @@ export function TokenPanel({
             {busy === "rotate" ? "轮换中…" : "轮换令牌"}
           </Button>
         )}
-        {copied && <span className="text-[13px] text-ok-bright">已复制到剪贴板</span>}
+        {copied && <span className="text-[13px] text-success">已复制到剪贴板</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] text-muted">作用域</span>
-        <div className="inline-flex overflow-hidden rounded-lg border border-line">
+        <span className="text-[13px] text-muted-foreground">作用域</span>
+        <div className="inline-flex overflow-hidden rounded-lg border border-border">
           {(["read", "write"] as const).map((value) => (
             <button
               key={value}
@@ -122,39 +122,39 @@ export function TokenPanel({
               onClick={() => void onScopeChange(value)}
               className={`px-3 py-1 text-[12.5px] disabled:opacity-60 ${
                 scope === value
-                  ? "bg-[#164a6e] font-semibold text-[#cfe9fb]"
-                  : "bg-panel-inset text-muted hover:text-heading"
+                  ? "bg-primary/30 font-semibold text-primary-bright"
+                  : "bg-deep text-muted-foreground hover:text-foreground"
               }`}
             >
               {SCOPE_LABEL[value]}
             </button>
           ))}
         </div>
-        <span className="text-[12px] text-muted">切换即时生效,无需轮换;只读令牌调写工具返回 403</span>
+        <span className="text-[12px] text-muted-foreground">切换即时生效,无需轮换;只读令牌调写工具返回 403</span>
       </div>
 
       <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
         <div className="flex gap-2">
-          <dt className="text-muted">有效期</dt>
-          <dd className="text-body">长期有效(无过期)</dd>
+          <dt className="text-muted-foreground">有效期</dt>
+          <dd className="text-foreground-soft">长期有效(无过期)</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="text-muted">签发时刻</dt>
-          <dd className="text-body">{token.issuedAt ? formatDateTime(token.issuedAt) : "—"}</dd>
+          <dt className="text-muted-foreground">签发时刻</dt>
+          <dd className="text-foreground-soft">{token.issuedAt ? formatDateTime(token.issuedAt) : "—"}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="text-muted">绑定管理员</dt>
-          <dd className="text-body">{token.adminUserId || "—"}</dd>
+          <dt className="text-muted-foreground">绑定管理员</dt>
+          <dd className="text-foreground-soft">{token.adminUserId || "—"}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="text-muted">今日调用</dt>
-          <dd className="text-body">
+          <dt className="text-muted-foreground">今日调用</dt>
+          <dd className="text-foreground-soft">
             {todayCalls} / {token.dailyLimit}
           </dd>
         </div>
       </dl>
 
-      <p className="text-[12px] text-muted">
+      <p className="text-[12px] text-muted-foreground">
         令牌等同管理员凭证,泄露请立即轮换(旧令牌即时失效);明文仅管理员会话可取,取回动作留审计。
       </p>
     </section>

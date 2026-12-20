@@ -44,8 +44,8 @@ export function CarouselSettingsForm({ initial }: { initial: { carouselIntervalS
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-[#dcebf7]">轮播设置</h2>
-      <p className="text-xs text-[#6482a3]">
+      <h2 className="text-lg font-semibold text-foreground">轮播设置</h2>
+      <p className="text-xs text-faint-foreground">
         首页轮播自动切换间隔(1-60 秒);物料仅一张时不轮播。
       </p>
       <form
@@ -55,7 +55,7 @@ export function CarouselSettingsForm({ initial }: { initial: { carouselIntervalS
           void save();
         }}
       >
-        <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           轮播间隔(秒)
           <Input
             type="number"
@@ -68,9 +68,9 @@ export function CarouselSettingsForm({ initial }: { initial: { carouselIntervalS
           保存
         </Button>
       </form>
-      {ok && <p className="text-xs text-[#6ee7b7]">已保存,首页即时生效。</p>}
+      {ok && <p className="text-xs text-success">已保存,首页即时生效。</p>}
       {error && (
-        <p role="alert" className="text-sm text-[#eda9a9]">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

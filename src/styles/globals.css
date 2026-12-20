@@ -161,6 +161,10 @@
  * 跟随,勿在 wlk 块重复声明。后台控制台经 [data-admin-scope] 覆写为 admin hex;
  * Radix Portal 弹层挂在 body、不在 admin 子树内,由调用方在弹层根元素补
  * data-admin-scope 属性获得同款令牌。
+ * 后台代码与 ui/ 基件**只消费这一层**(text-foreground / text-muted-foreground /
+ * text-faint-foreground / border-border / bg-card …),不直连站点 --theme-* 桥接类
+ * (text-body / border-line …)——那层在后台作用域不被覆写,会随站点主题漂移;
+ * 守卫 tests/unit/style-token-guard.test.ts。
  */
 :root {
   --background: var(--theme-page);
@@ -180,10 +184,18 @@
   --border-strong: var(--theme-line-strong);
   --hover: var(--theme-surface-hover);
   --primary-bright: var(--theme-link-hover);
+  /* 次级正文 / 深底(遮罩·内嵌暗块) / 浅内嵌块(进度槽·小标签):后台消费面在业务组件,
+   * 前台取主题等价物,后台经 [data-admin-scope] 钉为控制台 hex(2026-12-20 样式评审 T0a) */
+  --foreground-soft: var(--theme-body);
+  --deep: var(--theme-deep);
+  --inset: var(--theme-chip);
   --success: #6ee7b7;
   --success-solid: #34d399;
   --warning: #e8c877;
   --destructive: #eda9a9;
+  /* 状态色的悬停提亮档(与 --primary-bright 同构) */
+  --success-bright: #a7f3d0;
+  --destructive-bright: #f3c5c5;
   /* 弹层规格:控件圆角 8px / 弹层圆角 10px(设计稿 2026-11-26) */
   --radius-control: 0.5rem;
   --radius-overlay: 0.625rem;
@@ -206,12 +218,17 @@
   --border-strong: #3a587e;
   --hover: #16283f;
   --primary-bright: #a8d9f5;
+  --foreground-soft: #c4d9ec;
+  --deep: #081120;
+  --inset: #1d3252;
+  --success-bright: #a7f3d0;
+  --destructive-bright: #f3c5c5;
 }
 
 /* ---------- Tailwind 工具类桥接 ---------- */
 @theme inline {
   --color-page: var(--theme-page);
-  --color-deep: var(--theme-deep);
+  --color-deep: var(--deep);
   --color-header: var(--theme-header);
   --color-footer: var(--theme-footer);
   --color-panel: var(--theme-panel);
@@ -282,10 +299,14 @@
   --color-border-strong: var(--border-strong);
   --color-hover: var(--hover);
   --color-primary-bright: var(--primary-bright);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-inset: var(--inset);
   --color-success: var(--success);
   --color-success-solid: var(--success-solid);
+  --color-success-bright: var(--success-bright);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
+  --color-destructive-bright: var(--destructive-bright);
   --radius-control: var(--radius-control);
   --radius-overlay: var(--radius-overlay);
 

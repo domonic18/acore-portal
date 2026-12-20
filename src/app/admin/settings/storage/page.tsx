@@ -10,7 +10,7 @@ export default async function AdminSettingsStoragePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-[13px] text-muted-foreground">
         对象存储与备份策略:COS 以桶名为开关(桶名留空=整组不生效),密钥只写不读;
         保留期即备份脚本的运行契约。
       </p>

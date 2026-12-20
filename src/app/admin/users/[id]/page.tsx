@@ -29,15 +29,15 @@ export default async function AdminUserDetailPage({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-[#dcebf7]">{displayUserName(user)}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{displayUserName(user)}</h1>
           <RoleBadge role={user.role} className="text-[13px]" />
-          <span className="text-sm font-medium text-[#e8c877]">
+          <span className="text-sm font-medium text-warning">
             余额 {user.balance} 积分
           </span>
           <Link
             prefetch={false}
             href="/admin/users"
-            className="rounded text-sm text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb7e0]/60"
+            className="rounded text-sm text-primary underline-offset-2 hover:text-primary-bright hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             ← 返回列表
           </Link>
@@ -46,30 +46,30 @@ export default async function AdminUserDetailPage({
         <RoleAssign userId={user.id.toString()} role={user.role} />
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-[#22385a] bg-[#13233a] p-4 text-sm md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-border bg-card p-4 text-sm md:grid-cols-4">
         <div>
-          <dt className="text-[#6482a3]">昵称</dt>
-          <dd className="text-[#dcebf7]">{user.nickname ?? "—"}</dd>
+          <dt className="text-faint-foreground">昵称</dt>
+          <dd className="text-foreground">{user.nickname ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-[#6482a3]">用户名</dt>
-          <dd className="font-mono text-[#dcebf7]">{user.username}</dd>
+          <dt className="text-faint-foreground">用户名</dt>
+          <dd className="font-mono text-foreground">{user.username}</dd>
         </div>
         <div>
-          <dt className="text-[#6482a3]">邮箱</dt>
-          <dd className="text-[#dcebf7]">{user.email}</dd>
+          <dt className="text-faint-foreground">邮箱</dt>
+          <dd className="text-foreground">{user.email}</dd>
         </div>
         <div>
-          <dt className="text-[#6482a3]">状态</dt>
-          <dd className="text-[#dcebf7]">{user.status}</dd>
+          <dt className="text-faint-foreground">状态</dt>
+          <dd className="text-foreground">{user.status}</dd>
         </div>
         <div>
-          <dt className="text-[#6482a3]">WP 用户 ID</dt>
-          <dd className="font-mono text-[#dcebf7]">{user.wpUserId ?? "—"}</dd>
+          <dt className="text-faint-foreground">WP 用户 ID</dt>
+          <dd className="font-mono text-foreground">{user.wpUserId ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-[#6482a3]">注册时间</dt>
-          <dd className="text-[#dcebf7]">{formatDateTime(user.createdAt)}</dd>
+          <dt className="text-faint-foreground">注册时间</dt>
+          <dd className="text-foreground">{formatDateTime(user.createdAt)}</dd>
         </div>
       </dl>
 
@@ -79,18 +79,18 @@ export default async function AdminUserDetailPage({
       />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-[#dcebf7]">已获徽章</h2>
+        <h2 className="text-[14px] font-semibold text-foreground">已获徽章</h2>
         {user.badges.length === 0 ? (
-          <p className="text-sm text-[#6482a3]">暂无徽章。</p>
+          <p className="text-sm text-faint-foreground">暂无徽章。</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {user.badges.map((g) => (
               <li
                 key={g.id}
-                className="rounded-full border border-[#e8c877]/30 bg-[#e8c877]/10 px-3 py-1 text-sm text-[#e8c877]"
+                className="rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-sm text-warning"
               >
                 {g.name}(Lv.{g.level})
-                <span className="ml-2 whitespace-nowrap text-xs text-[#6482a3]">
+                <span className="ml-2 whitespace-nowrap text-xs text-faint-foreground">
                   {formatDate(g.grantedAt)}
                 </span>
               </li>
@@ -100,9 +100,9 @@ export default async function AdminUserDetailPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-[#dcebf7]">最近流水(10 条)</h2>
+        <h2 className="text-[14px] font-semibold text-foreground">最近流水(10 条)</h2>
         {user.recentTransactions.length === 0 ? (
-          <p className="text-sm text-[#6482a3]">暂无流水。</p>
+          <p className="text-sm text-faint-foreground">暂无流水。</p>
         ) : (
           <Table>
             <THead>
@@ -117,19 +117,19 @@ export default async function AdminUserDetailPage({
             <tbody>
               {user.recentTransactions.map((t) => (
                 <Tr key={t.id}>
-                  <Td className="whitespace-nowrap text-[#dcebf7]">
+                  <Td className="whitespace-nowrap text-foreground">
                     {POINT_TX_TYPE_LABEL[t.type as keyof typeof POINT_TX_TYPE_LABEL] ?? t.type}
                   </Td>
                   <Td
                     className={`whitespace-nowrap font-mono ${
-                      t.amount >= 0 ? "text-[#6ee7b7]" : "text-[#eda9a9]"
+                      t.amount >= 0 ? "text-success" : "text-destructive"
                     }`}
                   >
                     {t.amount >= 0 ? `+${t.amount}` : t.amount}
                   </Td>
-                  <Td className="whitespace-nowrap text-[#dcebf7]">{t.balanceAfter}</Td>
-                  <Td className="min-w-0 text-[#6482a3]">{t.remark ?? "—"}</Td>
-                  <Td className="whitespace-nowrap text-xs text-[#6482a3]">
+                  <Td className="whitespace-nowrap text-foreground">{t.balanceAfter}</Td>
+                  <Td className="min-w-0 text-faint-foreground">{t.remark ?? "—"}</Td>
+                  <Td className="whitespace-nowrap text-xs text-faint-foreground">
                     {formatDateTime(t.createdAt)}
                   </Td>
                 </Tr>

@@ -86,12 +86,12 @@ function AssetEditor({
   error: string | null;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
-      <p className="text-[11.5px] leading-relaxed text-muted">
+    <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
+      <p className="text-[11.5px] leading-relaxed text-muted-foreground">
         {THEME_LABELS[id]} 的背景图:留空 = 回落「设置 → 常规 → 站点外观」的通用背景(面板位无回落项,留空 = 纯色底)。
       </p>
       <div className="flex flex-col gap-2">
-        <span className="flex flex-col gap-1 text-[11.5px] text-muted">
+        <span className="flex flex-col gap-1 text-[11.5px] text-muted-foreground">
           页头背景图
           <span data-testid={`theme-asset-${id}-header`}>
             <MediaPickerField
@@ -100,7 +100,7 @@ function AssetEditor({
             />
           </span>
         </span>
-        <span className="flex flex-col gap-1 text-[11.5px] text-muted">
+        <span className="flex flex-col gap-1 text-[11.5px] text-muted-foreground">
           页面背景图
           <span data-testid={`theme-asset-${id}-page`}>
             <MediaPickerField
@@ -109,7 +109,7 @@ function AssetEditor({
             />
           </span>
         </span>
-        <span className="flex flex-col gap-1 text-[11.5px] text-muted">
+        <span className="flex flex-col gap-1 text-[11.5px] text-muted-foreground">
           内容面板背景图
           <span data-testid={`theme-asset-${id}-panel`}>
             <MediaPickerField
@@ -131,11 +131,11 @@ function AssetEditor({
           {busy ? "保存中…" : "保存背景图"}
         </Button>
         {error ? (
-          <span role="alert" className="text-[11.5px] text-danger">
+          <span role="alert" className="text-[11.5px] text-destructive">
             {error}
           </span>
         ) : saved ? (
-          <span className="text-[11.5px] text-ok-bright">已保存,即时生效</span>
+          <span className="text-[11.5px] text-success">已保存,即时生效</span>
         ) : null}
       </div>
     </div>
@@ -207,7 +207,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-[13px] text-muted-foreground">
         全站配色主题;切换即时生效(刷新前台即换肤)。缩略图为该主题的站点概貌,更多主题后续在此扩充。
       </p>
 
@@ -218,29 +218,29 @@ export function ThemeManager({ view }: { view: ThemeView }) {
             <section
               key={id}
               data-testid={`theme-card-${id}`}
-              className={`overflow-hidden rounded-xl border bg-panel-strong ${
-                isActive ? "border-highlight/50" : "border-line"
+              className={`overflow-hidden rounded-xl border bg-card ${
+                isActive ? "border-primary/50" : "border-border"
               }`}
             >
               <Thumbnail id={id} />
               <div className="flex flex-col gap-2 px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[13.5px] font-semibold text-heading">{THEME_LABELS[id]}</h2>
+                  <h2 className="text-[13.5px] font-semibold text-foreground">{THEME_LABELS[id]}</h2>
                   {isActive ? (
                     <span
                       data-testid={`theme-current-${id}`}
-                      className="rounded-full bg-highlight/12 px-2 py-0.5 text-[11px] text-highlight"
+                      className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] text-primary"
                     >
                       ● 当前使用
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11.5px] leading-relaxed text-muted">{THEME_DESCRIPTIONS[id]}</p>
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">{THEME_DESCRIPTIONS[id]}</p>
                 <div className="flex items-center gap-1.5">
                   {THEME_SWATCHES[id].map((color) => (
                     <i
                       key={color}
-                      className="h-4 w-4 rounded-[5px] border border-white/10"
+                      className="h-4 w-4 rounded-[5px] border border-foreground/10"
                       style={{ background: color }}
                       title={color}
                     />
@@ -250,7 +250,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
                   {isActive ? (
                     <span
                       data-testid={`theme-enabled-${id}`}
-                      className="text-[11.5px] text-ok-bright"
+                      className="text-[11.5px] text-success"
                     >
                       生效中
                     </span>
@@ -286,7 +286,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
                   </Button>
                 </div>
                 {error ? (
-                  <span role="alert" className="text-[11.5px] text-danger">
+                  <span role="alert" className="text-[11.5px] text-destructive">
                     {error}
                   </span>
                 ) : null}
@@ -306,9 +306,9 @@ export function ThemeManager({ view }: { view: ThemeView }) {
           );
         })}
 
-        <section className="rounded-xl border border-line bg-panel-strong opacity-70">
+        <section className="rounded-xl border border-border bg-card opacity-70">
           <div
-            className="flex h-[118px] items-center justify-center text-[12px] text-muted"
+            className="flex h-[118px] items-center justify-center text-[12px] text-muted-foreground"
             style={{
               background:
                 "repeating-linear-gradient(45deg, #0c1626, #0c1626 10px, #0f1d31 10px, #0f1d31 20px)",
@@ -317,8 +317,8 @@ export function ThemeManager({ view }: { view: ThemeView }) {
             更多主题规划中…
           </div>
           <div className="flex flex-col gap-2 px-4 py-3">
-            <h2 className="text-[13.5px] font-semibold text-muted">CTM / Vanilla 系列候选</h2>
-            <p className="text-[11.5px] leading-relaxed text-muted">
+            <h2 className="text-[13.5px] font-semibold text-muted-foreground">CTM / Vanilla 系列候选</h2>
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
               后续按需扩充;新增主题 = 一套色板 token + 一张缩略图,页面结构不变。
             </p>
           </div>

@@ -98,15 +98,15 @@ export function Select({
           id={id}
           {...(rest as unknown as React.ComponentProps<typeof SelectPrimitive.Trigger>)}
           className={cn(
-            "flex w-full min-w-0 items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-1.5 text-left text-[13px] text-foreground transition hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-50",
-            "data-[state=open]:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+            "flex w-full min-w-0 items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-1.5 text-left text-[13px] text-foreground transition hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50",
+            "data-[state=open]:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
             "[&>span]:min-w-0 [&>span]:truncate",
             className,
           )}
         >
           <SelectPrimitive.Value />
           <SelectPrimitive.Icon asChild>
-            <ChevronDown className="size-3.5 shrink-0 text-muted" />
+            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           </SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>
@@ -114,11 +114,11 @@ export function Select({
             position="popper"
             sideOffset={4}
             className={cn(
-              "z-50 max-h-96 overflow-hidden rounded-overlay border border-line-strong bg-popover p-1.5 text-[13px] text-foreground shadow-pop",
+              "z-50 max-h-96 overflow-hidden rounded-overlay border border-border-strong bg-popover p-1.5 text-[13px] text-foreground shadow-pop",
               "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             )}
           >
-            <SelectPrimitive.ScrollUpButton className="flex h-6 items-center justify-center text-muted">
+            <SelectPrimitive.ScrollUpButton className="flex h-6 items-center justify-center text-muted-foreground">
               <ChevronUp className="size-3.5" />
             </SelectPrimitive.ScrollUpButton>
             <SelectPrimitive.Viewport className="w-full min-w-[var(--radix-select-trigger-width)]">
@@ -129,11 +129,11 @@ export function Select({
                   disabled={option.disabled}
                   data-value={option.value}
                   className={cn(
-                    "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-[13px] outline-none data-[highlighted]:bg-panel data-[highlighted]:text-heading data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+                    "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-[13px] outline-none data-[highlighted]:bg-hover data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
                   )}
                 >
                   <SelectPrimitive.ItemIndicator asChild>
-                    <span className="flex w-4 shrink-0 items-center justify-center text-accent">
+                    <span className="flex w-4 shrink-0 items-center justify-center text-primary">
                       <Check className="size-3.5" />
                     </span>
                   </SelectPrimitive.ItemIndicator>
@@ -141,7 +141,7 @@ export function Select({
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.Viewport>
-            <SelectPrimitive.ScrollDownButton className="flex h-6 items-center justify-center text-muted">
+            <SelectPrimitive.ScrollDownButton className="flex h-6 items-center justify-center text-muted-foreground">
               <ChevronDown className="size-3.5" />
             </SelectPrimitive.ScrollDownButton>
           </SelectPrimitive.Content>

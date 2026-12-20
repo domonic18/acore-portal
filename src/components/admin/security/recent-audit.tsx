@@ -60,17 +60,17 @@ export function SecurityRecentAudit({ rows }: { rows: AuditRow[] }) {
         ) : (
           rows.map((r) => (
             <Tr key={r.id}>
-              <Td className="text-xs text-[#6482a3]">
+              <Td className="text-xs text-faint-foreground">
                 {formatDateTime(r.createdAt)}
               </Td>
-              <Td className="text-[#dcebf7]">{AUDIT_ACTION_LABEL[r.action] ?? r.action}</Td>
+              <Td className="text-foreground">{AUDIT_ACTION_LABEL[r.action] ?? r.action}</Td>
               <Td>
-                <span className="font-mono text-xs text-[#93b2ce]">{r.ip ?? "—"}</span>
+                <span className="font-mono text-xs text-muted-foreground">{r.ip ?? "—"}</span>
                 {r.region && (
-                  <span className="block text-xs text-[#4f6a8a]">{r.region}</span>
+                  <span className="block text-xs text-faint-foreground/80">{r.region}</span>
                 )}
               </Td>
-              <Td className="text-xs text-[#93b2ce]">{summarize(r.payload)}</Td>
+              <Td className="text-xs text-muted-foreground">{summarize(r.payload)}</Td>
             </Tr>
           ))
         )}

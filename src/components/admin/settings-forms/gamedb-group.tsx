@@ -75,7 +75,7 @@ export function GameDbGroup({ view }: { view: SettingsView["gamedb"] }) {
         return (
           <div key={key} className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-              <span className="w-56 shrink-0 text-[#93b2ce]">{label}</span>
+              <span className="w-56 shrink-0 text-muted-foreground">{label}</span>
               <Input
                 data-testid={`settings-field-gamedb-${key}`}
                 type="text"
@@ -98,13 +98,13 @@ export function GameDbGroup({ view }: { view: SettingsView["gamedb"] }) {
             {probe.result ? (
               <span
                 data-testid={`settings-test-gamedb-${key}-result`}
-                className={`ml-56 text-sm ${probe.result.ok ? "text-[#6ee7b7]" : "text-[#eda9a9]"}`}
+                className={`ml-56 text-sm ${probe.result.ok ? "text-success" : "text-destructive"}`}
               >
                 {probe.result.text}
               </span>
             ) : null}
             {hint ? (
-              <span className="ml-56 text-xs text-muted" data-testid={`settings-hint-gamedb-${key}`}>
+              <span className="ml-56 text-xs text-muted-foreground" data-testid={`settings-hint-gamedb-${key}`}>
                 {hint}
               </span>
             ) : null}

@@ -14,7 +14,9 @@ import { Input } from "@/components/ui/input";
 
 /**
  * 侧栏快捷卡编辑器(2026-11-10 UX 重构):折叠行列表 + 展开式结构化编辑
- * + 前台同款实时预览。预览样式类直接复用前台侧栏卡(quick-cards/card),零漂移。
+ * + 前台同款实时预览。预览样式类直接复用前台侧栏卡(quick-cards/card),零漂移——
+ * CardPreview 内部刻意消费前台站点词表(text-num / bg-accent / text-muted / border-line …),
+ * 随 data-theme 联动;编辑器外围走 shadcn 语义层(AGENTS 规则 26 ⑤,style-token-guard 白名单)。
  */
 
 /** 页面范围多选 chip(快捷卡编辑器与内置组件行共用) */
@@ -28,14 +30,14 @@ export function PageChips({
   onToggle: (page: SitePageType, on: boolean) => void;
 }) {
   return (
-    <span className="flex flex-wrap items-center gap-2 text-xs text-[#93b2ce]">
+    <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       {SITE_PAGE_TYPES.map((page) => (
         <label
           key={page}
           className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] transition ${FOCUS_RING} ${
             pages.includes(page)
-              ? "border-[#6fb7e0] bg-[#6fb7e0]/15 text-[#a8d9f5]"
-              : "border-[#22385a] bg-[#0b1526] text-[#93b2ce] hover:border-[#6fb7e0]/40"
+              ? "border-primary bg-primary/15 text-primary-bright"
+              : "border-border bg-background text-muted-foreground hover:border-primary/40"
           }`}
         >
           <input
@@ -58,13 +60,13 @@ function CardPreview({ card }: { card: SidebarCardConfig }) {
   return (
     <aside
       data-testid={`sidebar-card-${card.key}-preview`}
-      className="w-64 shrink-0 self-start rounded-xl bg-[#081120] p-4"
+      className="w-64 shrink-0 self-start rounded-xl bg-deep p-4"
     >
-      <p className="mb-3 text-xs text-[#6482a3]">前台效果预览</p>
+      <p className="mb-3 text-xs text-faint-foreground">前台效果预览</p>
       <div className="rounded-xl border border-line bg-panel p-5">
         <h3 className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold text-num">
           <span aria-hidden="true" className="h-[15px] w-[5px] shrink-0 rounded-full bg-accent" />
-          {card.title.trim() || <span className="text-[#6482a3]">卡片标题</span>}
+          {card.title.trim() || <span className="text-faint-foreground">卡片标题</span>}
         </h3>
         <div className="space-y-2">
           {body ? <p className="text-xs text-muted">{body}</p> : null}
@@ -80,16 +82,16 @@ function CardPreview({ card }: { card: SidebarCardConfig }) {
                   link.label
                 )
               ) : (
-                <span className="text-[#6482a3]">链接文字</span>
+                <span className="text-faint-foreground">链接文字</span>
               )}
             </span>
           ))}
           {links.length === 0 && !body ? (
-            <p className="text-xs text-[#6482a3]">空卡:请添加链接或填写卡片说明</p>
+            <p className="text-xs text-faint-foreground">空卡:请添加链接或填写卡片说明</p>
           ) : null}
         </div>
       </div>
-      <p className="mt-2 text-[11px] leading-4 text-[#6482a3]">
+      <p className="mt-2 text-[11px] leading-4 text-faint-foreground">
         实际是否显示由「显示页面」决定;前台按卡片列表顺序展示。
       </p>
     </aside>
@@ -134,15 +136,15 @@ export function SidebarCardRow({
   return (
     <div
       data-testid={`sidebar-card-${card.key}`}
-      className="flex flex-col border-t border-[#1b2f4d] py-1 first:border-t-0"
+      className="flex flex-col border-t border-border/70 py-1 first:border-t-0"
     >
       <div className="flex items-center gap-3 py-2">
-        <span className="w-5 shrink-0 text-right text-xs text-[#6482a3]">{index + 1}</span>
+        <span className="w-5 shrink-0 text-right text-xs text-faint-foreground">{index + 1}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[#dcebf7]">
-            {card.title.trim() || <span className="text-[#6482a3]">(未命名卡片)</span>}
+          <p className="truncate text-sm font-medium text-foreground">
+            {card.title.trim() || <span className="text-faint-foreground">(未命名卡片)</span>}
           </p>
-          <p className="text-xs text-[#6482a3]">
+          <p className="text-xs text-faint-foreground">
             {summary}
             {card.pages.length > 0
               ? ` · ${card.pages.map((p) => SIDEBAR_PAGE_LABELS[p]).join("/")}`
@@ -197,10 +199,10 @@ export function SidebarCardRow({
       </div>
 
       {expanded ? (
-        <div className="grid gap-5 rounded-xl border border-[#1b2f4d] bg-[#0b1526]/60 p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-5 rounded-xl border border-border/70 bg-background/60 p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap gap-4">
-              <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 卡片标题
                 <Input
                   data-testid={`sidebar-card-${card.key}-title`}
@@ -211,7 +213,7 @@ export function SidebarCardRow({
                   className="w-44 py-1"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 卡片说明(可选)
                 <Input
                   data-testid={`sidebar-card-${card.key}-body`}
@@ -221,23 +223,23 @@ export function SidebarCardRow({
                   placeholder="显示在标题下方,如:频道号见公告"
                   className="w-72 py-1"
                 />
-                <span className="text-[11px] text-[#6482a3]">无链接的纯文字卡可只填说明</span>
+                <span className="text-[11px] text-faint-foreground">无链接的纯文字卡可只填说明</span>
               </label>
             </div>
 
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-[#93b2ce]">
+              <span className="text-xs font-medium text-muted-foreground">
                 链接(按顺序渲染为按钮)
               </span>
               {card.links.map((link, linkIndex) => (
                 <div
                   key={linkIndex}
-                  className="flex flex-wrap items-end gap-3 rounded-lg border border-[#1b2f4d] bg-[#13233a] p-3"
+                  className="flex flex-wrap items-end gap-3 rounded-lg border border-border/70 bg-card p-3"
                 >
-                  <span className="w-4 pb-2 text-center text-xs text-[#6482a3]">
+                  <span className="w-4 pb-2 text-center text-xs text-faint-foreground">
                     {linkIndex + 1}
                   </span>
-                  <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     链接文字
                     <Input
                       data-testid={`sidebar-card-${card.key}-link-${linkIndex}-label`}
@@ -248,7 +250,7 @@ export function SidebarCardRow({
                       className="w-40 py-1"
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     跳转地址
                     <Input
                       data-testid={`sidebar-card-${card.key}-link-${linkIndex}-href`}
@@ -259,7 +261,7 @@ export function SidebarCardRow({
                       className="w-72 py-1"
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-[#93b2ce]">
+                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     备注(可选)
                     <Input
                       data-testid={`sidebar-card-${card.key}-link-${linkIndex}-note`}
@@ -297,7 +299,7 @@ export function SidebarCardRow({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-[#93b2ce]">显示页面(哪些页面的右侧栏会出现此卡)</span>
+              <span className="text-xs text-muted-foreground">显示页面(哪些页面的右侧栏会出现此卡)</span>
               <PageChips
                 idPrefix={`sidebar-card-${card.key}`}
                 pages={card.pages}

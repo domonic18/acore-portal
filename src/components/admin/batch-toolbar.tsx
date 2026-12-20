@@ -36,12 +36,12 @@ export function BatchToolbar({
         className,
       )}
     >
-      <span className="text-body">{countText}</span>
+      <span className="text-foreground-soft">{countText}</span>
       {/* 窄屏两列网格:按钮不再被挤成参差的一行(#48 移动端批量按钮排列) */}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">{actions}</div>
-      {message && <span className="text-xs text-ok-bright">{message}</span>}
+      {message && <span className="text-xs text-success">{message}</span>}
       {error && (
-        <span role="alert" className="text-xs text-danger">
+        <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}

@@ -110,7 +110,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
         <p
           role="alert"
           data-testid="service-traffic-error"
-          className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
         >
           {error}
         </p>
@@ -119,7 +119,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
         <p
           role="status"
           data-testid="service-traffic-notice"
-          className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-[13px] text-ok-bright"
+          className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-[13px] text-success"
         >
           {notice}
         </p>
@@ -127,18 +127,18 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
 
       <section
         data-testid="settings-group-serviceTraffic"
-        className="flex flex-col gap-3 rounded-xl border border-line bg-panel-strong p-4"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
       >
         <div>
-          <h2 className="font-semibold text-heading">已接入的服务</h2>
-          <p className="text-xs text-muted">
+          <h2 className="font-semibold text-foreground">已接入的服务</h2>
+          <p className="text-xs text-muted-foreground">
             每个服务暴露一个只读的流量导出接口(只含聚合计数),门户每 5 分钟拉取一次; 源 id
             须与服务回显的标识一致。未接入时看板「外部服务流量」显示「未接入」。
           </p>
         </div>
 
         {sources.length === 0 ? (
-          <p data-testid="service-traffic-empty" className="text-[13px] text-muted">
+          <p data-testid="service-traffic-empty" className="text-[13px] text-muted-foreground">
             尚未接入任何外部服务。
           </p>
         ) : (
@@ -147,13 +147,13 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
               <li
                 key={s.id}
                 data-testid={`service-traffic-source-${s.id}`}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel-inset px-3 py-2.5"
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-deep px-3 py-2.5"
               >
-                <code className="font-mono text-[13px] font-semibold text-heading">{s.id}</code>
-                <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-body">
+                <code className="font-mono text-[13px] font-semibold text-foreground">{s.id}</code>
+                <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-foreground-soft">
                   {s.url}
                 </code>
-                <span className="text-[12.5px] text-muted">
+                <span className="text-[12.5px] text-muted-foreground">
                   令牌 <code className="font-mono">{s.maskedToken || "未设置"}</code>
                 </span>
                 <span className="flex items-center gap-2">
@@ -209,11 +209,11 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
 
       <section
         data-testid="service-traffic-add"
-        className="flex flex-col gap-3 rounded-xl border border-line bg-panel-strong p-4"
+        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
       >
         <div>
-          <h2 className="font-semibold text-heading">接入新服务</h2>
-          <p className="text-xs text-muted">
+          <h2 className="font-semibold text-foreground">接入新服务</h2>
+          <p className="text-xs text-muted-foreground">
             令牌明文落库、只写不读(列表只回掩码,审计不记值);留空 = 不带鉴权头。
             换令牌请「移除」后重新接入。
           </p>
@@ -227,7 +227,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
           }}
         >
           <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-            <span className="w-56 shrink-0 text-muted">服务 id</span>
+            <span className="w-56 shrink-0 text-muted-foreground">服务 id</span>
             <Input
               data-testid="service-traffic-input-id"
               value={form.id}
@@ -238,7 +238,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
             />
           </label>
           <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-            <span className="w-56 shrink-0 text-muted">导出地址</span>
+            <span className="w-56 shrink-0 text-muted-foreground">导出地址</span>
             <Input
               data-testid="service-traffic-input-url"
               type="url"
@@ -250,7 +250,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
             />
           </label>
           <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
-            <span className="w-56 shrink-0 text-muted">访问令牌</span>
+            <span className="w-56 shrink-0 text-muted-foreground">访问令牌</span>
             <Input
               data-testid="service-traffic-input-token"
               type="password"
@@ -278,7 +278,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
             >
               {busy === "test" ? "拉取中…" : "测试拉取"}
             </Button>
-            <span className="text-[12px] text-muted">测试拉取用当前填写值,不保存</span>
+            <span className="text-[12px] text-muted-foreground">测试拉取用当前填写值,不保存</span>
           </div>
         </form>
       </section>

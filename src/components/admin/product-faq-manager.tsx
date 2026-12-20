@@ -79,10 +79,10 @@ function FaqRow({
   return (
     <li
       data-testid={`product-faq-row-${faq.id}`}
-      className="flex flex-col gap-2 rounded-lg border border-[#22385a] bg-[#0b1526] p-3"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] text-[#6482a3]">第 {index + 1} 条</span>
+        <span className="text-[11.5px] text-faint-foreground">第 {index + 1} 条</span>
         <div className="flex items-center gap-1">
           <Button
             type="button"
@@ -106,7 +106,7 @@ function FaqRow({
       </div>
 
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-[11.5px] text-[#6482a3]">问题</span>
+        <span className="text-[11.5px] text-faint-foreground">问题</span>
         <Input
           value={question}
           maxLength={PRODUCT_FAQ_LIMITS.questionMax}
@@ -116,7 +116,7 @@ function FaqRow({
       </label>
 
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-[11.5px] text-[#6482a3]">答案</span>
+        <span className="text-[11.5px] text-faint-foreground">答案</span>
         <Textarea
           rows={4}
           value={answer}
@@ -127,11 +127,11 @@ function FaqRow({
       </label>
 
       {error && (
-        <p role="alert" className="text-xs text-[#eda9a9]">
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}
-      {notice && <p className="text-xs text-[#6ee7b7]">{notice}</p>}
+      {notice && <p className="text-xs text-success">{notice}</p>}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="primary" disabled={busy} onClick={save}>
@@ -201,10 +201,10 @@ export function ProductFaqManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-lg border border-[#22385a] bg-[#0b1526] p-3">
+      <section className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3">
         <h2 className="text-sm font-semibold">新增常见问题</h2>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11.5px] text-[#6482a3]">问题</span>
+          <span className="text-[11.5px] text-faint-foreground">问题</span>
           <Input
             value={question}
             maxLength={PRODUCT_FAQ_LIMITS.questionMax}
@@ -214,7 +214,7 @@ export function ProductFaqManager({
           />
         </label>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11.5px] text-[#6482a3]">答案</span>
+          <span className="text-[11.5px] text-faint-foreground">答案</span>
           <Textarea
             rows={3}
             value={answer}
@@ -225,11 +225,11 @@ export function ProductFaqManager({
           />
         </label>
         {error && (
-          <p role="alert" className="text-xs text-[#eda9a9]">
+          <p role="alert" className="text-xs text-destructive">
             {error}
           </p>
         )}
-        {notice && <p className="text-xs text-[#6ee7b7]">{notice}</p>}
+        {notice && <p className="text-xs text-success">{notice}</p>}
         <div>
           <Button
             type="button"
@@ -243,7 +243,7 @@ export function ProductFaqManager({
       </section>
 
       {initialFaqs.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[#22385a] px-4 py-6 text-center text-sm text-[#6482a3]">
+        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-faint-foreground">
           该商品还没有常见问题。
         </p>
       ) : (

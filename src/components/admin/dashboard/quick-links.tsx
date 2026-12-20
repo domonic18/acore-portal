@@ -19,9 +19,9 @@ export function DashboardQuickLinks() {
             key={item.href}
             href={item.href}
             prefetch={false}
-            className={`flex flex-col items-center gap-1.5 rounded-xl border border-[#22385a] bg-[#13233a] px-2 py-3 text-center text-[12px] text-[#93b2ce] transition hover:border-[#6fb7e0]/40 hover:text-[#dcebf7] ${FOCUS_RING}`}
+            className={`flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-2 py-3 text-center text-[12px] text-muted-foreground transition hover:border-primary/40 hover:text-foreground ${FOCUS_RING}`}
           >
-            <NavIcon icon={item.icon} className="h-4.5 w-4.5 text-[#6fb7e0]" />
+            <NavIcon icon={item.icon} className="h-4.5 w-4.5 text-primary" />
             {item.label}
           </Link>
         ))}

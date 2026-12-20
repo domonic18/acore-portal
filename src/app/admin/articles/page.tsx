@@ -46,7 +46,7 @@ export default async function AdminArticlesPage({
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#22385a] px-6 py-10 text-center text-[#6482a3]">
+        <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
           没有匹配的文章。
         </p>
       ) : (
@@ -68,20 +68,20 @@ export default async function AdminArticlesPage({
                   <Link
                     prefetch={false}
                     href={`/admin/articles/${a.id}`}
-                    className={`rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+                    className={`rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
                   >
                     {a.title}
                   </Link>
-                  <span className="ml-2 font-mono text-xs text-[#6482a3]">{a.slug}</span>
+                  <span className="ml-2 font-mono text-xs text-faint-foreground">{a.slug}</span>
                 </Td>
-                <Td className="text-[#93b2ce]">{a.categoryName}</Td>
+                <Td className="text-muted-foreground">{a.categoryName}</Td>
                 <Td>
                   <Badge tone={a.status === "published" ? "ok" : "muted"}>
                     {a.status === "published" ? "已发布" : "草稿"}
                   </Badge>
                 </Td>
-                <Td className="text-[#93b2ce]">{a.views}</Td>
-                <Td className="whitespace-nowrap text-xs text-[#6482a3]">
+                <Td className="text-muted-foreground">{a.views}</Td>
+                <Td className="whitespace-nowrap text-xs text-faint-foreground">
                   {a.publishedAt ? a.publishedAt.slice(0, 10) : "—"}
                 </Td>
                 <Td>
@@ -89,7 +89,7 @@ export default async function AdminArticlesPage({
                     <Link
                       prefetch={false}
                       href={`/admin/articles/${a.id}`}
-                      className={`rounded text-[#6fb7e0] underline-offset-2 hover:text-[#a8d9f5] hover:underline ${FOCUS_RING}`}
+                      className={`rounded text-primary underline-offset-2 hover:text-primary-bright hover:underline ${FOCUS_RING}`}
                     >
                       编辑
                     </Link>

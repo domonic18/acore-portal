@@ -43,13 +43,13 @@ export function StatsServiceTrafficPanel({
       }
     >
       {view === null ? (
-        <p data-testid="stats-service-traffic-error" className="text-[13px] text-muted">
+        <p data-testid="stats-service-traffic-error" className="text-[13px] text-muted-foreground">
           外部服务流量数据暂不可用。
         </p>
       ) : view.sources.length === 0 ? (
         <div
           data-testid="stats-service-traffic-empty"
-          className="flex flex-wrap items-center gap-3 text-[13px] text-muted"
+          className="flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground"
         >
           <span>未接入外部服务。</span>
           <span>在「设置 › 外部服务流量」登记数据源后,这里按服务展示流量。</span>
@@ -83,11 +83,11 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
   return (
     <div
       data-testid={`stats-service-traffic-source-${source.id}`}
-      className="flex flex-col gap-3 rounded-lg border border-line bg-panel-inset p-3"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-deep p-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <code className="font-mono text-[14px] font-semibold text-heading">{source.id}</code>
-        <span className="text-[11.5px] text-muted">
+        <code className="font-mono text-[14px] font-semibold text-foreground">{source.id}</code>
+        <span className="text-[11.5px] text-muted-foreground">
           {hasData ? (
             <>
               数据更新于 <span className="font-mono">{formatTime(source.lastIngestAt!)}</span>
@@ -98,19 +98,19 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
         </span>
       </div>
 
-      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted-foreground">
         <div className="flex items-baseline gap-1.5">
           <dt>今日 PV</dt>
           <dd
             data-testid={`stats-service-traffic-today-${source.id}`}
-            className="font-mono text-[18px] font-semibold text-num"
+            className="font-mono text-[18px] font-semibold text-primary-bright"
           >
             {formatCount(source.todayPv)}
           </dd>
         </div>
         <div className="flex items-baseline gap-1.5">
           <dt>今日 UV</dt>
-          <dd className="font-mono text-[18px] font-semibold text-num">
+          <dd className="font-mono text-[18px] font-semibold text-primary-bright">
             {formatCount(source.todayUv)}
           </dd>
           <dd>
@@ -121,13 +121,13 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
         </div>
         <div className="flex items-baseline gap-1.5">
           <dt>24h 人工</dt>
-          <dd className="font-mono text-[18px] font-semibold text-num">
+          <dd className="font-mono text-[18px] font-semibold text-primary-bright">
             {formatCount(source.humanRequests24h)}
           </dd>
         </div>
         <div className="flex items-baseline gap-1.5">
           <dt>爬虫</dt>
-          <dd className="font-mono text-[18px] font-semibold text-num">
+          <dd className="font-mono text-[18px] font-semibold text-primary-bright">
             {formatCount(source.botRequests24h)}
           </dd>
           <dd>占 {botShare}%</dd>
@@ -135,13 +135,13 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
       </dl>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3 text-[11px] text-muted">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-accent" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden="true" />
             人工
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-danger" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-sm bg-destructive" aria-hidden="true" />
             爬虫
           </span>
           <span>近 24 小时(北京时,整点桶)</span>
@@ -150,7 +150,7 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
       </div>
 
       <div>
-        <p className="mb-1 text-[11.5px] text-muted">Top 路由(看板所选区间)</p>
+        <p className="mb-1 text-[11.5px] text-muted-foreground">Top 路由(看板所选区间)</p>
         <ShareList items={routes} empty="区间内暂无数据。" mono />
       </div>
     </div>
