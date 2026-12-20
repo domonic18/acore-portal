@@ -6,3 +6,5 @@ coverage/
 playwright-report/
 test-results/
 pnpm-lock.yaml
+# 主题令牌生成物(格式由 src/lib/theme-css.ts 决定,守卫按字节比;prettier 改格式会让守卫红灯)
+src/styles/themes.generated.css

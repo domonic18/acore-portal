@@ -213,9 +213,9 @@ const configSchema = z.object({
     headerBackgroundUrl: assetUrlSchema.default("/background.jpg"),
     pageBackgroundUrl: assetUrlSchema.default("/background.jpg"),
   }),
-  // 站点主题(2026-11-06 主题系统):active=当前主题 id(色板见 styles/globals.css,
-  // id 登记见 constants/theme.ts);每套主题可各自覆盖页头/页面/面板背景图与
-  // logo / favicon(品牌素材主题槽,2026-12-20 样式评审 T1c),留空=回落 appearance
+  // 站点主题(2026-11-06 主题系统):active=当前主题 id(色板见 constants/themes.ts,生成
+  // styles/themes.generated.css;id 登记同在 themes.ts);每套主题可各自覆盖 logo / favicon /
+  // 页头 / 页面 / 面板素材(品牌素材主题槽,2026-12-20 样式评审 T1c),留空=回落 appearance
   // 组的通用配置(面板无对应项,留空=纯色底)
   theme: z.object({
     active: z.enum(THEME_IDS).default(DEFAULT_THEME),

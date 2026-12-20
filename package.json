@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "lint:migrations": "tsx scripts/ci/check-migration-idempotency.ts",
     "format": "prettier --write .",
+    "gen:themes": "tsx scripts/build/gen-themes-css.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
