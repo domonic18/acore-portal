@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_NAV, SITE_NAV } from "@/constants/navigation";
 import { RESERVED_SLUGS, ARCHIVE_SLUGS } from "@/constants/content";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * T016 前置(Phase 1 checkpoint):SC-205 多级菜单结构断言。
  * 2026-10 与生产原站对齐(GuestMenu/LoginMenu):
  * 游客=首页▾｜公告▾｜数据库▾｜资讯｜论坛;登录态追加 积分商店▾｜我的账户▾。
- * (搜索 2026-11-18 退出主导航:入口收敛为页头右侧搜索 ICON,header-client)
+ * (搜索 2026-11-18 退出主导航:入口收敛为页头右侧搜索 ICON,header-client;
+ * 2026-12-20 数据库▾ 首项增「游戏数据库」外链 db.lokta.cn,新标签打开)
  */
 const GUEST_LABELS = SITE_NAV.filter((n) => !n.authOnly).map((n) => n.label);
 const AUTHED_LABELS = SITE_NAV.map((n) => n.label);
@@ -66,6 +68,7 @@ describe("SITE_NAV 多级菜单结构(SC-205)", () => {
       "封号记录",
     ]);
     expect(byLabel["数据库"]?.children?.map((c) => c.label)).toEqual([
+      "游戏数据库",
       "英雄榜",
       "在线玩家",
       "在线地图",
@@ -75,8 +78,9 @@ describe("SITE_NAV 多级菜单结构(SC-205)", () => {
       "购物车",
       "结账",
     ]);
-    // M4 US1 工具页接线:数据库▾ 四项+封号记录均指向真路由
+    // M4 US1 工具页接线:数据库▾ 首项外链 db.lokta.cn(wowdb 单源常量),其后四项指向真路由
     expect(byLabel["数据库"]?.children?.map((c) => c.href)).toEqual([
+      WOWDB_BASE_URL,
       "/hardcore",
       "/online-players",
       "/playermap",
@@ -85,6 +89,16 @@ describe("SITE_NAV 多级菜单结构(SC-205)", () => {
     expect(
       byLabel["公告"]?.children?.find((c) => c.label === "封号记录")?.href,
     ).toBe("/banlist");
+  });
+
+  it("站外链接只标 external 且必须 https;其余导航项一律站内绝对路径", () => {
+    const all = SITE_NAV.flatMap((n) => [n, ...(n.children ?? [])]);
+    const external = all.filter((n) => n.external);
+    expect(external.map((n) => n.label)).toEqual(["游戏数据库"]);
+    for (const n of external) expect(n.href).toMatch(/^https:\/\//);
+    for (const n of all.filter((x) => !x.external && x.href)) {
+      expect(n.href).toMatch(/^\//);
+    }
   });
 
   it("核心路由项指向真路由,保留字清单不含核心内容页 slug", () => {

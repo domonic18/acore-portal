@@ -8,6 +8,7 @@ import {
   type ToolSource,
 } from "@/constants/tools";
 import { SITE_NAV } from "@/constants/navigation";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * T002 前置(SC-301 锚点):六工具页契约表自洽 + 与导航 m4 占位对齐。
@@ -108,17 +109,19 @@ describe("TOOL_PAGES 六工具页契约表(SC-301)", () => {
     expect(toolHrefs.sort()).toEqual(
       ["/banlist", "/dkp", "/hardcore", "/online-players", "/playermap"].sort(),
     );
-    // 槽位内非工具页子项仅公告▾的归档两键
+    // 槽位内非工具页子项 = 公告▾的归档两键 + 数据库▾首项外链 db.lokta.cn(2026-12-20,非站内路由)
     const nonTool = slots.filter((c) => !findToolPage(c.href));
     expect(nonTool.map((c) => c.href).sort()).toEqual([
       "/devlog",
       "/progression",
+      WOWDB_BASE_URL,
     ]);
 
     const byLabel = Object.fromEntries(
       SITE_NAV.map((n) => [n.label, n]),
     );
     expect(byLabel["数据库"]?.children?.map((c) => c.href)).toEqual([
+      WOWDB_BASE_URL,
       "/hardcore",
       "/online-players",
       "/playermap",
@@ -127,10 +130,11 @@ describe("TOOL_PAGES 六工具页契约表(SC-301)", () => {
     expect(
       byLabel["公告"]?.children?.find((c) => c.label === "封号记录")?.href,
     ).toBe("/banlist");
-    // 两个工具槽位内任何子项不得指向契约表外的路由
+    // 两个工具槽位内任何子项不得指向契约表外的站内路由(外链项不占站内路由)
     for (const c of slots) {
       expect(
         findToolPage(c.href) !== undefined ||
+          c.external === true ||
           ["/devlog", "/progression"].includes(c.href),
         `${c.href} 越出槽位契约`,
       ).toBe(true);
