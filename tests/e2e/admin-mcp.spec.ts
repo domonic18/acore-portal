@@ -18,7 +18,10 @@ import { resolveE2ERedisUrl } from "./redis-url";
  * 审计正文不落)+ 回帖楼层编辑 + 他人主题 NOT_AUTHOR 闸同源透传;
  * 内容域工具链(#306):create_article 发公告(前台可见)→ get/list 读回 →
  * update_article 部分字段合并(标题改、正文/slug 不动)→ 下架 draft(前台 404)
- * → 恢复 published(首发 publishedAt 保留)。
+ * → 恢复 published(首发 publishedAt 保留);
+ * 静态页 + 游戏内公告(#337,2026-12-20):upsert_content_page 新建草稿(缺 title 拒)→ appendMode 追加
+ * (标题/状态现值保持)→ save_game_announcement 建 draft → list 核对(不含正文)
+ * → 按 id 置 published + 置顶 + 生效窗(未传字段保持现值、版本落第 2 版)→ 生效窗倒置 / 不存在 id 闸。
  */
 
 const prisma = new PrismaClient();
@@ -144,7 +147,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
     expect(res.json?.error?.data?.code).toBe("UNAUTHORIZED");
   });
 
-  test("接入页取令牌 → initialize / tools/list(22 个) / tools/call list_products", async ({
+  test("接入页取令牌 → initialize / tools/list(25 个) / tools/call list_products", async ({
     page,
     request,
   }) => {
@@ -184,8 +187,10 @@ test.describe.serial("商品运营 MCP 端点", () => {
       "list_articles",
       "list_categories",
       "list_forum_threads",
+      "list_game_announcements",
       "list_products",
       "reply_forum_thread",
+      "save_game_announcement",
       "search_site",
       "set_forum_thread_featured",
       "set_forum_thread_label",
@@ -195,6 +200,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
       "update_forum_thread_content",
       "update_forum_thread_title",
       "update_product",
+      "upsert_content_page",
     ]);
 
     const call = await mcpPost(
@@ -747,6 +753,132 @@ test.describe.serial("商品运营 MCP 端点", () => {
       expect(badCategory.json?.result?.isError).toBe(true);
       expect(payloadOf(badCategory).error).toBe("NOT_FOUND");
     } finally {
+      await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
+    }
+  });
+
+  test("静态页 + 游戏内公告工具链(#337):upsert 新建草稿 → 追加 → 公告 draft → 置 published(置顶/生效窗)→ list 核对", async ({
+    page,
+    request,
+  }) => {
+    await login(page, "m1admin", "adminpass123");
+    const token = await issueToken(page, "write");
+
+    const patchedQps = await page.request.patch("/api/admin/mcp-token", {
+      data: { qpsLimit: 30 },
+    });
+    expect(patchedQps.status()).toBe(200);
+
+    const slug = `e2e-mcp-page-${RUN}`;
+    const annTitle = `e2e MCP 公告 ${RUN}`;
+    const call = (id: number, name: string, args: Record<string, unknown>) =>
+      mcpPost(request, { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, token);
+    const payloadOf = (res: { json: any }) => JSON.parse(res.json.result.content[0].text);
+
+    try {
+      // 闸:新建缺 title → VALIDATION_FAILED(field=title)
+      const noTitle = await call(60, "upsert_content_page", { slug, bodyMd: "首段" });
+      expect(noTitle.json?.result?.isError).toBe(true);
+      expect(payloadOf(noTitle).error).toBe("VALIDATION_FAILED");
+
+      // 写:新建 → 草稿(前台不可见),发布留后台
+      const created = payloadOf(
+        await call(61, "upsert_content_page", { slug, title: "e2e MCP 静态页", bodyMd: "首段" }),
+      );
+      expect(created.created).toBe(true);
+      expect(created.status).toBe("draft");
+      const front = await request.get(`/${slug}`);
+      expect(front.status()).toBe(404);
+
+      // 写:appendMode 追加(空行分隔);未传 title 保持现值
+      const appended = payloadOf(
+        await call(62, "upsert_content_page", {
+          slug,
+          bodyMd: "## 2026-12-20\n\n- 追加条目",
+          appendMode: true,
+        }),
+      );
+      expect(appended.created).toBe(false);
+      expect(appended.appendMode).toBe(true);
+      const row = await prisma.contentPage.findUnique({ where: { slug } });
+      expect(row?.bodyMd).toBe("首段\n\n## 2026-12-20\n\n- 追加条目");
+      expect(row?.title).toBe("e2e MCP 静态页");
+      expect(row?.status).toBe("draft");
+
+      // 闸:不存在的页 + appendMode → VALIDATION_FAILED(追加仅对已有页面有效)
+      const badAppend = payloadOf(
+        await call(63, "upsert_content_page", {
+          slug: `${slug}-none`,
+          title: "t",
+          bodyMd: "x",
+          appendMode: true,
+        }),
+      );
+      expect(badAppend.error).toBe("VALIDATION_FAILED");
+
+      // 写:新建公告 draft;回执不含正文
+      const ann = payloadOf(
+        await call(64, "save_game_announcement", {
+          title: annTitle,
+          content: "维护通知正文",
+          status: "draft",
+        }),
+      );
+      expect(ann.created).toBe(true);
+      expect(ann.status).toBe("draft");
+      expect(ann.pinned).toBe(false);
+      expect(ann).not.toHaveProperty("content");
+      const annId = ann.id as string;
+
+      // 读:list 按 status + 标题关键字核对;条目不含正文
+      const listed = payloadOf(
+        await call(65, "list_game_announcements", { status: "draft", q: annTitle }),
+      );
+      const hit = listed.items.find((a: { id: string }) => a.id === annId);
+      expect(hit?.title).toBe(annTitle);
+      expect(hit).not.toHaveProperty("content");
+
+      // 写:按 id 修改 → 置 published + 置顶 + 生效窗;未传 title/content 保持现值;版本落第 2 版
+      const published = payloadOf(
+        await call(66, "save_game_announcement", {
+          id: annId,
+          status: "published",
+          pinned: true,
+          effectiveFrom: "2026-12-20T00:00:00+08:00",
+        }),
+      );
+      expect(published.created).toBe(false);
+      expect(published.status).toBe("published");
+      expect(published.pinned).toBe(true);
+      expect(published.title).toBe(annTitle);
+      const annRow = await prisma.gameAnnouncement.findUnique({ where: { id: BigInt(annId) } });
+      expect(annRow?.content).toBe("维护通知正文");
+      expect(annRow?.effectiveFrom?.toISOString()).toBe("2026-12-19T16:00:00.000Z");
+      expect(
+        await prisma.gameAnnouncementVersion.count({ where: { announcementId: BigInt(annId) } }),
+      ).toBe(2);
+
+      // 闸:失效早于生效 → VALIDATION_FAILED;不存在的 id → NOT_FOUND
+      const badRange = payloadOf(
+        await call(67, "save_game_announcement", {
+          id: annId,
+          effectiveUntil: "2026-12-19T00:00:00+08:00",
+        }),
+      );
+      expect(badRange.error).toBe("VALIDATION_FAILED");
+      const noAnn = payloadOf(
+        await call(68, "save_game_announcement", {
+          id: "999999999",
+          title: "x",
+          content: "x",
+          status: "draft",
+        }),
+      );
+      expect(noAnn.error).toBe("NOT_FOUND");
+    } finally {
+      // 公告删除是硬删且不进工具面,清理直接走库(版本随 FK CASCADE)
+      await prisma.gameAnnouncement.deleteMany({ where: { title: annTitle } });
+      await prisma.contentPage.deleteMany({ where: { slug } });
       await page.request.patch("/api/admin/mcp-token", { data: { qpsLimit: 5 } });
     }
   });
