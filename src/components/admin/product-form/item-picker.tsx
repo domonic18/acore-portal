@@ -205,7 +205,7 @@ export function ItemPicker({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted-foreground">游戏物品 *</span>
+        <span className="text-ui text-muted-foreground">游戏物品 *</span>
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -240,7 +240,7 @@ export function ItemPicker({
                   setCurrent(item);
                   onSelectItem(item.entry, item.name, item.stackable);
                 }}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-card ${FOCUS_RING}`}
+                className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui hover:bg-card ${FOCUS_RING}`}
               >
                 <span
                   aria-hidden
@@ -251,11 +251,11 @@ export function ItemPicker({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-foreground">{primaryName(item)}</span>
                   {secondaryName(item) && (
-                    <span className="block truncate text-[11px] text-faint-foreground">{item.name}</span>
+                    <span className="block truncate text-2xs text-faint-foreground">{item.name}</span>
                   )}
                 </span>
                 {isStackable(item) && (
-                  <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-[11px] text-primary-bright">
+                  <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-primary-bright">
                     可堆叠
                   </span>
                 )}
@@ -267,7 +267,7 @@ export function ItemPicker({
       )}
 
       {gameItemId != null && (
-        <div className="rounded-lg border border-border bg-background px-3 py-2 text-[13px]">
+        <div className="rounded-lg border border-border bg-background px-3 py-2 text-ui">
           <div className="flex items-center gap-2">
             <span
               aria-hidden
@@ -280,11 +280,11 @@ export function ItemPicker({
                 {current ? primaryName(current) : "(名称未知,可在高级区改写 SKU)"}
               </span>
               {current && secondaryName(current) && (
-                <span className="block truncate text-[11px] text-faint-foreground">{current.name}</span>
+                <span className="block truncate text-2xs text-faint-foreground">{current.name}</span>
               )}
             </span>
             {isStackable(current) && (
-              <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-[11px] text-primary-bright">
+              <span className="shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-primary-bright">
                 可堆叠 ×{current?.stackable}
               </span>
             )}
@@ -292,7 +292,7 @@ export function ItemPicker({
         </div>
       )}
 
-      <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <label className="flex items-center gap-2 text-ui text-muted-foreground">
         <Switch checked={stack} onChange={onToggleStack} ariaLabel="一封邮件发多个" />
         <span>一封邮件发多个(_stack 形态;可堆叠物品已自动勾选)</span>
       </label>

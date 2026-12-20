@@ -67,7 +67,7 @@ export function HomeCarousel({
   /* 左下标题叠层(标题留空=纯图形态,WP 原站首页顶部特色图无文案) */
   const titleOverlay = current.title ? (
     <div className="pointer-events-none absolute bottom-0 left-0 max-w-[85%] rounded-tr-2xl bg-scrim/85 px-3 py-2.5 lg:px-5 lg:py-4">
-      <h2 className="text-[15px] font-bold leading-snug text-white sm:text-xl lg:text-[28px]">
+      <h2 className="text-base font-bold leading-snug text-white sm:text-xl lg:text-3xl">
         {current.title}
       </h2>
     </div>

@@ -14,7 +14,7 @@ export function Table({
 }) {
   return (
     <div className={cn("overflow-x-auto rounded-xl border border-border", className)}>
-      <table className={cn("w-full border-collapse text-[13px] text-foreground", minWidth)}>
+      <table className={cn("w-full border-collapse text-ui text-foreground", minWidth)}>
         {children}
       </table>
     </div>
@@ -88,7 +88,7 @@ export function Td({
 export function TableEmpty({ colSpan, label = "暂无数据" }: { colSpan: number; label?: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-8 text-center text-[13px] text-faint-foreground">
+      <td colSpan={colSpan} className="px-3 py-8 text-center text-ui text-faint-foreground">
         {label}
       </td>
     </tr>

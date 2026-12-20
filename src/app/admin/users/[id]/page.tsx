@@ -30,7 +30,7 @@ export default async function AdminUserDetailPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-foreground">{displayUserName(user)}</h1>
-          <RoleBadge role={user.role} className="text-[13px]" />
+          <RoleBadge role={user.role} className="text-ui" />
           <span className="text-sm font-medium text-warning">
             余额 {user.balance} 积分
           </span>
@@ -79,7 +79,7 @@ export default async function AdminUserDetailPage({
       />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-foreground">已获徽章</h2>
+        <h2 className="text-sm font-semibold text-foreground">已获徽章</h2>
         {user.badges.length === 0 ? (
           <p className="text-sm text-faint-foreground">暂无徽章。</p>
         ) : (
@@ -100,7 +100,7 @@ export default async function AdminUserDetailPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[14px] font-semibold text-foreground">最近流水(10 条)</h2>
+        <h2 className="text-sm font-semibold text-foreground">最近流水(10 条)</h2>
         {user.recentTransactions.length === 0 ? (
           <p className="text-sm text-faint-foreground">暂无流水。</p>
         ) : (

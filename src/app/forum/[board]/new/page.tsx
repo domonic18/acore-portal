@@ -45,8 +45,8 @@ export default async function NewThreadPage({
     <main className="container-site flex-1 py-5 lg:py-6">
       <ContentPanel className="mx-auto flex max-w-3xl flex-col gap-4 p-5 lg:p-6">
         <div>
-          <h1 className="text-[22px] font-bold text-heading">发新主题</h1>
-          <p className="mt-1 text-[13px] text-muted">
+          <h1 className="text-2xl font-bold text-heading">发新主题</h1>
+          <p className="mt-1 text-ui text-muted">
             版块:{board.name}
             <Link href={`/forum/${board.slug}`} className="ml-2 text-link hover:underline">
               返回版块

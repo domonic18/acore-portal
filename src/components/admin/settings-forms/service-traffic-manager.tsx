@@ -110,7 +110,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
         <p
           role="alert"
           data-testid="service-traffic-error"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-ui text-destructive"
         >
           {error}
         </p>
@@ -119,7 +119,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
         <p
           role="status"
           data-testid="service-traffic-notice"
-          className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-[13px] text-success"
+          className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-ui text-success"
         >
           {notice}
         </p>
@@ -138,7 +138,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
         </div>
 
         {sources.length === 0 ? (
-          <p data-testid="service-traffic-empty" className="text-[13px] text-muted-foreground">
+          <p data-testid="service-traffic-empty" className="text-ui text-muted-foreground">
             尚未接入任何外部服务。
           </p>
         ) : (
@@ -149,11 +149,11 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
                 data-testid={`service-traffic-source-${s.id}`}
                 className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-deep px-3 py-2.5"
               >
-                <code className="font-mono text-[13px] font-semibold text-foreground">{s.id}</code>
-                <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-foreground-soft">
+                <code className="font-mono text-ui font-semibold text-foreground">{s.id}</code>
+                <code className="min-w-0 flex-1 break-all font-mono text-ui text-foreground-soft">
                   {s.url}
                 </code>
-                <span className="text-[12.5px] text-muted-foreground">
+                <span className="text-ui text-muted-foreground">
                   令牌 <code className="font-mono">{s.maskedToken || "未设置"}</code>
                 </span>
                 <span className="flex items-center gap-2">
@@ -278,7 +278,7 @@ export function ServiceTrafficManager({ initial }: { initial: ServiceTrafficSour
             >
               {busy === "test" ? "拉取中…" : "测试拉取"}
             </Button>
-            <span className="text-[12px] text-muted-foreground">测试拉取用当前填写值,不保存</span>
+            <span className="text-xs text-muted-foreground">测试拉取用当前填写值,不保存</span>
           </div>
         </form>
       </section>

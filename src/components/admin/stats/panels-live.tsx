@@ -16,7 +16,7 @@ function PageCell({ path }: { path: string }) {
   return (
     <div className="min-w-0">
       <code
-        className="block truncate font-mono text-[12.5px] text-foreground"
+        className="block truncate font-mono text-ui text-foreground"
         title={path}
       >
         {origin && <span className="text-faint-foreground/80">{origin}</span>}
@@ -36,21 +36,21 @@ const LIST_SCROLL =
 /** 账号单元格:登录账号亮显,游客灰显 */
 function AccountCell({ username }: { username: string | null }) {
   if (!username) {
-    return <span className="text-[12.5px] text-faint-foreground/80">游客</span>;
+    return <span className="text-ui text-faint-foreground/80">游客</span>;
   }
-  return <span className="truncate text-[12.5px] text-foreground-soft">{username}</span>;
+  return <span className="truncate text-ui text-foreground-soft">{username}</span>;
 }
 
 /** IP 单元格:缺失时灰显占位;归属地以小字挂在 IP 下(内网/解析降级为 null 不显示) */
 function IpCell({ ip, region }: { ip: string | null; region?: string | null }) {
   if (!ip) {
-    return <span className="text-[12px] text-faint-foreground/80">—</span>;
+    return <span className="text-xs text-faint-foreground/80">—</span>;
   }
   return (
     <span className="block">
-      <span className="block truncate font-mono text-[12px] text-muted-foreground">{ip}</span>
+      <span className="block truncate font-mono text-xs text-muted-foreground">{ip}</span>
       {region && (
-        <span className="block truncate text-[11px] text-faint-foreground/80">{region}</span>
+        <span className="block truncate text-2xs text-faint-foreground/80">{region}</span>
       )}
     </span>
   );
@@ -83,18 +83,18 @@ export function StatsOnlinePanel({
       hint={`近 ${PAGE_VIEW_ONLINE_WINDOW_SECONDS / 60} 分钟内有页面访问的访客;登录用户按账号去重,游客按 IP 去重,同一账号多端只计一次。`}
     >
       {online.total === 0 ? (
-        <p className="text-[13px] text-faint-foreground">当前没有在线访客。</p>
+        <p className="text-ui text-faint-foreground">当前没有在线访客。</p>
       ) : (
         <>
           <div className="flex items-baseline gap-2">
             <span
-              className="font-mono text-[26px] font-semibold leading-none text-primary"
+              className="font-mono text-2xl font-semibold leading-none text-primary"
               data-testid="stats-online-count"
             >
               {online.total}
             </span>
-            <span className="text-[12.5px] text-faint-foreground">人在线</span>
-            <span className="ml-auto text-[11.5px] text-faint-foreground">
+            <span className="text-ui text-faint-foreground">人在线</span>
+            <span className="ml-auto text-xs text-faint-foreground">
               账号 {online.userCount} · 游客 {online.guestCount}
             </span>
           </div>
@@ -146,7 +146,7 @@ export function StatsRecentVisitsPanel({
       hint="自建埋点的最新页面访问;IP 与账号仅供后台看板展示,埋点数据保留 90 天。"
     >
       {recent.length === 0 ? (
-        <p className="text-[13px] text-faint-foreground">暂无访问记录。</p>
+        <p className="text-ui text-faint-foreground">暂无访问记录。</p>
       ) : (
         <div className={LIST_SCROLL}>
           <ul className="flex flex-col">
@@ -155,7 +155,7 @@ export function StatsRecentVisitsPanel({
                 key={`${r.createdAt.getTime()}-${r.path}-${i}`}
                 className="flex items-center gap-2.5 border-t border-inset/60 py-1.5 first:border-t-0"
               >
-                <span className="w-[70px] shrink-0 font-mono text-[12px] text-faint-foreground">
+                <span className="w-[70px] shrink-0 font-mono text-xs text-faint-foreground">
                   {formatTime(r.createdAt)}
                 </span>
                 <span className="min-w-0 flex-[3]">

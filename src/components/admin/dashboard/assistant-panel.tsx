@@ -31,7 +31,7 @@ export function Metric({
   tone?: "default" | "warn";
 }) {  return (
     <div className="min-w-0 rounded-lg border border-border bg-card px-3 py-2.5">
-      <span className="flex items-center gap-1.5 text-[11px] text-faint-foreground">
+      <span className="flex items-center gap-1.5 text-2xs text-faint-foreground">
         <span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
         {label}
       </span>
@@ -70,16 +70,16 @@ export function DashboardAssistantPanel({ usage }: { usage: UsageSummary }) {
         </div>
 
         <div>
-          <p className="mb-1.5 text-[11.5px] text-faint-foreground">近 7 日调用分布</p>
+          <p className="mb-1.5 text-xs text-faint-foreground">近 7 日调用分布</p>
           <div className="flex items-end gap-1.5">
             {usage.days.map((d) => (
               <div key={d.day} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <span className="text-[10.5px] text-muted-foreground">{d.calls}</span>
+                <span className="text-2xs text-muted-foreground">{d.calls}</span>
                 <span
                   className="w-full rounded-sm bg-[#2f6f9e]"
                   style={{ height: `${Math.max(3, (d.calls / maxCalls) * 44)}px` }}
                 />
-                <span className="w-full truncate text-center text-[10px] text-faint-foreground">
+                <span className="w-full truncate text-center text-2xs text-faint-foreground">
                   {d.day.slice(5)}
                 </span>
               </div>
@@ -88,15 +88,15 @@ export function DashboardAssistantPanel({ usage }: { usage: UsageSummary }) {
         </div>
 
         <div>
-          <p className="mb-1.5 text-[11.5px] text-faint-foreground">热门问题词(脱敏聚合)</p>
+          <p className="mb-1.5 text-xs text-faint-foreground">热门问题词(脱敏聚合)</p>
           {usage.topKeywords.length === 0 ? (
-            <p className="text-[12px] text-faint-foreground">暂无数据</p>
+            <p className="text-xs text-faint-foreground">暂无数据</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {usage.topKeywords.map((k) => (
                 <span
                   key={k.keyword}
-                  className="rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-foreground-soft"
+                  className="rounded-full border border-border bg-card px-2.5 py-1 text-xs text-foreground-soft"
                 >
                   <span>{k.keyword}</span>
                   <span className="ml-1.5 text-faint-foreground">{k.count}</span>

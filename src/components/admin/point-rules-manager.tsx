@@ -110,7 +110,7 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
   return (
     <div className="flex flex-col gap-4">
       {dirty && (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-warning">
+        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-ui text-warning">
           有未保存的修改:未保存前刷新页面会丢失本次改动。
         </p>
       )}
@@ -125,12 +125,12 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
               className="rounded-xl border border-border bg-background p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[14px] font-semibold text-foreground">{rule.label}</p>
-                <span className="font-mono text-[11px] text-faint-foreground">{rule.event}</span>
+                <p className="text-sm font-semibold text-foreground">{rule.label}</p>
+                <span className="font-mono text-2xs text-faint-foreground">{rule.event}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-end gap-4">
-                <label className="flex flex-col gap-1 text-[13px]">
+                <label className="flex flex-col gap-1 text-ui">
                   <span className="text-muted-foreground">分值</span>
                   <Input
                     type="number"
@@ -145,7 +145,7 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
                   />
                 </label>
 
-                <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                <label className="flex items-center gap-2 text-ui text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={draft.enabled}
@@ -158,12 +158,12 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
               </div>
 
               {amountInvalid && (
-                <p role="alert" className="mt-2 text-[12px] text-destructive">
+                <p role="alert" className="mt-2 text-xs text-destructive">
                   分值须是 0-{POINT_RULE_AMOUNT_MAX} 的整数。
                 </p>
               )}
 
-              <p className="mt-3 text-[12px] text-faint-foreground">
+              <p className="mt-3 text-xs text-faint-foreground">
                 {rule.configured
                   ? `${rule.remark ?? "—"};停用后该事件不再发放积分。`
                   : "规则行缺失(历史环境未补种),保存后自动补种。"}
@@ -178,13 +178,13 @@ export function PointRulesManager({ rules }: { rules: PointRuleItem[] }) {
           {busy ? "保存中…" : "保存规则"}
         </Button>
         {saved && !dirty && (
-          <span className="text-[13px] text-success">已保存,新的发放即刻按新规则执行。</span>
+          <span className="text-ui text-success">已保存,新的发放即刻按新规则执行。</span>
         )}
         {!dirty && !saved && (
-          <span className="text-[13px] text-faint-foreground">当前配置已是最新。</span>
+          <span className="text-ui text-faint-foreground">当前配置已是最新。</span>
         )}
         {error && (
-          <span role="alert" className="text-[13px] text-destructive">
+          <span role="alert" className="text-ui text-destructive">
             {error}
           </span>
         )}

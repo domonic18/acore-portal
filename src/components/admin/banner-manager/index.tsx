@@ -179,18 +179,18 @@ export function BannerManager({ banners }: { banners: Banner[] }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={b.imageUrl} alt={b.title} className="absolute inset-0 h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-transparent to-transparent" />
-                  <span className="absolute left-3 top-2.5 max-w-[70%] truncate text-[15px] font-semibold text-white drop-shadow">
+                  <span className="absolute left-3 top-2.5 max-w-[70%] truncate text-base font-semibold text-white drop-shadow">
                     {b.title || "未命名"}
                   </span>
                   {(b.videoUrl || !b.enabled) && (
                     <span className="absolute right-3 top-2.5 flex items-center gap-1.5">
                       {b.videoUrl && (
-                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-[11px] text-white/80">
+                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-2xs text-white/80">
                           视频
                         </span>
                       )}
                       {!b.enabled && (
-                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-[11px] text-white/80">
+                        <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-2xs text-white/80">
                           已停用
                         </span>
                       )}

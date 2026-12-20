@@ -135,7 +135,7 @@ export function PageForm({
         <CardHeader title={systemGenerated ? "页面导语(Markdown)·可选" : "正文(Markdown)"} />
         <CardBody>
           {systemGenerated && (
-            <p className="mb-3 text-[13px] leading-6 text-muted-foreground">
+            <p className="mb-3 text-ui leading-6 text-muted-foreground">
               可选:显示在链接分组上方的介绍文字。留空则前台只显示自动生成的链接。
             </p>
           )}

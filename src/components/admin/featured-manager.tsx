@@ -170,7 +170,7 @@ export function FeaturedManager({
                 <p className="text-xs text-faint-foreground">
                   {p.price} 积分
                   {p.offShelf && (
-                    <span className="ml-1.5 rounded-full border border-destructive/40 px-1.5 py-0.5 text-[11px] text-destructive">
+                    <span className="ml-1.5 rounded-full border border-destructive/40 px-1.5 py-0.5 text-2xs text-destructive">
                       未上架,首页不显示
                     </span>
                   )}

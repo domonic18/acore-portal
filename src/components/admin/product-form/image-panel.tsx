@@ -78,7 +78,7 @@ export function ProductImagePanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] text-muted-foreground">商品图片</span>
+        <span className="text-ui text-muted-foreground">商品图片</span>
         <span className="text-xs text-faint-foreground">首图即主图,最多 20 张</span>
       </div>
 
@@ -124,9 +124,9 @@ export function ProductImagePanel({
                 className="h-14 w-full rounded object-contain"
               />
               {i === 0 && (
-                <span className="text-center text-[10px] text-success">主图</span>
+                <span className="text-center text-2xs text-success">主图</span>
               )}
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-2xs">
                 <button
                   type="button"
                   onClick={() => move(i, i - 1)}

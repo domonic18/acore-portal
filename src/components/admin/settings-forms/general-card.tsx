@@ -35,8 +35,8 @@ function Section({
 }) {
   return (
     <section data-testid={`settings-section-${id}`} className="border-t border-border px-4 py-4 first:border-t-0">
-      <h2 className="text-[13.5px] font-semibold text-foreground">{title}</h2>
-      <p className="mt-0.5 mb-3 text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <p className="mt-0.5 mb-3 text-xs leading-relaxed text-muted-foreground">{description}</p>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   );
@@ -54,8 +54,8 @@ function Row({
   return (
     <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[250px_minmax(0,1fr)] sm:gap-4">
       <div>
-        <div className="text-[12.5px] font-semibold text-foreground">{label}</div>
-        {hint ? <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{hint}</div> : null}
+        <div className="text-ui font-semibold text-foreground">{label}</div>
+        {hint ? <div className="mt-0.5 text-2xs leading-relaxed text-muted-foreground">{hint}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -234,7 +234,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
               onChange={setTocEnabled}
               ariaLabel="显示正文目录"
             />
-            <span className="text-[12.5px] text-foreground-soft">{tocEnabled ? "开启" : "关闭"}</span>
+            <span className="text-ui text-foreground-soft">{tocEnabled ? "开启" : "关闭"}</span>
           </span>
         </Row>
       </Section>
@@ -306,19 +306,19 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
           {busy ? "保存中…" : "保存常规设置"}
         </Button>
         {error ? (
-          <span data-testid="settings-result-general" role="alert" className="text-[12.5px] text-destructive">
+          <span data-testid="settings-result-general" role="alert" className="text-ui text-destructive">
             {error}
           </span>
         ) : saved ? (
-          <span data-testid="settings-result-general" className="text-[12.5px] text-success">
+          <span data-testid="settings-result-general" className="text-ui text-success">
             已保存,即时生效
           </span>
         ) : dirty ? (
-          <span data-testid="settings-result-general" className="text-[12.5px] text-warning">
+          <span data-testid="settings-result-general" className="text-ui text-warning">
             ● 有未保存的修改
           </span>
         ) : null}
-        <span className="ml-auto text-[11.5px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           一次保存提交五个分区;保存后即时生效(无需重启)
         </span>
       </div>

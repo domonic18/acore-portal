@@ -18,10 +18,10 @@ export function SiteMapSection({ groups }: { groups: SiteMapGroup[] }) {
           key={group.name}
           className="rounded-xl border border-line bg-panel/60 p-4"
         >
-          <h2 className="border-l-[3px] border-accent pl-2.5 text-[16px] font-bold text-heading">
+          <h2 className="border-l-[3px] border-accent pl-2.5 text-base font-bold text-heading">
             {group.name}
           </h2>
-          <ul className="mt-3 space-y-2 text-[14px]">
+          <ul className="mt-3 space-y-2 text-sm">
             {group.links.map((link) => (
               <li key={link.href}>
                 <Link

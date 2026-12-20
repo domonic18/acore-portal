@@ -82,7 +82,7 @@ function FaqRow({
       className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] text-faint-foreground">第 {index + 1} 条</span>
+        <span className="text-xs text-faint-foreground">第 {index + 1} 条</span>
         <div className="flex items-center gap-1">
           <Button
             type="button"
@@ -106,7 +106,7 @@ function FaqRow({
       </div>
 
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-[11.5px] text-faint-foreground">问题</span>
+        <span className="text-xs text-faint-foreground">问题</span>
         <Input
           value={question}
           maxLength={PRODUCT_FAQ_LIMITS.questionMax}
@@ -116,7 +116,7 @@ function FaqRow({
       </label>
 
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-[11.5px] text-faint-foreground">答案</span>
+        <span className="text-xs text-faint-foreground">答案</span>
         <Textarea
           rows={4}
           value={answer}
@@ -204,7 +204,7 @@ export function ProductFaqManager({
       <section className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3">
         <h2 className="text-sm font-semibold">新增常见问题</h2>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11.5px] text-faint-foreground">问题</span>
+          <span className="text-xs text-faint-foreground">问题</span>
           <Input
             value={question}
             maxLength={PRODUCT_FAQ_LIMITS.questionMax}
@@ -214,7 +214,7 @@ export function ProductFaqManager({
           />
         </label>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11.5px] text-faint-foreground">答案</span>
+          <span className="text-xs text-faint-foreground">答案</span>
           <Textarea
             rows={3}
             value={answer}

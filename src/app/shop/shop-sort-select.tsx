@@ -25,7 +25,7 @@ export function ShopSortSelect({ query }: { query: ShopQuery }) {
         if (!next) return;
         router.push(buildShopHref(query, { sort: next.value, page: 1 }));
       }}
-      className="w-auto min-w-0 border-0 bg-transparent px-0 py-2.5 text-[13.5px] focus-visible:ring-2"
+      className="w-auto min-w-0 border-0 bg-transparent px-0 py-2.5 text-sm focus-visible:ring-2"
     >
       {SHOP_SORT_OPTIONS.map((option) => (
         <option key={option.value} value={option.value}>

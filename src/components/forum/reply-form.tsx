@@ -53,7 +53,7 @@ export function ReplyForm({
         if (content.trim().length >= 2) void submit();
       }}
     >
-      <h2 className="text-[14px] font-semibold text-heading">发表回复</h2>
+      <h2 className="text-sm font-semibold text-heading">发表回复</h2>
       <MarkdownComposer value={content} onChange={setContent} placeholder="支持 Markdown 语法,文明发言…" rows={6} />
       {error && (
         <p role="alert" className="text-xs text-danger">
@@ -73,7 +73,7 @@ export function ReplyForm({
         >
           {busy ? "发布中…" : "回复"}
         </Button>
-        <span className="text-[11.5px] text-muted">
+        <span className="text-xs text-muted">
           发表前请阅读
           <Link href="/convention" className="mx-1 text-link hover:underline">
             论坛公约
