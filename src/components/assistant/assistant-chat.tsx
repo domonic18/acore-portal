@@ -11,9 +11,11 @@ import {
   ComposerPrimitive,
   MessagePrimitive,
   ThreadPrimitive,
+  useAui,
+  useAuiState,
 } from "@assistant-ui/react";
 import { Bot, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -181,20 +183,59 @@ function EmptyState(): React.ReactElement {
   );
 }
 
+/** 自动发送的提问:seq 变化即发(连点同一 chip 两次 = 两个 seq,各发一次) */
+export interface AssistantAutoSendPrompt {
+  seq: number;
+  text: string;
+}
+
+/**
+ * 自动发送(首页示例问题 chips / 「问小塔」行动 / /search?q= 的提问):
+ * seq 门控防重——StrictMode 双挂载、面板重渲染不重发;「新会话」换 runtime
+ * 不重发(seq 已消费)。append 直达 runtime,与手敲发送同一条路。
+ */
+function AssistantAutoSend({
+  prompt,
+  onConsumed,
+}: {
+  prompt: AssistantAutoSendPrompt | null;
+  onConsumed?: () => void;
+}): null {
+  const aui = useAui();
+  // 主线程运行时在宿主的 effect 里才启动并挂载(/search 首次提交即带 prompt,
+  // 子效应先于宿主效应执行),挂载前 aui.thread 是空占位、append 直接抛错;
+  // 以 isLoading 为就绪门:占位恒 true,挂载后空闲为 false,订阅随挂载通知
+  const threadLoading = useAuiState((s) => s.thread.isLoading);
+  const consumedSeqRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!prompt || threadLoading || consumedSeqRef.current === prompt.seq) return;
+    consumedSeqRef.current = prompt.seq;
+    aui.thread.append(prompt.text);
+    onConsumed?.();
+  }, [prompt, threadLoading, aui, onConsumed]);
+  return null;
+}
+
 export interface AssistantChatProps {
   banner?: string | null;
   onDismissBanner?: () => void;
+  /** 挂载即自动发送的提问;消费后由 onAutoSendConsumed 清空 */
+  autoSend?: AssistantAutoSendPrompt | null;
+  onAutoSendConsumed?: () => void;
   className?: string;
 }
 
 export function AssistantChat({
   banner,
   onDismissBanner,
+  autoSend = null,
+  onAutoSendConsumed,
   className = "",
 }: AssistantChatProps): React.ReactElement {
   const showBanner = typeof banner === "string" && banner !== "";
   return (
     <ThreadPrimitive.Root className={`flex h-full min-h-0 flex-col ${className}`}>
+      <AssistantAutoSend prompt={autoSend} onConsumed={onAutoSendConsumed} />
       <ThreadPrimitive.Viewport className="flex-1 overflow-y-auto px-4 py-4">
         <ThreadPrimitive.Empty>
           <EmptyState />

@@ -25,10 +25,11 @@ export default async function SearchPage({
 }: {
   searchParams: { q?: string };
 }) {
-  const aiReady = (await resolveAiModel("chat")) !== null;
-  if (aiReady) return <AgentSearch />;
-
   const q = (searchParams.q ?? "").trim();
+  const aiReady = (await resolveAiModel("chat")) !== null;
+  // AI 态同样接住 q:进页即自动提问(此前 AI 态忽略 q,提交后只看到空会话)
+  if (aiReady) return <AgentSearch initialPrompt={q || undefined} />;
+
   const result = q ? await searchSite({ q }) : null;
   const terms = extractTerms(q);
   return (
@@ -42,7 +43,7 @@ export default async function SearchPage({
   );
 }
 
-function AgentSearch() {
+function AgentSearch({ initialPrompt }: { initialPrompt?: string }) {
   return (
     <main className="container-site flex-1 py-6">
       <div className="mx-auto max-w-[880px]">
@@ -57,7 +58,7 @@ function AgentSearch() {
             </p>
           </div>
         </div>
-        <SearchChat />
+        <SearchChat initialPrompt={initialPrompt} />
       </div>
     </main>
   );

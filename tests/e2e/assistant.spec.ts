@@ -81,6 +81,20 @@ async function login(page: Page, username: string, password: string): Promise<vo
 let mock: { close: () => Promise<void>; port: number };
 
 /**
+ * 点悬浮球开抽屉:水合前的点击会被丢掉(按钮可见即可点,但 onClick 未挂载),
+ * 以「抽屉可见」为水合信号,未开则重点(球在抽屉打开后仍在,再点恒为 setOpen(true))。
+ */
+async function openDrawer(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "小塔助手" });
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("button", { name: "打开 AI 助手" }).click();
+    if (await dialog.isVisible()) return;
+    await page.waitForTimeout(500);
+  }
+  await expect(dialog).toBeVisible();
+}
+
+/**
  * composer 填充(规则 30 水合坑):水合前 fill 只落 DOM 不进 React 状态,
  * 发送按钮(enabled ⇔ composer 非空)恒 disabled 且页面无任何异常提示。
  * 以「按钮变 enabled」为水合信号,未就绪则重试 fill;dev 冷路由水合可慢数秒。
@@ -153,8 +167,7 @@ async function bindChatAtMock(): Promise<void> {
 test.describe.serial("AI 助手(M9)", () => {
   test("游客抽屉发消息 → 401 横幅", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "打开 AI 助手" }).click();
-    await expect(page.getByRole("dialog", { name: "小塔助手" })).toBeVisible();
+    await openDrawer(page);
     await fillComposer(page, "介绍一下站点");
     await page.getByRole("button", { name: "发送" }).click();
     await expect(page.getByText("请先登录后使用助手")).toBeVisible();
@@ -162,7 +175,7 @@ test.describe.serial("AI 助手(M9)", () => {
 
   test("登录后通道未配 → 503 横幅(降级提示不白屏)", async ({ page }) => {
     await login(page, "m1admin", "adminpass123");
-    await page.getByRole("button", { name: "打开 AI 助手" }).click();
+    await openDrawer(page);
     await fillComposer(page, "介绍一下站点");
     await page.getByRole("button", { name: "发送" }).click();
     await expect(page.getByText("助手暂不可用")).toBeVisible();
@@ -183,6 +196,23 @@ test.describe.serial("AI 助手(M9)", () => {
     await fillComposer(page, "站内有什么攻略?");
     await page.getByRole("button", { name: "发送" }).click();
     await expect(page.getByText(MOCK_ANSWER).first()).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("/search?q= 进入即自动提问(首页搜索条回车路径),恰好发送一次", async ({ page }) => {
+    await login(page, "m1admin", "adminpass123");
+    const sent: string[] = [];
+    await page.route("**/api/assistant/threads/*/runs/stream", async (route) => {
+      const body = route.request().postDataJSON() as { messages?: { content: string }[] };
+      sent.push(body.messages?.[0]?.content ?? "");
+      await route.continue();
+    });
+    const q = "站内有什么攻略?";
+    await page.goto(`/search?q=${encodeURIComponent(q)}`);
+    await expect(page.getByText(MOCK_ANSWER).first()).toBeVisible({ timeout: 30_000 });
+    // 用户气泡 + 回答都在;StrictMode 双挂载下 seq 门控保证只发一次
+    await expect(page.getByText(q, { exact: true })).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(sent).toEqual([q]);
   });
 
   test("新会话按钮清空会话回空态", async ({ page }) => {
@@ -216,9 +246,8 @@ test.describe.serial("AI 助手(M9)", () => {
     await login(page, "m1admin", "adminpass123");
     await page.goto("/");
     const ball = page.getByRole("button", { name: "打开 AI 助手" });
-    await ball.click();
+    await openDrawer(page);
     const dialog = page.getByRole("dialog", { name: "小塔助手" });
-    await expect(dialog).toBeVisible();
     await fillComposer(page, "介绍一下站点");
     await page.getByRole("button", { name: "发送" }).click();
     await expect(page.getByText(MOCK_ANSWER).first()).toBeVisible({ timeout: 30_000 });
