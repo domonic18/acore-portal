@@ -77,6 +77,12 @@ export const artviewIpKey = (ip: string) => `rl:artview:ip:${ip}`;
 export const gameAlertIpKey = (ip: string) => `rl:gamealert:ip:${ip}`;
 
 /**
+ * 搜索联想按 IP 限速(固定窗口):站内联想打 FULLTEXT、数据库联想代理外部
+ * 接口,都是无鉴权的放大面;两个联想端点共用一个桶(同一输入框同时打两针)。
+ */
+export const searchSuggestIpKey = (ip: string) => `rl:suggest:ip:${ip}`;
+
+/**
  * 阅读计数按 (IP, 文章) 窗口闸:同一 IP 对同一篇在窗口内只计一次,
  * 防刷阅读量(同一篇文章反复刷新把计数刷高)。
  */
