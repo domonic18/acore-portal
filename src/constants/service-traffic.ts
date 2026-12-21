@@ -1,16 +1,18 @@
 /**
  * 外部服务流量常量(服务流量导出契约 v1,消费侧):
  *
- * 门户定时拉取各外部服务暴露的只读导出端点(只含聚合计数,不含 IP / 查询词
- * 等原始数据),绝对值 upsert 落业务库,后台看板展示。源未配置 = 整体「未接入」,
- * 对任何外部服务零硬依赖。本文件供 config / 服务层 / cron / 组件共用
- * (组件只认这里的展示名与视图类型,不 import server)。
+ * 门户定时拉取各外部服务暴露的只读导出端点,落业务库,后台看板展示。
+ * 看板只展示契约 v1 增量可选段 `business`(客户端 beacon 上报的业务口径:
+ * 页面 PV / 功能使用 / 搜索词 / 北京日 PV·UV);旧技术口径(hours/days)仍按原口径
+ * 拉取入库以保持幂等游标与契约兼容,但不再展示。business 缺省(旧生产者)= 按空数据。
+ * 源未配置 = 整体「未接入」,对任何外部服务零硬依赖。本文件供 config / 服务层 /
+ * cron / 组件共用(组件只认这里的展示名与视图类型,不 import server)。
  */
 
 /** system_config 单键:一组 JSON 数组存全部源(默认 [] = 未接入) */
 export const SERVICE_TRAFFIC_SOURCES_KEY = "serviceTraffic.sources";
 
-/** 契约版本:消费侧只认 v1;未知字段剥离、未知 kind 按不透明串原样存/原样展示 */
+/** 契约版本:消费侧只认 v1;未知字段剥离、未知功能 / 路径按不透明串容忍 */
 export const SERVICE_TRAFFIC_CONTRACT_VERSION = 1;
 
 /** 生产者 service 标识(= 源 id):小写字母/数字/-/_,字母数字开头,≤32 字符 */
@@ -25,25 +27,36 @@ export const SERVICE_TRAFFIC_FETCH_TIMEOUT_MS = 10_000;
  */
 export const SERVICE_TRAFFIC_INGEST_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-/** kind 展示名(契约已知 kind;未知 kind 不映射、原样展示) */
-export const SERVICE_TRAFFIC_KIND_LABEL: Record<string, string> = {
-  page: "页面",
-  api: "接口",
-  tooltip: "浮窗",
-  embed: "嵌入脚本",
-  mcp: "MCP",
-  static: "静态资源",
+/** 功能展示名(契约业务功能键 = 实体类型 token + search/compare/home/other;未知键原样展示) */
+export const SERVICE_TRAFFIC_FEATURE_LABEL: Record<string, string> = {
+  item: "物品",
+  npc: "NPC",
+  quest: "任务",
+  spell: "法术",
+  object: "物体",
+  achievement: "成就",
+  zone: "区域",
+  faction: "阵营",
+  item_set: "套装",
+  mount: "坐骑",
+  title: "头衔",
+  currency: "货币",
+  event: "事件",
+  skill: "专业",
+  search: "搜索",
+  compare: "装备对比",
+  home: "首页",
   other: "其他",
 };
 
-/** kind 展示:已知映射取名,未知原样(契约要求消费者容忍未知 kind) */
-export function serviceTrafficKindLabel(kind: string): string {
-  return SERVICE_TRAFFIC_KIND_LABEL[kind] ?? kind;
+/** 功能展示:已知映射取名,未知原样(契约要求消费者容忍未知功能键) */
+export function serviceTrafficFeatureLabel(feature: string): string {
+  return SERVICE_TRAFFIC_FEATURE_LABEL[feature] ?? feature;
 }
 
-/** 路由展示:"*" = 不区分路由 */
-export const SERVICE_TRAFFIC_ROUTE_ANY = "*";
-export const SERVICE_TRAFFIC_ROUTE_ANY_LABEL = "全部路由";
+/** 搜索词基数上限溢出后的兜底词(契约生产者约定) */
+export const SERVICE_TRAFFIC_TERM_OTHER = "__other__";
+export const SERVICE_TRAFFIC_TERM_OTHER_LABEL = "（其他搜索词）";
 
 /** 令牌掩码(后台列表回显):首尾各留 4 位、中间打点;短令牌全部打点 */
 export function maskServiceTrafficToken(token: string): string {
@@ -52,25 +65,36 @@ export function maskServiceTrafficToken(token: string): string {
   return token.length <= 8 ? mask : `${token.slice(0, 4)}${mask}${token.slice(-4)}`;
 }
 
-/** 近 24 小时按小时分桶(整点桶,零填充) */
+/** 近 24 小时按小时分桶的页面 PV(整点桶,零填充) */
 export type ServiceTrafficHourPoint = {
   /** UTC 整点(ISO) */
   hour: string;
-  human: number;
-  bot: number;
+  pv: number;
 };
 
-export type ServiceTrafficRouteRow = {
-  kind: string;
-  route: string;
+export type ServiceTrafficPageRow = {
+  page: string;
   pv: number;
+};
+
+export type ServiceTrafficFeatureRow = {
+  feature: string;
+  pv: number;
+};
+
+export type ServiceTrafficTermRow = {
+  /** 原始搜索词文本(仅词频,不含访客维度) */
+  term: string;
+  pv: number;
+  /** 其中无结果的次数 */
+  emptyPv: number;
 };
 
 /**
  * 看板「外部服务流量」面板视图契约(服务端视图层与组件共用一份):
- * todayPv 按北京自然日(与看板其余口径一致);todayUv 按契约的 **UTC** 自然日、
- * 真人、单 kind(契约按 kind 给去重数,跨 kind 不可加,取 UV 最大的 kind,
- * todayUvKind 标明取的是哪类),面板上分开标注。
+ * 业务口径——todayPv / todayUv 取契约 business.days 的北京自然日;
+ * hourly 为近 24 小时整点页面 PV(零填充);topPages / topFeatures / topTerms
+ * 按看板所选区间聚合(跨小时求和)。
  */
 export type ServiceTrafficSourceView = {
   id: string;
@@ -78,12 +102,10 @@ export type ServiceTrafficSourceView = {
   lastIngestAt: string | null;
   todayPv: number;
   todayUv: number;
-  /** todayUv 取自的 kind(null = 今日尚无 UV 数据) */
-  todayUvKind: string | null;
-  humanRequests24h: number;
-  botRequests24h: number;
   hourly: ServiceTrafficHourPoint[];
-  topRoutes: ServiceTrafficRouteRow[];
+  topPages: ServiceTrafficPageRow[];
+  topFeatures: ServiceTrafficFeatureRow[];
+  topTerms: ServiceTrafficTermRow[];
 };
 
 export type ServiceTrafficView = {

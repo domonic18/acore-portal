@@ -374,13 +374,18 @@ jobs:
           path: portal
       - id: vars
         run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-      # 测试环境拉镜像走 TCR,登录凭证与发布线同一套(repo secrets)
-      - name: 登录 TCR
-        uses: docker/login-action@v4
-        with:
-          registry: ccr.ccs.tencentyun.com
-          username: ${{ secrets.TCR_USERNAME }}
-          password: ${{ secrets.TCR_PASSWORD }}
+      # 测试环境拉镜像走 TCR,凭证与发布线同一套(repo secrets)。
+      # 不用 docker/login-action:本机所有自托管 runner 同用户共用一把登录钥匙串(credsStore: osxkeychain),
+      # 任何 job 的 docker logout 都会抹掉共享凭据 → 别的 job 推送/拉取时退化为匿名(insufficient_scope)。
+      # DOCKER_AUTH_CONFIG 的内联凭据在 docker/cli 里优先于钥匙串,本 job 不再 login/logout。
+      - name: Set TCR auth / 内联凭据(DOCKER_AUTH_CONFIG)
+        env:
+          TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
+          TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
+        run: |
+          [ -n "$TCR_USERNAME" ] && [ -n "$TCR_PASSWORD" ] || { echo "ERROR: TCR_USERNAME/TCR_PASSWORD 未配置" >&2; exit 1; }
+          auth=$(printf '%s:%s' "$TCR_USERNAME" "$TCR_PASSWORD" | base64 | tr -d '\n')
+          echo "DOCKER_AUTH_CONFIG={\"auths\":{\"ccr.ccs.tencentyun.com\":{\"auth\":\"${auth}\"}}}" >> "$GITHUB_ENV"
       - name: 前置校验
         run: |
           set -eu

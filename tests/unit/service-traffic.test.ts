@@ -33,6 +33,25 @@ function payload(overrides: Partial<ServiceTrafficExport> = {}): ServiceTrafficE
       },
     ],
     days: [{ day: "2026-12-18", kind: "page", bot: false, uv: 45 }],
+    business: {
+      hours: [
+        {
+          hour: "2026-12-18T01:00:00.000Z",
+          partial: false,
+          pv: 20,
+          pages: [
+            { page: "/item/19019", pv: 12 },
+            { page: "/search", pv: 8 },
+          ],
+          features: [
+            { feature: "item", pv: 12 },
+            { feature: "search", pv: 8 },
+          ],
+          terms: [{ term: "风剑", pv: 3, emptyPv: 1 }],
+        },
+      ],
+      days: [{ day: "2026-12-18", pv: 20, uv: 7 }],
+    },
     ...overrides,
   };
 }
@@ -43,6 +62,22 @@ describe("serviceTrafficExportSchema", () => {
     expect(parsed.service).toBe("example-service");
     expect(parsed.hours[0]!.rows).toHaveLength(2);
     expect(parsed.days[0]!.uv).toBe(45);
+    expect(parsed.business?.hours[0]!.pages).toHaveLength(2);
+    expect(parsed.business?.days[0]).toEqual({ day: "2026-12-18", pv: 20, uv: 7 });
+  });
+
+  it("当 旧生产者未输出 business 段 时应 解析成功且 business 缺省(契约向后兼容)", () => {
+    const p = payload();
+    delete p.business;
+    const parsed = serviceTrafficExportSchema.parse(p);
+    expect(parsed.business).toBeUndefined();
+  });
+
+  it("当 business 内功能键未知 时应 按不透明串原样接受(消费者容忍未知功能键)", () => {
+    const raw = payload();
+    raw.business!.hours[0]!.features = [{ feature: "fishing-v2", pv: 4 }];
+    const parsed = serviceTrafficExportSchema.parse(raw);
+    expect(parsed.business!.hours[0]!.features[0]!.feature).toBe("fishing-v2");
   });
 
   it("当 负载含未知字段 时应 剥离未知字段(契约:消费者忽略未知字段)", () => {
@@ -50,10 +85,17 @@ describe("serviceTrafficExportSchema", () => {
       ...payload(),
       producer: { name: "x", version: "9" },
       hours: [{ hour: "2026-12-18T01:00:00.000Z", partial: false, rows: [], note: "extra" }],
+      business: {
+        ...payload().business!,
+        note: "extra",
+        hours: [{ ...payload().business!.hours[0]!, note: "extra" }],
+      },
     };
     const parsed = serviceTrafficExportSchema.parse(raw);
     expect("producer" in parsed).toBe(false);
     expect("note" in parsed.hours[0]!).toBe(false);
+    expect("note" in parsed.business!).toBe(false);
+    expect("note" in parsed.business!.hours[0]!).toBe(false);
   });
 
   it("当 kind 不在已知枚举内 时应 按不透明串原样接受(消费者必须容忍未知 kind)", () => {
@@ -139,6 +181,83 @@ describe("serviceTrafficExportSchema", () => {
         days: [{ day: "18/12/2026", kind: "page", bot: false, uv: 1 }],
       }),
     ],
+    [
+      "business 页面路径超 128 字符",
+      (p: Record<string, unknown>) => ({
+        ...p,
+        business: {
+          hours: [
+            {
+              hour: "2026-12-18T01:00:00.000Z",
+              partial: false,
+              pv: 1,
+              pages: [{ page: "/" + "x".repeat(128), pv: 1 }],
+              features: [],
+              terms: [],
+            },
+          ],
+          days: [],
+        },
+      }),
+    ],
+    [
+      "business 功能键超 32 字符",
+      (p: Record<string, unknown>) => ({
+        ...p,
+        business: {
+          hours: [
+            {
+              hour: "2026-12-18T01:00:00.000Z",
+              partial: false,
+              pv: 1,
+              pages: [],
+              features: [{ feature: "x".repeat(33), pv: 1 }],
+              terms: [],
+            },
+          ],
+          days: [],
+        },
+      }),
+    ],
+    [
+      "business 搜索词超 64 字符",
+      (p: Record<string, unknown>) => ({
+        ...p,
+        business: {
+          hours: [
+            {
+              hour: "2026-12-18T01:00:00.000Z",
+              partial: false,
+              pv: 1,
+              pages: [],
+              features: [],
+              terms: [{ term: "x".repeat(65), pv: 1, emptyPv: 0 }],
+            },
+          ],
+          days: [],
+        },
+      }),
+    ],
+    [
+      "business pv 为负",
+      (p: Record<string, unknown>) => ({
+        ...p,
+        business: {
+          hours: [],
+          days: [{ day: "2026-12-18", pv: -1, uv: 0 }],
+        },
+      }),
+    ],
+    [
+      "business day 非 YYYY-MM-DD",
+      (p: Record<string, unknown>) => ({
+        ...p,
+        business: {
+          hours: [],
+          days: [{ day: "20261218", pv: 1, uv: 1 }],
+        },
+      }),
+    ],
     ["整体不是对象", () => "not-an-object"],
   ])("当 %s 时应 拒绝", (_name, mutate) => {
     const raw = mutate(payload() as unknown as Record<string, unknown>);
@@ -179,7 +298,57 @@ describe("mapExportToRows", () => {
   });
 
   it("当 负载无数据 时应 返回空数组", () => {
-    expect(mapExportToRows(payload({ hours: [], days: [] }))).toEqual({ hourly: [], daily: [] });
+    expect(
+      mapExportToRows(payload({ hours: [], days: [], business: { hours: [], days: [] } })),
+    ).toEqual({
+      hourly: [],
+      daily: [],
+      business: { hourly: [], pages: [], features: [], terms: [], daily: [] },
+    });
+  });
+
+  it("当 旧生产者未输出 business 段 时应 业务行全部为空数组", () => {
+    const p = payload();
+    delete p.business;
+    expect(mapExportToRows(p).business).toEqual({
+      hourly: [],
+      pages: [],
+      features: [],
+      terms: [],
+      daily: [],
+    });
+  });
+
+  it("当 business 含小时桶 时应 向下取整到 UTC 整点并展开页面/功能/搜索词与北京日", () => {
+    const { business } = mapExportToRows(
+      payload({
+        business: {
+          hours: [
+            {
+              hour: "2026-12-18T01:37:59.999Z",
+              partial: true,
+              pv: 9,
+              pages: [{ page: "/item/19019", pv: 6 }],
+              features: [
+                { feature: "item", pv: 6 },
+                { feature: "search", pv: 3 },
+              ],
+              terms: [{ term: "埃辛诺斯战刃", pv: 2, emptyPv: 1 }],
+            },
+          ],
+          days: [{ day: "2026-12-18", pv: 9, uv: 4 }],
+        },
+      }),
+    );
+    const hour = new Date("2026-12-18T01:00:00.000Z");
+    expect(business.hourly).toEqual([{ bucketHour: hour, pv: 9 }]);
+    expect(business.pages).toEqual([{ bucketHour: hour, page: "/item/19019", pv: 6 }]);
+    expect(business.features).toEqual([
+      { bucketHour: hour, feature: "item", pv: 6 },
+      { bucketHour: hour, feature: "search", pv: 3 },
+    ]);
+    expect(business.terms).toEqual([{ bucketHour: hour, term: "埃辛诺斯战刃", pv: 2, emptyPv: 1 }]);
+    expect(business.daily).toEqual([{ day: "2026-12-18", pv: 9, uv: 4 }]);
   });
 });
 

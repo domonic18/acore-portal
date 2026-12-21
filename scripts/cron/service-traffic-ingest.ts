@@ -1,6 +1,7 @@
 /**
  * 外部服务流量拉取(cron,5 分钟):按 system_config 登记的源逐个拉取
- * 「服务流量导出契约 v1」端点 → service_traffic_hourly / service_traffic_daily。
+ * 「服务流量导出契约 v1」端点 → 技术口径旧表(service_traffic_hourly/daily,兼容与游标)
+ * 与业务口径五表(service_traffic_biz_*,看板展示数据)。
  *
  * 窗口口径(不设游标文件,起点从库里推):
  *   from = max(now − 48h, 该源最近已入库小时 − 1h)(整点),to = now;
@@ -58,14 +59,17 @@ export function resolveWindowStart(now: Date, lastHour: Date | null): Date {
 async function ingestOne(
   source: { id: string; url: string; token?: string },
   now: Date,
-): Promise<ServiceTrafficExport> {
+): Promise<{
+  payload: ServiceTrafficExport;
+  saved: Awaited<ReturnType<typeof saveServiceTraffic>>;
+}> {
   const last = await lastIngestedHour(source.id);
   const payload = await fetchServiceTrafficExport(source, {
     from: resolveWindowStart(now, last),
     to: now,
   });
-  await saveServiceTraffic(source.id, payload);
-  return payload;
+  const saved = await saveServiceTraffic(source.id, payload);
+  return { payload, saved };
 }
 
 async function main() {
@@ -79,10 +83,11 @@ async function main() {
   const failures: ServiceTrafficIngestFailure[] = [];
   for (const source of sources) {
     try {
-      const payload = await ingestOne(source, now);
+      const { payload, saved } = await ingestOne(source, now);
       const rows = payload.hours.reduce((n, h) => n + h.rows.length, 0);
+      const biz = saved.business;
       console.log(
-        `[service-traffic-ingest] ${source.id}:${payload.range.from} → ${payload.range.to},${payload.hours.length} 个小时桶 / ${rows} 行,${payload.days.length} 个日桶`,
+        `[service-traffic-ingest] ${source.id}:${payload.range.from} → ${payload.range.to},${payload.hours.length} 个小时桶 / ${rows} 行,${payload.days.length} 个日桶;业务 ${biz.hourly} 小时 / ${biz.pages} 页面 / ${biz.features} 功能 / ${biz.terms} 搜索词 / ${biz.daily} 日`,
       );
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);

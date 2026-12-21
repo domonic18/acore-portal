@@ -2,26 +2,18 @@
 
 import { CHART_COLORS } from "./charts";
 import { formatHour } from "@/lib/format";
+import type { ServiceTrafficHourPoint } from "@/constants/service-traffic";
 
 /**
- * 外部服务流量小时柱(近 24 个整点桶,人工/爬虫堆叠):
+ * 外部服务流量小时柱(近 24 个整点桶的页面 PV):
  * 与 charts.tsx 同款纯 SVG 手绘(viewBox + preserveAspectRatio + <title> 悬浮提示),
- * 不引第三方图表库;人工沿用图表主色,爬虫用告警色,一眼区分两段。
+ * 不引第三方图表库;沿用图表主色(PV)。
  */
-export type ServiceTrafficHourBar = {
-  /** UTC 整点(ISO) */
-  hour: string;
-  human: number;
-  bot: number;
-};
-
-const BOT_COLOR = "#eda9a9";
-
 export function ServiceTrafficHourChart({
   points,
   height = 96,
 }: {
-  points: ServiceTrafficHourBar[];
+  points: ServiceTrafficHourPoint[];
   height?: number;
 }) {
   if (points.length === 0) {
@@ -36,7 +28,7 @@ export function ServiceTrafficHourChart({
   const PAD = { top: 6, right: 4, bottom: 16, left: 4 };
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
-  const max = Math.max(1, ...points.map((p) => p.human + p.bot));
+  const max = Math.max(1, ...points.map((p) => p.pv));
   const slot = plotW / points.length;
   const barW = Math.max(2, slot * 0.62);
 
@@ -45,7 +37,7 @@ export function ServiceTrafficHourChart({
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label="近 24 小时请求量"
+      aria-label="近 24 小时页面访问"
     >
       {points.map((p, i) => (
         <line
@@ -59,35 +51,22 @@ export function ServiceTrafficHourChart({
         />
       ))}
       {points.map((p, i) => {
-        const humanH = (p.human / max) * plotH;
-        const botH = (p.bot / max) * plotH;
+        const barH = (p.pv / max) * plotH;
         const x = PAD.left + i * slot + (slot - barW) / 2;
-        const humanY = PAD.top + plotH - humanH;
-        const botY = humanY - botH;
+        const y = PAD.top + plotH - barH;
         const label = `${formatHour(p.hour)}时`;
         return (
           <g key={p.hour}>
             <rect
               x={x}
-              y={humanY}
+              y={y}
               width={barW}
-              height={Math.max(p.human > 0 ? 1 : 0, humanH)}
+              height={Math.max(p.pv > 0 ? 1 : 0, barH)}
               rx="2"
               fill={CHART_COLORS.pv}
               fillOpacity="0.8"
             >
-              <title>{`${label} · 人工 ${p.human.toLocaleString("zh-CN")} · 爬虫 ${p.bot.toLocaleString("zh-CN")}`}</title>
-            </rect>
-            <rect
-              x={x}
-              y={botY}
-              width={barW}
-              height={Math.max(p.bot > 0 ? 1 : 0, botH)}
-              rx="2"
-              fill={BOT_COLOR}
-              fillOpacity="0.85"
-            >
-              <title>{`${label} · 人工 ${p.human.toLocaleString("zh-CN")} · 爬虫 ${p.bot.toLocaleString("zh-CN")}`}</title>
+              <title>{`${label} · PV ${p.pv.toLocaleString("zh-CN")}`}</title>
             </rect>
             {i % 4 === 0 && (
               <text
