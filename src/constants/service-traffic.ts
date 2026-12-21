@@ -27,7 +27,8 @@ export const SERVICE_TRAFFIC_FETCH_TIMEOUT_MS = 10_000;
  */
 export const SERVICE_TRAFFIC_INGEST_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-/** 功能展示名(契约业务功能键 = 实体类型 token + search/compare/home/other;未知键原样展示) */
+/** 功能展示名(契约业务功能键 = 实体类型 token + search/compare/home/other;未知键原样展示)
+ *  键按语义全局共用:acore-ranking 的 achievement / home / other 与 wowdb 同义,其余是其页面种类键 */
 export const SERVICE_TRAFFIC_FEATURE_LABEL: Record<string, string> = {
   item: "物品",
   npc: "NPC",
@@ -47,11 +48,34 @@ export const SERVICE_TRAFFIC_FEATURE_LABEL: Record<string, string> = {
   compare: "装备对比",
   home: "首页",
   other: "其他",
+  // acore-ranking(排行站)页面种类
+  online: "在线",
+  ranking: "排行榜",
+  hardcore: "硬核",
+  character: "角色",
+  encounter: "团本首领",
+  auction: "拍卖行",
+  banlist: "封禁名单",
+  playermap: "玩家地图",
+  widget: "小组件",
 };
 
 /** 功能展示:已知映射取名,未知原样(契约要求消费者容忍未知功能键) */
 export function serviceTrafficFeatureLabel(feature: string): string {
   return SERVICE_TRAFFIC_FEATURE_LABEL[feature] ?? feature;
+}
+
+/** 页面基数上限溢出 / 未知路径的兜底页面键(契约生产者约定),与搜索词的 __other__ 同义 */
+export const SERVICE_TRAFFIC_PAGE_OTHER = "/other";
+
+/** 页面展示名:兜底键取名,其余(具体路径)原样展示 */
+const SERVICE_TRAFFIC_PAGE_LABEL: Record<string, string> = {
+  "/": "（首页）",
+  [SERVICE_TRAFFIC_PAGE_OTHER]: "（其他页面）",
+};
+
+export function serviceTrafficPageLabel(page: string): string {
+  return SERVICE_TRAFFIC_PAGE_LABEL[page] ?? page;
 }
 
 /** 搜索词基数上限溢出后的兜底词(契约生产者约定) */
