@@ -377,6 +377,17 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > 常见失败:HTTP 401 = 令牌缺失/错误;HTTP 404 = 对方未开启导出;
 > 「响应不符合契约」= 对方版本不兼容(消费侧只认 `version === 1`,未知字段剥离、未知 kind 容忍)。
 > 聚合行 90 天保留(脚本顺带清理);移除源不删历史行(看板按已配置源过滤,到期自动清理)。
+>
+> **已接入源**(2026-12-21):
+> - `wowdb`:导出地址 `https://db.lokta.cn/api/internal/traffic`(staging `https://db.staging.lokta.cn/...`),
+>   令牌由 `make config set-traffic-token` 在 wowdb 侧签发。
+> - `acore-ranking`(排行站,PR domonic18/acore-ranking#70):导出地址 `https://rank.lokta.cn/api/internal/traffic`
+>   (staging `https://rank.staging.lokta.cn/api/internal/traffic`),令牌明文存本机
+>   `~/.acore-ranking/traffic-token.<env>`,对方函数 env 只存 SHA-256 哈希 `TRAFFIC_EXPORT_TOKEN_SHA256`
+>   (未配置 = 端点 404 关闭)。**只输出 `business` 段**(技术 `hours`/`days` 恒为空),幂等游标
+>   `lastIngestedHour` 取技术表与业务小时表的较晚者,否则游标永不前进、每轮都从 48h 上限重拉;
+>   页面键为 `/ranking`、`/character/<角色名>`(小时 Top-200,溢出与未知路径归 `/other`,看板展示
+>   「（其他页面）」)等,功能键展示名见 `src/constants/service-traffic.ts`(与 wowdb 共用键语义)。
 
 ## 6. 从旧 WP 栈切换
 

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  SERVICE_TRAFFIC_PAGE_OTHER,
+  serviceTrafficFeatureLabel,
+  serviceTrafficPageLabel,
+} from "@/constants/service-traffic";
+import {
   mapExportToRows,
   fetchServiceTrafficExport,
   ServiceTrafficError,
@@ -452,5 +457,26 @@ describe("fetchServiceTrafficExport", () => {
     expect(err).toBeInstanceOf(ServiceTrafficError);
     expect((err as ServiceTrafficError).message).toContain("响应不符合契约 v1");
     expect((err as ServiceTrafficError).message).not.toContain("leak-me");
+  });
+});
+
+describe("展示名(功能键 / 页面键,跨源共用)", () => {
+  it("wowdb 与 acore-ranking 的已知功能键都应取展示名,共用键语义一致", () => {
+    expect(serviceTrafficFeatureLabel("item")).toBe("物品");
+    expect(serviceTrafficFeatureLabel("achievement")).toBe("成就");
+    expect(serviceTrafficFeatureLabel("home")).toBe("首页");
+    expect(serviceTrafficFeatureLabel("character")).toBe("角色");
+    expect(serviceTrafficFeatureLabel("ranking")).toBe("排行榜");
+    expect(serviceTrafficFeatureLabel("widget")).toBe("小组件");
+  });
+
+  it("未知功能键应原样展示(契约要求容忍未知键)", () => {
+    expect(serviceTrafficFeatureLabel("galaxy")).toBe("galaxy");
+  });
+
+  it("页面兜底键应取名,具体路径原样展示", () => {
+    expect(serviceTrafficPageLabel("/")).toBe("（首页）");
+    expect(serviceTrafficPageLabel(SERVICE_TRAFFIC_PAGE_OTHER)).toBe("（其他页面）");
+    expect(serviceTrafficPageLabel("/character/arthas")).toBe("/character/arthas");
   });
 });
