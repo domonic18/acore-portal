@@ -5,6 +5,7 @@ import { ASSISTANT_SYSTEM_PROMPT, buildAssistantSystemPrompt } from "@/server/se
  * 助手系统提示词口径守卫:人设/拒答边界/时间工具指引(2026-11-18 用户反馈
  * 「Agent 不知道当前时间」——get_current_time 工具 + 提示词强制先调用)、
  * 游戏数据查询口径(2026-12-19 接外部 MCP:硬核白色装备按物品等级区间匹配)、
+ * 玩家与排行数据口径(2026-12-20 接 rank.lokta.cn MCP:缓存快照 / 精确匹配 / 前 N 名 / 封禁无工具)、
  * 外部数据源清单动态拼接。
  */
 describe("ASSISTANT_SYSTEM_PROMPT", () => {
@@ -31,6 +32,20 @@ describe("ASSISTANT_SYSTEM_PROMPT", () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("物品等级区间");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("退回 search_site");
     expect(ASSISTANT_SYSTEM_PROMPT).toContain("不要编造工具名");
+  });
+
+  it("玩家与排行口径:动态数据走外部工具;缓存快照按刷新频率说明;角色名精确匹配;榜单只返回前 N;封禁无工具", () => {
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("玩家与排行数据口径");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("不要凭记忆回答");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("缓存快照,不是实时");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("约每 60 秒刷新");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("约每 5 分钟");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("约每 30 分钟");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("区分大小写精确匹配");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("found = false");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("不在本次返回的名次范围内");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("不要用原始数值自行换算");
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain("封禁与处罚记录没有查询工具");
   });
 });
 

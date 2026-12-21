@@ -127,7 +127,7 @@ export function beijingDayKeyCompact(now: Date = new Date()): string {
 
 /**
  * UTC 自然日日期键(YYYY-MM-DD):**仅**给按 UTC 日给数的对外契约用
- * (服务流量导出契约的日 UV),站内「今天/近 N 天」仍一律走北京自然日。
+ * (服务流量导出契约旧技术口径的日 UV;业务口径日 PV/UV 为北京自然日),站内「今天/近 N 天」仍一律走北京自然日。
  */
 export function utcDateKey(value: string | Date = new Date()): string {
   const d = toDate(value);

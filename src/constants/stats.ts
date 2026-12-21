@@ -60,7 +60,7 @@ export const ARCHIVE_PLATFORM_LABEL: Record<string, string> = {
   Linux: "Linux",
   Ubuntu: "Ubuntu",
   "Chrome OS": "ChromeOS",
-  "FreeBSD": "FreeBSD",
+  FreeBSD: "FreeBSD",
 };
 
 /** 存档浏览器归一化(WP Statistics agent 列) */
@@ -79,8 +79,8 @@ export const ARCHIVE_BROWSER_LABEL: Record<string, string> = {
   Opera: "Opera",
   Maxthon: "Maxthon",
   "2345Explorer": "2345 浏览器",
-  "Silk": "Silk",
-  "Iron": "Iron",
+  Silk: "Silk",
+  Iron: "Iron",
 };
 
 /** 存档地区归一化(WP Statistics location 列,ISO 3166-1 alpha-2) */
@@ -157,13 +157,7 @@ export const SEARCH_ENGINE_HOST_FRAGMENTS = [
 ] as const;
 
 /** 搜索词参数名优先级(百度 wd / 多数引擎 q / 搜狗 query) */
-export const SEARCH_TERM_PARAM_PRIORITY = [
-  "wd",
-  "q",
-  "query",
-  "text",
-  "keyword",
-] as const;
+export const SEARCH_TERM_PARAM_PRIORITY = ["wd", "q", "query", "text", "keyword"] as const;
 
 /** 搜索词最短长度(过滤百度垃圾词,如 'subjecth4l' 之类随机串) */
 export const SEARCH_TERM_MIN_LENGTH = 2;
@@ -206,7 +200,7 @@ export function archiveDimensionLabel(
 /** 边缘日志聚合保留天数(edge_request_agg,ingest cron 惰性清理,#303) */
 export const EDGE_TRAFFIC_RETENTION_DAYS = 90;
 
-/** 外部服务流量聚合保留天数(service_traffic_hourly/daily,拉取 cron 惰性清理) */
+/** 外部服务流量聚合保留天数(service_traffic_hourly/daily 与业务口径 service_traffic_biz_*,拉取 cron 惰性清理) */
 export const SERVICE_TRAFFIC_RETENTION_DAYS = 90;
 
 /** 爬虫厂商展示名(表内存原始厂商名,未知爬虫存 other;缺失映射原样展示) */

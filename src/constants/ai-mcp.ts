@@ -36,6 +36,9 @@ export interface AiMcpPreset {
  * 预设(前端下拉,选即预填,落库为自由值可改)。
  * wowdb:本服游戏数据库 db.lokta.cn 的只读 MCP(Streamable HTTP,Bearer 令牌由
  * `wowdb-sync mcp-token create` 签发;令牌侧 --allowed-tools 与后台白名单双重收口)。
+ * ranking:本服排行站 rank.lokta.cn 的只读 MCP(Streamable HTTP;服务端只登记令牌的
+ * SHA-256 哈希 MCP_TOKEN_SHA256,明文只在录入后台时使用;工具面不含封禁名单)。
+ * 预设 url 指向生产;staging 录入时改为对应环境的域名。
  */
 export const AI_MCP_PRESETS: readonly AiMcpPreset[] = [
   {
@@ -54,6 +57,28 @@ export const AI_MCP_PRESETS: readonly AiMcpPreset[] = [
       "list_quests",
       "get_npc",
       "get_zone",
+    ],
+  },
+  {
+    key: "ranking",
+    label: "rank.lokta.cn 排行与在线数据",
+    name: "rank.lokta.cn 排行与在线数据",
+    description: "本服动态数据:在线玩家 / 排行榜 / 硬核榜 / 角色信息与装备 / 最近成就 / 首领首杀 / 拍卖行 / 服务器状态",
+    url: "https://rank.lokta.cn/api/mcp",
+    toolPrefix: "rank",
+    allowedTools: [
+      "get_online_count",
+      "list_online_players",
+      "get_ranking",
+      "list_hardcore_completed",
+      "list_hardcore_fail",
+      "list_hardcore_incomplete",
+      "get_character",
+      "list_character_items",
+      "list_recent_achievements",
+      "list_boss_first_kills",
+      "list_auctions",
+      "get_server_status",
     ],
   },
 ];
