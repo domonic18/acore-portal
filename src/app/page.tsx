@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavAnchor } from "@/components/site/header-nav";
 import { getHomeBlocks } from "@/server/services/home/home";
 import { listActiveBanners } from "@/server/services/home/banners";
 import { getServerStatus } from "@/server/services/status/status";
@@ -6,6 +7,7 @@ import { listHighlightedForumThreads } from "@/server/services/forum/browse";
 import { getConfig } from "@/lib/config";
 import { formatDate } from "@/lib/format";
 import { TUTORIAL_ANCHORS } from "@/constants/content";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { StatusCard } from "@/components/site/status-card";
 import { AchievementEmbed } from "@/components/site/achievement-embed";
 import { HomeCarousel } from "@/components/site/home-carousel";
@@ -16,8 +18,10 @@ import { SiteSidebar } from "@/components/site/sidebar/site-sidebar";
 import { getSidebarView } from "@/server/services/sidebar/view";
 import { getServerSession } from "@/server/session-guard";
 
+import { HomeSearch } from "./home-search";
+
 /**
- * 首页(2026-10 与 ardot 设计稿 p01 对齐):左栏=轮播+最近成就嵌入;
+ * 首页(2026-10 与 ardot 设计稿 p01 对齐):顶部通栏搜索条;左栏=轮播+最近成就嵌入;
  * 右栏=快捷入口/服务器状态(含当前阶段)/最新公告 5/精选商品(登录可见,口径同顶部菜单),
  * 尾部接侧栏(home 类型仅 QQ 群卡;积分显示在页头头像下拉,2026-11-05 收敛)。
  * 轮播空物料回落默认 hero 图(区域不留白),成就 iframe url 空=隐藏;/admin 改动即时生效。
@@ -26,11 +30,12 @@ import { getServerSession } from "@/server/session-guard";
 /**
  * 快捷入口(设计稿 qlinks 六行,对齐生产原站链接):下载项走教程页锚点,
  * 高清端/解压/登录问题/补丁生效已升格为静态页(硬核模式同),插件教程仍落文章详情页。
- * authOnly=登录可见(与顶部菜单 SITE_NAV 同口径:积分商店对游客隐藏)。
+ * authOnly=登录可见(与顶部菜单 SITE_NAV 同口径:积分商店对游客隐藏);
+ * external=站外链接(游戏数据库,与页头导航同源常量,新标签打开)。
  */
 const QUICK_LINKS: {
   title: string;
-  links: { label: string; href: string; authOnly?: boolean }[];
+  links: { label: string; href: string; authOnly?: boolean; external?: boolean }[];
 }[] = [
   {
     title: "项目简介",
@@ -75,6 +80,7 @@ const QUICK_LINKS: {
   {
     title: "其他",
     links: [
+      { label: "游戏数据库", href: WOWDB_BASE_URL, external: true },
       { label: "英雄榜", href: "/hardcore" },
       { label: "积分商店", href: "/shop", authOnly: true },
       { label: "开发日志", href: "/devlog" },
@@ -104,6 +110,7 @@ export default async function HomePage() {
 
   return (
     <main className="container-site flex-1 py-6">
+      <HomeSearch />
       {/* 版心固定 1140px 后栏宽不随视口放大,右栏对齐 lokta.cn 的 ~340px */}
       {/* 不设 items-start:栅格行高取两列内容高者,左列(最近成就)随右列拉伸成等高 */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-testid="home-grid">
@@ -125,9 +132,13 @@ export default async function HomePage() {
                       .map((l, i) => (
                       <span key={l.label} className="whitespace-nowrap">
                         {i > 0 && <span className="mx-1 text-separator">|</span>}
-                        <Link href={l.href} className="text-highlight-soft hover:text-highlight-strong hover:underline">
+                        <NavAnchor
+                          href={l.href}
+                          external={l.external}
+                          className="text-highlight-soft hover:text-highlight-strong hover:underline"
+                        >
                           {l.label}
-                        </Link>
+                        </NavAnchor>
                       </span>
                     ))}
                   </p>

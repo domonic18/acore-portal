@@ -5,8 +5,11 @@ import {
   SEARCH_GROUPS,
   SEARCH_SEMANTIC_TOPK,
   SEARCH_ENTITY_TYPES,
+  SEARCH_SUGGEST_LIMIT_PER_GROUP,
+  SEARCH_SUGGEST_TOTAL_LIMIT,
   type SearchEntityType,
   type SearchGroup,
+  type SearchHit,
 } from "@/constants/search";
 import { buildBooleanQuery, extractTerms } from "./highlight";
 import { fulltextCount, fulltextSearch, type FulltextHit } from "./fulltext";
@@ -18,7 +21,6 @@ import {
   fetchEntityRows,
   rowToHit,
   type EntityRow,
-  type SearchHit,
 } from "./entities";
 
 /**
@@ -137,3 +139,25 @@ async function fetchRows(keys: string[]): Promise<Map<string, EntityRow>> {
 
 // FulltextHit.key 在 fulltext.ts 内构造,此处类型仅作文档锚点
 export type { FulltextHit };
+
+/**
+ * 联想轻量口(首页搜索条下拉):仅关键词路,跳过语义向量与计数
+ * (每敲 2 字符打一针,embedding 往返太重);每组 SEARCH_SUGGEST_LIMIT_PER_GROUP
+ * 条,扁平化后截断 SEARCH_SUGGEST_TOTAL_LIMIT。
+ */
+export async function suggestSite(q: string): Promise<SearchHit[]> {
+  const terms = extractTerms(q.trim());
+  const bq = buildBooleanQuery(terms);
+  if (terms.length === 0 || !bq) return [];
+
+  const hitsByGroup = await Promise.all(
+    [...SEARCH_GROUPS].map((g) => fulltextSearch(g, bq, SEARCH_SUGGEST_LIMIT_PER_GROUP)),
+  );
+  const rows = await fetchRows(hitsByGroup.flat().map((h) => h.key));
+  return hitsByGroup
+    .flat()
+    .map((h) => rows.get(h.key))
+    .filter((r): r is EntityRow => r !== undefined)
+    .map((row) => rowToHit(row, terms))
+    .slice(0, SEARCH_SUGGEST_TOTAL_LIMIT);
+}
