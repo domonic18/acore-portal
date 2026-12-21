@@ -2,10 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { getConfig, type ServiceTrafficSource } from "@/lib/config";
 import { prisma } from "@/lib/db";
-import { beijingDayStart, utcDateKey } from "@/lib/format";
+import { beijingDateKey } from "@/lib/format";
 import {
   SERVICE_TRAFFIC_CONTRACT_VERSION,
   SERVICE_TRAFFIC_FETCH_TIMEOUT_MS,
+  type ServiceTrafficFeatureRow,
+  type ServiceTrafficHourPoint,
+  type ServiceTrafficPageRow,
+  type ServiceTrafficTermRow,
   type ServiceTrafficView,
 } from "@/constants/service-traffic";
 
@@ -29,6 +33,8 @@ const DAY_MS = 24 * HOUR_MS;
  * ------------------------------------------------------------------ */
 
 const isoString = z.string().datetime({ offset: true });
+const nonNegativeInt = z.number().int().min(0);
+const dayKeyString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "须为 YYYY-MM-DD");
 
 const exportRowSchema = z.object({
   /** 消费者必须容忍未知 kind:按不透明串收(限长 32),不枚举 */
@@ -36,14 +42,58 @@ const exportRowSchema = z.object({
   route: z.string().min(1).max(32),
   status: z.number().int().min(1).max(5),
   bot: z.boolean(),
-  pv: z.number().int().min(0),
+  pv: nonNegativeInt,
 });
 
 const exportDaySchema = z.object({
-  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "须为 YYYY-MM-DD"),
+  day: dayKeyString,
   kind: z.string().min(1).max(32),
   bot: z.boolean(),
-  uv: z.number().int().min(0),
+  uv: nonNegativeInt,
+});
+
+/**
+ * 业务口径段(契约 v1 增量可选字段,旧生产者不输出):
+ * 客户端 beacon 上报后服务端剔除爬虫的页面 / 功能 / 搜索词统计;
+ * 小时桶按 UTC 整点,日 PV/UV 按北京自然日。缺省视为无可展示数据。
+ */
+const exportBusinessSchema = z.object({
+  hours: z.array(
+    z.object({
+      hour: isoString,
+      partial: z.boolean(),
+      /** 页面访问次数(不含搜索执行) */
+      pv: nonNegativeInt,
+      pages: z.array(
+        z.object({
+          page: z.string().min(1).max(128),
+          pv: nonNegativeInt,
+        }),
+      ),
+      features: z.array(
+        z.object({
+          /** 实体类型 token + search/compare/home/other;未知键按不透明串容忍 */
+          feature: z.string().min(1).max(32),
+          pv: nonNegativeInt,
+        }),
+      ),
+      terms: z.array(
+        z.object({
+          term: z.string().min(1).max(64),
+          pv: nonNegativeInt,
+          emptyPv: nonNegativeInt,
+        }),
+      ),
+    }),
+  ),
+  days: z.array(
+    z.object({
+      /** 北京自然日 YYYY-MM-DD */
+      day: dayKeyString,
+      pv: nonNegativeInt,
+      uv: nonNegativeInt,
+    }),
+  ),
 });
 
 /** 服务流量导出契约 v1(zod 对象默认剥离未知键;消费侧只认 version === 1) */
@@ -60,6 +110,8 @@ export const serviceTrafficExportSchema = z.object({
     }),
   ),
   days: z.array(exportDaySchema),
+  /** 业务口径段(可选:旧生产者不输出) */
+  business: exportBusinessSchema.optional(),
 });
 
 export type ServiceTrafficExport = z.infer<typeof serviceTrafficExportSchema>;
@@ -95,6 +147,25 @@ export type ServiceTrafficDailyRow = {
   uv: number;
 };
 
+export type ServiceTrafficBizHourlyRow = { bucketHour: Date; pv: number };
+export type ServiceTrafficBizPageRow = { bucketHour: Date; page: string; pv: number };
+export type ServiceTrafficBizFeatureRow = { bucketHour: Date; feature: string; pv: number };
+export type ServiceTrafficBizTermRow = {
+  bucketHour: Date;
+  term: string;
+  pv: number;
+  emptyPv: number;
+};
+export type ServiceTrafficBizDailyRow = { day: string; pv: number; uv: number };
+
+export type ServiceTrafficBusinessRows = {
+  hourly: ServiceTrafficBizHourlyRow[];
+  pages: ServiceTrafficBizPageRow[];
+  features: ServiceTrafficBizFeatureRow[];
+  terms: ServiceTrafficBizTermRow[];
+  daily: ServiceTrafficBizDailyRow[];
+};
+
 /** UTC 整点(向下取整) */
 export function floorToHour(d: Date): Date {
   return new Date(Math.floor(d.getTime() / HOUR_MS) * HOUR_MS);
@@ -104,6 +175,7 @@ export function floorToHour(d: Date): Date {
 export function mapExportToRows(payload: ServiceTrafficExport): {
   hourly: ServiceTrafficHourlyRow[];
   daily: ServiceTrafficDailyRow[];
+  business: ServiceTrafficBusinessRows;
 } {
   const hourly = payload.hours.flatMap((h) =>
     h.rows.map((r) => ({
@@ -121,7 +193,32 @@ export function mapExportToRows(payload: ServiceTrafficExport): {
     isBot: d.bot,
     uv: d.uv,
   }));
-  return { hourly, daily };
+
+  const businessHours = payload.business?.hours ?? [];
+  const businessDays = payload.business?.days ?? [];
+  const hourOf = (hour: string) => floorToHour(new Date(hour));
+  const business: ServiceTrafficBusinessRows = {
+    hourly: businessHours.map((h) => ({ bucketHour: hourOf(h.hour), pv: h.pv })),
+    pages: businessHours.flatMap((h) => {
+      const bucketHour = hourOf(h.hour);
+      return h.pages.map((p) => ({ bucketHour, page: p.page, pv: p.pv }));
+    }),
+    features: businessHours.flatMap((h) => {
+      const bucketHour = hourOf(h.hour);
+      return h.features.map((f) => ({ bucketHour, feature: f.feature, pv: f.pv }));
+    }),
+    terms: businessHours.flatMap((h) => {
+      const bucketHour = hourOf(h.hour);
+      return h.terms.map((t) => ({
+        bucketHour,
+        term: t.term,
+        pv: t.pv,
+        emptyPv: t.emptyPv,
+      }));
+    }),
+    daily: businessDays.map((d) => ({ day: d.day, pv: d.pv, uv: d.uv })),
+  };
+  return { hourly, daily, business };
 }
 
 /* ------------------------------------------------------------------ *
@@ -215,13 +312,16 @@ function toNumber(v: bigint | number | null | undefined): number {
   return v == null ? 0 : Number(v);
 }
 
+const TOP_LIMIT = 10;
+
 /**
- * 看板「外部服务流量」视图:每个已配置源一张卡。
- * - todayPv 按北京自然日(与看板其余口径一致);
- * - todayUv 按契约的 UTC 自然日、真人、单 kind(跨 kind 去重数不可加,取最大 kind);
- * - 近 24h 人工/爬虫按整点小时桶合计(24 个零填充桶同时给柱状图);
- * - topRoutes 按 since 起的 (kind, route) 取 Top 5(各 status/bot 合并);
- * - lastIngestAt = 两表 MAX(updated_at),兼作拉取管道心跳。
+ * 看板「外部服务流量」业务视图:每个已配置源一张卡,只消费契约 v1 的 `business` 段
+ * (旧载荷缺 business 按空数据处理;技术口径的小时桶 / 日 UV 仍入库兼容但不再展示)。
+ * - todayPv / todayUv 取 business.days 的北京自然日;
+ * - hourly 为近 24 小时整点页面 PV(从当前小时 − 23h 起零填充,末桶 = 当前小时);
+ * - topPages / topFeatures / topTerms 按 since 起跨小时求和取 Top N
+ *   (terms 保留原始搜索词与无结果次数,pv 降序);
+ * - lastIngestAt = 四张聚合表 MAX(updated_at),兼作拉取管道心跳。
  */
 export async function getServiceTrafficView(opts?: { since?: Date }): Promise<ServiceTrafficView> {
   const sources = (await getConfig()).serviceTraffic.sources;
@@ -229,34 +329,56 @@ export async function getServiceTrafficView(opts?: { since?: Date }): Promise<Se
   const ids = sources.map((s) => s.id);
   const now = new Date();
   const since = opts?.since ?? new Date(now.getTime() - 30 * DAY_MS);
-  const todayStart = beijingDayStart(now);
-  // 24 个整点桶 = [当前小时 − 23h, 当前小时],零填充;近 24h 人工/爬虫也从这组桶合计
+  const todayKey = beijingDateKey(now);
+  // 24 个整点桶 = [当前小时 − 23h, 当前小时],零填充
   const currentHour = floorToHour(now);
   const hourFrom = new Date(currentHour.getTime() - 23 * HOUR_MS);
-  const todayKey = utcDateKey(now);
 
-  const [hourly, todayPvRows, todayUvRows, topRoutes, hbHourly, hbDaily] = await Promise.all([
-    prisma.serviceTrafficHourly.groupBy({
-      by: ["service", "bucketHour", "isBot"],
+  const [
+    hourlyRows,
+    todayRows,
+    pageRows,
+    featureRows,
+    termRows,
+    hbBizHourly,
+    hbBizDaily,
+    hbHourly,
+    hbDaily,
+  ] = await Promise.all([
+    prisma.serviceTrafficBizHourly.groupBy({
+      by: ["service", "bucketHour"],
       where: { service: { in: ids }, bucketHour: { gte: hourFrom } },
       _sum: { pv: true },
     }),
-    prisma.serviceTrafficHourly.groupBy({
-      by: ["service"],
-      where: { service: { in: ids }, bucketHour: { gte: todayStart } },
-      _sum: { pv: true },
+    prisma.serviceTrafficBizDaily.findMany({
+      where: { service: { in: ids }, day: todayKey },
+      select: { service: true, pv: true, uv: true },
     }),
-    prisma.serviceTrafficDaily.groupBy({
-      by: ["service", "kind"],
-      where: { service: { in: ids }, day: todayKey, isBot: false },
-      _sum: { uv: true },
-    }),
-    // 不用 groupBy take:它按「by 除末字段外」分区(即每个 (service, kind) 取 N 条),
-    // 不是每源 Top N;(kind, route) 基数小,直接在 JS 里排序截断
-    prisma.serviceTrafficHourly.groupBy({
-      by: ["service", "kind", "route"],
+    // 不用 groupBy take 截断:直接在 JS 里排序截断,保证每源独立 Top N
+    prisma.serviceTrafficBizPage.groupBy({
+      by: ["service", "page"],
       where: { service: { in: ids }, bucketHour: { gte: since } },
       _sum: { pv: true },
+    }),
+    prisma.serviceTrafficBizFeature.groupBy({
+      by: ["service", "feature"],
+      where: { service: { in: ids }, bucketHour: { gte: since } },
+      _sum: { pv: true },
+    }),
+    prisma.serviceTrafficBizTerm.groupBy({
+      by: ["service", "term"],
+      where: { service: { in: ids }, bucketHour: { gte: since } },
+      _sum: { pv: true, emptyPv: true },
+    }),
+    prisma.serviceTrafficBizHourly.groupBy({
+      by: ["service"],
+      where: { service: { in: ids } },
+      _max: { updatedAt: true },
+    }),
+    prisma.serviceTrafficBizDaily.groupBy({
+      by: ["service"],
+      where: { service: { in: ids } },
+      _max: { updatedAt: true },
     }),
     prisma.serviceTrafficHourly.groupBy({
       by: ["service"],
@@ -271,55 +393,59 @@ export async function getServiceTrafficView(opts?: { since?: Date }): Promise<Se
   ]);
 
   // 24 个整点桶零填充,升序,末桶 = 当前小时
-  const buckets: { hour: Date; human: number; bot: number }[] = [];
+  const buckets: ServiceTrafficHourPoint[] = [];
   const bucketIndex = new Map<string, number>();
   for (let i = 0; i < 24; i++) {
     const hour = new Date(hourFrom.getTime() + i * HOUR_MS);
     bucketIndex.set(hour.toISOString(), buckets.length);
-    buckets.push({ hour, human: 0, bot: 0 });
+    buckets.push({ hour: hour.toISOString(), pv: 0 });
   }
-  const perService = new Map<
-    string,
-    { hourly: { hour: string; human: number; bot: number }[]; human24: number; bot24: number }
-  >();
+  const perService = new Map<string, ServiceTrafficHourPoint[]>();
   for (const id of ids) {
-    perService.set(id, {
-      hourly: buckets.map((b) => ({ hour: b.hour.toISOString(), human: 0, bot: 0 })),
-      human24: 0,
-      bot24: 0,
-    });
+    perService.set(
+      id,
+      buckets.map((b) => ({ hour: b.hour, pv: 0 })),
+    );
   }
-  for (const row of hourly) {
+  for (const row of hourlyRows) {
     const agg = perService.get(row.service);
     if (!agg) continue;
-    const pv = toNumber(row._sum.pv);
     const slot = bucketIndex.get(row.bucketHour.toISOString());
-    if (slot !== undefined) {
-      agg.hourly[slot]![row.isBot ? "bot" : "human"] += pv;
-    }
-    if (row.isBot) agg.bot24 += pv;
-    else agg.human24 += pv;
+    if (slot !== undefined) agg[slot]!.pv += toNumber(row._sum.pv);
   }
 
-  const todayPv = new Map<string, number>();
-  for (const row of todayPvRows) todayPv.set(row.service, toNumber(row._sum.pv));
-
-  const todayUv = new Map<string, { uv: number; kind: string }>();
-  for (const row of todayUvRows) {
-    const uv = toNumber(row._sum.uv);
-    const cur = todayUv.get(row.service);
-    if (!cur || uv > cur.uv) todayUv.set(row.service, { uv, kind: row.kind });
+  const today = new Map<string, { pv: number; uv: number }>();
+  for (const row of todayRows) {
+    today.set(row.service, { pv: row.pv, uv: row.uv });
   }
 
-  const routes = new Map<string, { kind: string; route: string; pv: number }[]>();
-  for (const row of topRoutes) {
-    const list = routes.get(row.service) ?? [];
-    list.push({ kind: row.kind, route: row.route, pv: toNumber(row._sum.pv) });
-    routes.set(row.service, list);
+  const pages = new Map<string, ServiceTrafficPageRow[]>();
+  for (const row of pageRows) {
+    const list = pages.get(row.service) ?? [];
+    list.push({ page: row.page, pv: toNumber(row._sum.pv) });
+    pages.set(row.service, list);
+  }
+
+  const features = new Map<string, ServiceTrafficFeatureRow[]>();
+  for (const row of featureRows) {
+    const list = features.get(row.service) ?? [];
+    list.push({ feature: row.feature, pv: toNumber(row._sum.pv) });
+    features.set(row.service, list);
+  }
+
+  const terms = new Map<string, ServiceTrafficTermRow[]>();
+  for (const row of termRows) {
+    const list = terms.get(row.service) ?? [];
+    list.push({
+      term: row.term,
+      pv: toNumber(row._sum.pv),
+      emptyPv: toNumber(row._sum.emptyPv),
+    });
+    terms.set(row.service, list);
   }
 
   const heartbeat = new Map<string, Date>();
-  for (const row of [...hbHourly, ...hbDaily]) {
+  for (const row of [...hbBizHourly, ...hbBizDaily, ...hbHourly, ...hbDaily]) {
     const t = row._max.updatedAt;
     if (!t) continue;
     const cur = heartbeat.get(row.service);
@@ -327,19 +453,21 @@ export async function getServiceTrafficView(opts?: { since?: Date }): Promise<Se
   }
 
   return {
-    sources: ids.map((id) => {
-      const agg = perService.get(id)!;
-      return {
-        id,
-        lastIngestAt: heartbeat.get(id)?.toISOString() ?? null,
-        todayPv: todayPv.get(id) ?? 0,
-        todayUv: todayUv.get(id)?.uv ?? 0,
-        todayUvKind: todayUv.get(id)?.kind ?? null,
-        humanRequests24h: agg.human24,
-        botRequests24h: agg.bot24,
-        hourly: agg.hourly,
-        topRoutes: (routes.get(id) ?? []).sort((a, b) => b.pv - a.pv).slice(0, 5),
-      };
-    }),
+    sources: ids.map((id) => ({
+      id,
+      lastIngestAt: heartbeat.get(id)?.toISOString() ?? null,
+      todayPv: today.get(id)?.pv ?? 0,
+      todayUv: today.get(id)?.uv ?? 0,
+      hourly: perService.get(id)!,
+      topPages: (pages.get(id) ?? [])
+        .sort((a, b) => b.pv - a.pv || a.page.localeCompare(b.page))
+        .slice(0, TOP_LIMIT),
+      topFeatures: (features.get(id) ?? [])
+        .sort((a, b) => b.pv - a.pv || a.feature.localeCompare(b.feature))
+        .slice(0, TOP_LIMIT),
+      topTerms: (terms.get(id) ?? [])
+        .sort((a, b) => b.pv - a.pv || b.emptyPv - a.emptyPv || a.term.localeCompare(b.term))
+        .slice(0, TOP_LIMIT),
+    })),
   };
 }
