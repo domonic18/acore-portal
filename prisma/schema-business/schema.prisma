@@ -1035,6 +1035,82 @@ model ServiceTrafficDaily {
   @@map("service_traffic_daily")
 }
 
+/// 业务口径小时页面 PV(契约 v1 business.hours,可选段):客户端 beacon 上报、
+/// 生产者剔除爬虫后的页面访问;按 UTC 整点 bucket_hour 绝对值 upsert,
+/// 只含有数据的小时(视图端零填充 24 桶)。90 天保留,cron 内惰性清理。
+model ServiceTrafficBizHourly {
+  id         BigInt   @id @default(autoincrement())
+  service    String   @db.VarChar(64)
+  bucketHour DateTime @map("bucket_hour") @db.DateTime(3) // UTC 整点小时桶
+  pv         Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, bucketHour])
+  @@index([bucketHour])
+  @@map("service_traffic_biz_hourly")
+}
+
+/// 业务口径小时热门页面(契约 v1 business.hours[].pages):page 为生产者规范化后的
+/// 路径(详情页保留实体 id,未知路径归 /other),绝对值 upsert。
+model ServiceTrafficBizPage {
+  id         BigInt   @id @default(autoincrement())
+  service    String   @db.VarChar(64)
+  bucketHour DateTime @map("bucket_hour") @db.DateTime(3)
+  page       String   @db.VarChar(128)
+  pv         Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, bucketHour, page])
+  @@index([bucketHour])
+  @@map("service_traffic_biz_page")
+}
+
+/// 业务口径小时功能使用(契约 v1 business.hours[].features):feature 为实体类型
+/// token(item/npc/…)或 search/compare/home/other,未知键按不透明串原样存。
+model ServiceTrafficBizFeature {
+  id         BigInt   @id @default(autoincrement())
+  service    String   @db.VarChar(64)
+  bucketHour DateTime @map("bucket_hour") @db.DateTime(3)
+  feature    String   @db.VarChar(32)
+  pv         Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, bucketHour, feature])
+  @@index([bucketHour])
+  @@map("service_traffic_biz_feature")
+}
+
+/// 业务口径小时搜索词(契约 v1 business.hours[].terms):原始搜索词文本 +
+/// 次数 pv + 其中无结果次数 empty_pv,按绝对值 upsert(只存词频,不存访客/IP)。
+model ServiceTrafficBizTerm {
+  id         BigInt   @id @default(autoincrement())
+  service    String   @db.VarChar(64)
+  bucketHour DateTime @map("bucket_hour") @db.DateTime(3)
+  term       String   @db.VarChar(64)
+  pv         Int      @default(0)
+  emptyPv    Int      @default(0) @map("empty_pv")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, bucketHour, term])
+  @@index([bucketHour])
+  @@map("service_traffic_biz_term")
+}
+
+/// 业务口径日 PV / UV(契约 v1 business.days):day 为 **北京** 自然日 YYYY-MM-DD,
+/// uv 为生产者 HyperLogLog 近似去重访客数(访客 = sha256(北京日|IP),不存原始 IP)。
+model ServiceTrafficBizDaily {
+  id        BigInt   @id @default(autoincrement())
+  service   String   @db.VarChar(64)
+  /// 北京自然日 YYYY-MM-DD
+  day       String   @db.Char(10)
+  pv        Int      @default(0)
+  uv        Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@unique([service, day])
+  @@map("service_traffic_biz_daily")
+}
+
 /// AI 助手日聚合用量(M9 W8):看板「AI 助手」面板的聚合事实源。
 /// 调用量/token/失败按北京自然日聚合;问题词另表存脱敏词计数(不存对话正文)
 model AssistantUsage {
