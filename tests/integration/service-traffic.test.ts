@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { reloadSystemConfig } from "@/lib/config";
-import { beijingDayStart, utcDateKey } from "@/lib/format";
+import { beijingDateKey, utcDateKey } from "@/lib/format";
 import { AUDIT_ACTION } from "@/constants/audit";
 import { SERVICE_TRAFFIC_SOURCES_KEY } from "@/constants/service-traffic";
 import {
@@ -79,6 +79,47 @@ function payload(overrides: Partial<ServiceTrafficExport> = {}): ServiceTrafficE
       { day: utcDateKey(now), kind: "page", bot: false, uv: 45 },
       { day: "2020-01-01", kind: "page", bot: false, uv: 7 },
     ],
+    business: {
+      hours: [
+        {
+          hour: hour(now),
+          partial: true,
+          pv: 30,
+          pages: [
+            { page: "/item", pv: 20 },
+            { page: "/search", pv: 10 },
+          ],
+          features: [
+            { feature: "item", pv: 20 },
+            { feature: "search", pv: 10 },
+          ],
+          terms: [
+            { term: "风剑", pv: 3, emptyPv: 1 },
+            { term: "__other__", pv: 1, emptyPv: 0 },
+          ],
+        },
+        {
+          hour: hour(new Date(now.getTime() - 25 * HOUR_MS)),
+          partial: false,
+          pv: 100,
+          pages: [{ page: "/old", pv: 100 }],
+          features: [{ feature: "npc", pv: 100 }],
+          terms: [],
+        },
+        {
+          hour: hour(new Date(now.getTime() - 40 * DAY_MS)),
+          partial: false,
+          pv: 1,
+          pages: [{ page: "/ancient", pv: 1 }],
+          features: [{ feature: "item", pv: 1 }],
+          terms: [],
+        },
+      ],
+      days: [
+        { day: beijingDateKey(now), pv: 35, uv: 12 },
+        { day: "2020-01-01", pv: 7, uv: 3 },
+      ],
+    },
     ...overrides,
   });
 }
@@ -86,6 +127,11 @@ function payload(overrides: Partial<ServiceTrafficExport> = {}): ServiceTrafficE
 async function cleanupRows() {
   await prisma.serviceTrafficHourly.deleteMany({ where: { service: SERVICE } });
   await prisma.serviceTrafficDaily.deleteMany({ where: { service: SERVICE } });
+  await prisma.serviceTrafficBizHourly.deleteMany({ where: { service: SERVICE } });
+  await prisma.serviceTrafficBizPage.deleteMany({ where: { service: SERVICE } });
+  await prisma.serviceTrafficBizFeature.deleteMany({ where: { service: SERVICE } });
+  await prisma.serviceTrafficBizTerm.deleteMany({ where: { service: SERVICE } });
+  await prisma.serviceTrafficBizDaily.deleteMany({ where: { service: SERVICE } });
 }
 
 async function cleanupAudit() {
@@ -125,9 +171,18 @@ afterAll(async () => {
 describe("saveServiceTraffic(绝对值幂等 upsert)", () => {
   it("当 首次落库 时应 小时行与日行全部写入", async () => {
     const saved = await saveServiceTraffic(SERVICE, payload());
-    expect(saved).toEqual({ hourly: 4, daily: 2 });
+    expect(saved).toEqual({
+      hourly: 4,
+      daily: 2,
+      business: { hourly: 3, pages: 4, features: 4, terms: 2, daily: 2 },
+    });
     expect(await prisma.serviceTrafficHourly.count({ where: { service: SERVICE } })).toBe(4);
     expect(await prisma.serviceTrafficDaily.count({ where: { service: SERVICE } })).toBe(2);
+    expect(await prisma.serviceTrafficBizHourly.count({ where: { service: SERVICE } })).toBe(3);
+    expect(await prisma.serviceTrafficBizPage.count({ where: { service: SERVICE } })).toBe(4);
+    expect(await prisma.serviceTrafficBizFeature.count({ where: { service: SERVICE } })).toBe(4);
+    expect(await prisma.serviceTrafficBizTerm.count({ where: { service: SERVICE } })).toBe(2);
+    expect(await prisma.serviceTrafficBizDaily.count({ where: { service: SERVICE } })).toBe(2);
   });
 
   it("当 同一负载重拉 时应 计数不变(不累加)", async () => {
@@ -142,17 +197,39 @@ describe("saveServiceTraffic(绝对值幂等 upsert)", () => {
       where: { service: SERVICE, day: utcDateKey(new Date()) },
     });
     expect(today!.uv).toBe(45);
+
+    const bizSum = await prisma.serviceTrafficBizHourly.aggregate({
+      where: { service: SERVICE },
+      _sum: { pv: true },
+    });
+    expect(bizSum._sum.pv).toBe(131); // 30 + 100 + 1
+    const bizToday = await prisma.serviceTrafficBizDaily.findFirst({
+      where: { service: SERVICE, day: beijingDateKey(new Date()) },
+    });
+    expect(bizToday).toMatchObject({ pv: 35, uv: 12 });
   });
 
   it("当 生产者更新了数值(partial 小时增长) 时应 覆盖为绝对值而非累加", async () => {
     const p = payload();
     p.hours[0]!.rows[0]!.pv = 48;
+    p.business!.hours[0]!.pages[0]!.pv = 48;
+    p.business!.hours[0]!.terms[0]!.pv = 6;
+    p.business!.hours[0]!.terms[0]!.emptyPv = 4;
     await saveServiceTraffic(SERVICE, p);
     const row = await hourlyTbl.findFirst({ where: { service: SERVICE, route: "item" } });
     expect(row!.pv).toBe(48);
     expect(row!.isBot).toBe(false);
     expect(row!.kind).toBe("page");
     expect(row!.status).toBe(2);
+
+    const page = await prisma.serviceTrafficBizPage.findFirst({
+      where: { service: SERVICE, page: "/item" },
+    });
+    expect(page!.pv).toBe(48);
+    const term = await prisma.serviceTrafficBizTerm.findFirst({
+      where: { service: SERVICE, term: "风剑" },
+    });
+    expect(term).toMatchObject({ pv: 6, emptyPv: 4 });
   });
 
   it("当 未知 kind 时应 原样落库(消费者容忍)", async () => {
@@ -169,10 +246,18 @@ describe("saveServiceTraffic(绝对值幂等 upsert)", () => {
 
   it("当 upsert 命中已有键 时应 刷新 updated_at(看板心跳依赖)", async () => {
     const first = await hourlyTbl.findFirst({ where: { service: SERVICE, route: "item" } });
+    const bizFirst = await prisma.serviceTrafficBizHourly.findFirst({
+      where: { service: SERVICE },
+      orderBy: { bucketHour: "desc" },
+    });
     await new Promise((r) => setTimeout(r, 50));
     await saveServiceTraffic(SERVICE, payload({ hours: payload().hours.slice(0, 1), days: [] }));
     const second = await hourlyTbl.findFirst({ where: { service: SERVICE, route: "item" } });
     expect(second!.updatedAt.getTime()).toBeGreaterThan(first!.updatedAt.getTime());
+    const bizSecond = await prisma.serviceTrafficBizHourly.findFirst({
+      where: { service: SERVICE, bucketHour: bizFirst!.bucketHour },
+    });
+    expect(bizSecond!.updatedAt.getTime()).toBeGreaterThan(bizFirst!.updatedAt.getTime());
   });
 
   it("lastIngestedHour 应给出该源最近的小时桶", async () => {
@@ -183,14 +268,33 @@ describe("saveServiceTraffic(绝对值幂等 upsert)", () => {
 });
 
 describe("pruneServiceTraffic", () => {
-  it("当 行超过保留期 时应 清理小时桶与 UTC 日行、保留近期行", async () => {
+  it("当 行超过保留期 时应 清理小时桶与日行(旧表与业务表)、保留近期行", async () => {
     const pruned = await pruneServiceTraffic(30);
-    expect(pruned).toBeGreaterThanOrEqual(2); // ancient 小时行 + 2020 日行
+    expect(pruned).toBeGreaterThanOrEqual(6); // ancient 旧小时行 + 2020 旧日行 + 业务四表超期行
     expect(await hourlyTbl.count({ where: { service: SERVICE, route: "ancient" } })).toBe(0);
     expect(await dailyTbl.count({ where: { service: SERVICE, day: "2020-01-01" } })).toBe(0);
     expect(await hourlyTbl.count({ where: { service: SERVICE, route: "item" } })).toBe(1);
+
+    // 业务表超期行(40 天前的桶)全部清理,只留当前小时 + 25h 前两桶
+    expect(await prisma.serviceTrafficBizHourly.count({ where: { service: SERVICE } })).toBe(2);
+    expect(await prisma.serviceTrafficBizFeature.count({ where: { service: SERVICE } })).toBe(3);
+    expect(
+      await prisma.serviceTrafficBizPage.count({ where: { service: SERVICE, page: "/ancient" } }),
+    ).toBe(0);
+    expect(
+      await prisma.serviceTrafficBizDaily.count({ where: { service: SERVICE, day: "2020-01-01" } }),
+    ).toBe(0);
+    expect(
+      await prisma.serviceTrafficBizPage.count({ where: { service: SERVICE, page: "/item" } }),
+    ).toBe(1);
+
     const todayKey = utcDateKey(new Date());
     expect(await dailyTbl.count({ where: { service: SERVICE, day: todayKey } })).toBe(1);
+    expect(
+      await prisma.serviceTrafficBizDaily.count({
+        where: { service: SERVICE, day: beijingDateKey(new Date()) },
+      }),
+    ).toBe(1);
   });
 });
 
@@ -277,7 +381,7 @@ describe("源管理(system_config 单键)", () => {
 
 describe("getServiceTrafficView(看板视图)", () => {
   beforeAll(async () => {
-    // 重新固定数据:今日当前小时(人工 30 / 爬虫 5)+ 25h 前(窗外)+ 今日 UTC 日 UV
+    // 重新固定数据:当前小时 + 25h 前(24h 窗外) + 北京今日 PV/UV(Math.floor 旧表也落,验证视图只展示业务口径)
     await cleanupRows();
     await addSource();
     const fixed = payload({ hours: payload().hours.slice(0, 2), days: payload().days.slice(0, 1) });
@@ -288,36 +392,43 @@ describe("getServiceTrafficView(看板视图)", () => {
     await removeServiceTrafficSource(SERVICE, ADMIN);
   });
 
-  it("当 源已配置且有数据 时应 每源一张卡:心跳/今日 PV/UV/24h 人工爬虫/24 桶/Top 路由", async () => {
+  it("当 源已配置且有数据 时应 每源一张卡:心跳/今日 PV·UV/24 桶页面 PV/Top 页面·功能·搜索词", async () => {
     const view = await getServiceTrafficView({ since: new Date(Date.now() - 30 * DAY_MS) });
     const s = view.sources.find((x) => x.id === SERVICE)!;
     expect(s).toBeDefined();
 
     expect(s.lastIngestAt).not.toBeNull();
-    const dayStartMs = beijingDayStart().getTime();
-    expect(new Date(s.lastIngestAt!).getTime()).toBeGreaterThanOrEqual(dayStartMs - HOUR_MS);
+    expect(new Date(s.lastIngestAt!).getTime()).toBeGreaterThan(Date.now() - HOUR_MS);
 
-    // 今日 PV:只有当前小时桶落在北京今日内(25h 前的桶必在北京日界之前)
+    // 今日 PV/UV 取 business.days 的北京自然日,不看旧技术表
     expect(s.todayPv).toBe(35);
-    expect(s.todayUv).toBe(45);
-    expect(s.todayUvKind).toBe("page");
-    expect(s.humanRequests24h).toBe(30);
-    expect(s.botRequests24h).toBe(5);
+    expect(s.todayUv).toBe(12);
 
     expect(s.hourly).toHaveLength(24);
-    expect(s.hourly.reduce((n, h) => n + h.human, 0)).toBe(30);
-    expect(s.hourly.reduce((n, h) => n + h.bot, 0)).toBe(5);
+    // 24h 窗内只有当前小时桶(25h 前的桶在窗外),零填充其余
+    expect(s.hourly.reduce((n, h) => n + h.pv, 0)).toBe(30);
     // 零填充桶按 UTC 整点升序,末桶 = 当前小时
     expect(s.hourly[23]!.hour).toBe(floorToHour(new Date()).toISOString());
+    expect(s.hourly[23]!.pv).toBe(30);
     const bucketMs = (i: number) => new Date(s.hourly[i]!.hour).getTime();
     for (let i = 1; i < 24; i++) {
       expect(bucketMs(i) - bucketMs(i - 1)).toBe(HOUR_MS);
     }
 
-    expect(s.topRoutes).toEqual([
-      { kind: "page", route: "old", pv: 100 },
-      { kind: "page", route: "item", pv: 30 },
-      { kind: "api", route: "search", pv: 5 },
+    // 区间聚合(30 天窗内排除 40 天前的 /ancient),按 pv 降序
+    expect(s.topPages).toEqual([
+      { page: "/old", pv: 100 },
+      { page: "/item", pv: 20 },
+      { page: "/search", pv: 10 },
+    ]);
+    expect(s.topFeatures).toEqual([
+      { feature: "npc", pv: 100 },
+      { feature: "item", pv: 20 },
+      { feature: "search", pv: 10 },
+    ]);
+    expect(s.topTerms).toEqual([
+      { term: "风剑", pv: 3, emptyPv: 1 },
+      { term: "__other__", pv: 1, emptyPv: 0 },
     ]);
   });
 
@@ -330,14 +441,42 @@ describe("getServiceTrafficView(看板视图)", () => {
         lastIngestAt: null,
         todayPv: 0,
         todayUv: 0,
-        todayUvKind: null,
-        humanRequests24h: 0,
-        botRequests24h: 0,
-        topRoutes: [],
+        topPages: [],
+        topFeatures: [],
+        topTerms: [],
       });
       expect(s.hourly).toHaveLength(24);
+      expect(s.hourly.reduce((n, h) => n + h.pv, 0)).toBe(0);
     } finally {
       await removeServiceTrafficSource(`${SERVICE}-empty`, ADMIN);
+    }
+  });
+
+  it("当 旧生产者未输出 business 段 时应 业务视图零值、其后无展示数据但旧表仍入库", async () => {
+    const oldId = `${SERVICE}-old`;
+    const p = payload();
+    delete p.business;
+    await addSource(oldId);
+    try {
+      const saved = await saveServiceTraffic(oldId, p);
+      expect(saved.business).toEqual({ hourly: 0, pages: 0, features: 0, terms: 0, daily: 0 });
+      expect(await lastIngestedHour(oldId)).toEqual(floorToHour(new Date()));
+
+      const view = await getServiceTrafficView({ since: new Date(Date.now() - 30 * DAY_MS) });
+      const s = view.sources.find((x) => x.id === oldId)!;
+      expect(s.lastIngestAt).not.toBeNull();
+      expect(s).toMatchObject({
+        todayPv: 0,
+        todayUv: 0,
+        topPages: [],
+        topFeatures: [],
+        topTerms: [],
+      });
+      expect(s.hourly.reduce((n, h) => n + h.pv, 0)).toBe(0);
+    } finally {
+      await removeServiceTrafficSource(oldId, ADMIN);
+      await prisma.serviceTrafficHourly.deleteMany({ where: { service: oldId } });
+      await prisma.serviceTrafficDaily.deleteMany({ where: { service: oldId } });
     }
   });
 });

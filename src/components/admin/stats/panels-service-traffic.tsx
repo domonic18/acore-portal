@@ -1,20 +1,21 @@
 import { ButtonLink } from "@/components/ui/button";
 import { formatTime } from "@/lib/format";
 import {
-  SERVICE_TRAFFIC_ROUTE_ANY,
-  SERVICE_TRAFFIC_ROUTE_ANY_LABEL,
-  serviceTrafficKindLabel,
+  SERVICE_TRAFFIC_TERM_OTHER,
+  SERVICE_TRAFFIC_TERM_OTHER_LABEL,
+  serviceTrafficFeatureLabel,
   type ServiceTrafficSourceView,
+  type ServiceTrafficTermRow,
   type ServiceTrafficView,
 } from "@/constants/service-traffic";
-import { Panel, ShareList } from "./parts";
+import { Panel, SubTitle, ShareList } from "./parts";
 import { ServiceTrafficHourChart } from "./service-traffic-chart";
 
 /**
- * 看板「外部服务流量」面板(服务流量导出契约 v1,消费侧):每个已接入的
- * 外部服务一张卡——数据更新于(兼作拉取管道心跳)/ 今日 PV(北京日)/ 今日 UV
- * (契约按 UTC 日给,跨 kind 不可加,标明取的 kind)/ 近 24h 人工 vs 爬虫堆叠柱 /
- * Top 路由 Top 5。未接入任何源显示「未接入」并链到设置页;查询失败(null)单独提示。
+ * 看板「外部服务流量」面板(服务流量导出契约 v1 业务口径,消费侧):每个已接入的
+ * 外部服务一张卡——数据更新于(兼作拉取管道心跳)/ 今日 PV / 今日 UV(均取北京自然日)
+ * / 近 24h 页面 PV 整点柱 / 看板所选区间内 Top 页面、功能使用、搜索词(词频 + 无结果次数)。
+ * 未接入任何源显示「未接入」并链到设置页;查询失败(null)单独提示。
  * 纯展示:数据由页面经 getServiceTrafficView 取好传入。
  */
 export function StatsServiceTrafficPanel({
@@ -30,7 +31,7 @@ export function StatsServiceTrafficPanel({
       className={className}
       title="外部服务流量"
       testid="stats-service-traffic"
-      hint="定时拉取各外部服务暴露的只读流量导出接口(5 分钟一次,只含聚合计数);PV 按北京自然日,UV 按对方给的 UTC 自然日。「数据更新于」兼作拉取管道心跳。"
+      hint="定时拉取各外部服务暴露的只读业务流量导出接口(5 分钟一次,只含聚合计数);今日 PV / UV 按北京自然日,近 24 小时页面 PV 按整点桶,热门页面 / 功能使用 / 搜索词按看板所选区间聚合。「数据更新于」兼作拉取管道心跳。"
       actions={
         <ButtonLink
           href="/admin/settings/service-traffic"
@@ -52,7 +53,7 @@ export function StatsServiceTrafficPanel({
           className="flex flex-wrap items-center gap-3 text-ui text-muted-foreground"
         >
           <span>未接入外部服务。</span>
-          <span>在「设置 › 外部服务流量」登记数据源后,这里按服务展示流量。</span>
+          <span>在「设置 › 外部服务流量」登记数据源后,这里按服务展示业务流量。</span>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
@@ -70,14 +71,11 @@ function formatCount(v: number): string {
 }
 
 function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView }) {
-  const total24 = source.humanRequests24h + source.botRequests24h;
-  const botShare = total24 > 0 ? ((source.botRequests24h / total24) * 100).toFixed(1) : "0.0";
   const hasData = source.lastIngestAt !== null;
-  const routes = source.topRoutes.map((r) => ({
-    name: `${serviceTrafficKindLabel(r.kind)} · ${
-      r.route === SERVICE_TRAFFIC_ROUTE_ANY ? SERVICE_TRAFFIC_ROUTE_ANY_LABEL : r.route
-    }`,
-    count: r.pv,
+  const pages = source.topPages.map((p) => ({ name: p.page, count: p.pv }));
+  const features = source.topFeatures.map((f) => ({
+    name: serviceTrafficFeatureLabel(f.feature),
+    count: f.pv,
   }));
 
   return (
@@ -110,27 +108,13 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
         </div>
         <div className="flex items-baseline gap-1.5">
           <dt>今日 UV</dt>
-          <dd className="font-mono text-lg font-semibold text-primary-bright">
+          <dd
+            data-testid={`stats-service-traffic-uv-${source.id}`}
+            className="font-mono text-lg font-semibold text-primary-bright"
+          >
             {formatCount(source.todayUv)}
           </dd>
-          <dd>
-            {source.todayUvKind
-              ? `UTC 日 · ${serviceTrafficKindLabel(source.todayUvKind)}`
-              : "UTC 日"}
-          </dd>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <dt>24h 人工</dt>
-          <dd className="font-mono text-lg font-semibold text-primary-bright">
-            {formatCount(source.humanRequests24h)}
-          </dd>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <dt>爬虫</dt>
-          <dd className="font-mono text-lg font-semibold text-primary-bright">
-            {formatCount(source.botRequests24h)}
-          </dd>
-          <dd>占 {botShare}%</dd>
+          <dd>北京自然日</dd>
         </div>
       </dl>
 
@@ -138,21 +122,60 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
         <div className="flex items-center gap-3 text-2xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden="true" />
-            人工
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-destructive" aria-hidden="true" />
-            爬虫
+            页面 PV
           </span>
           <span>近 24 小时(北京时,整点桶)</span>
         </div>
         <ServiceTrafficHourChart points={source.hourly} />
       </div>
 
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div>
+          <SubTitle>热门页面(看板所选区间)</SubTitle>
+          <ShareList items={pages} empty="区间内暂无页面访问。" mono pct />
+        </div>
+        <div>
+          <SubTitle>功能使用(看板所选区间)</SubTitle>
+          <ShareList items={features} empty="区间内暂无功能使用。" pct />
+        </div>
+      </div>
+
       <div>
-        <p className="mb-1 text-xs text-muted-foreground">Top 路由(看板所选区间)</p>
-        <ShareList items={routes} empty="区间内暂无数据。" mono />
+        <SubTitle>搜索词(看板所选区间)</SubTitle>
+        <ServiceTrafficTermList items={source.topTerms} />
       </div>
     </div>
+  );
+}
+
+function ServiceTrafficTermList({ items }: { items: ServiceTrafficTermRow[] }) {
+  if (items.length === 0) {
+    return <p className="text-ui text-faint-foreground">区间内暂无搜索词。</p>;
+  }
+  const max = Math.max(1, ...items.map((i) => i.pv));
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.map((item) => {
+        const label =
+          item.term === SERVICE_TRAFFIC_TERM_OTHER ? SERVICE_TRAFFIC_TERM_OTHER_LABEL : item.term;
+        return (
+          <li key={item.term} className="flex items-center gap-2.5">
+            <span className="min-w-0 flex-1 truncate text-ui text-foreground-soft">{label}</span>
+            <span className="w-[70px] shrink-0 text-right font-mono text-ui text-foreground">
+              {formatCount(item.pv)}
+            </span>
+            <span className="w-[76px] shrink-0 text-right font-mono text-xs text-faint-foreground">
+              无结果 {formatCount(item.emptyPv)}
+            </span>
+            <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-inset">
+              <span
+                className="block h-full rounded-full bg-primary/70"
+                style={{ width: `${Math.max(3, (item.pv / max) * 100)}%` }}
+              />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

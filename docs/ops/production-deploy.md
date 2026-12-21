@@ -350,11 +350,13 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 > 游标文件损坏的处理:脚本会失败并红卡,不会静默全量重消费(那会重复计数);
 > 人工核对后删除游标文件即认可重消费(接受一轮重复计数)或恢复其内容。
 
-> **外部服务流量拉取(服务流量导出契约 v1 消费侧,2026-12-17)**:门户按
+> **外部服务流量拉取(服务流量导出契约 v1 消费侧,2026-12-17;2026-12-21 起看板为业务口径)**:门户按
 > 「设置 › 外部服务流量」登记的源,每 5 分钟逐个拉取对方暴露的只读导出接口
-> (`GET <url>?from=&to=`,`Authorization: Bearer <token>`;响应只含聚合计数——小时桶
-> 按 kind / 路由 / 状态码类别 / 爬虫的 PV 与 UTC 自然日的 UV,不含 IP / 查询词等原始数据),
-> 经 zod 校验后**绝对值 upsert** 落 `service_traffic_hourly` / `service_traffic_daily`
+> (`GET <url>?from=&to=`,`Authorization: Bearer <token>`;响应只含聚合计数——业务口径
+> `business` 段为小时页面 PV / 热门页面 / 功能使用 / 搜索词(词频 + 无结果次数)与北京自然日 PV·UV,
+> 不含 IP / 访客维度;旧技术口径小时桶与 UTC 日 UV 仍随契约下发并入库作幂等游标,
+> 不再展示),经 zod 校验后**绝对值 upsert** 落 `service_traffic_hourly` / `service_traffic_daily`
+> 与业务五表 `service_traffic_biz_hourly` / `_page` / `_feature` / `_term` / `_daily`
 > (契约幂等口径:窗口重叠重拉不累加)。窗口不设游标文件:起点从库里推
 > (该源最近已入库小时 − 1h,上限回补 48h)。告警口径同边缘日志消费:
 > **只在失败时发红卡**(按源列失败原因,不含令牌与响应体);
