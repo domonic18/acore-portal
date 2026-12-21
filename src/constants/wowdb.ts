@@ -37,3 +37,43 @@ export const WOWDB_PAGE_PATH = {
 
 /** data-wowdb 实体键正则(与 embed SDK scanner 的实体键集合一致) */
 export const WOWDB_DATA_ATTR_RE = /^(item|spell|npc|quest|achievement|itemset|object)=\d+$/;
+
+/**
+ * 链接级「不接入 embed SDK」标记:scanner 对带 data-wowdb 的链接只按该值解析实体键、
+ * 不走 href 兜底匹配,非实体键即整条跳过(无 Tooltip、不前置图标、不上色)。
+ * 供自绘条目图标的 UI 链接使用(首页联想下拉),避免 SDK 再前置一枚 16px 正文图标。
+ */
+export const WOWDB_SDK_OPT_OUT = "off";
+
+/** 实体中文标签(首页搜索联想下拉用;键 = WOWDB_ENTITY_PATH 的子集) */
+export const WOWDB_ENTITY_LABEL: Record<WowdbEntityType, string> = {
+  item: "物品",
+  spell: "技能",
+  npc: "NPC",
+  quest: "任务",
+  achievement: "成就",
+  itemset: "套装",
+  object: "物件",
+};
+
+/** 实体详情页地址(联想命中直跳 db.lokta.cn 详情) */
+export function wowdbEntityUrl(entityType: string, entityId: number): string | null {
+  const path = WOWDB_ENTITY_PATH[entityType as WowdbEntityType];
+  return path ? `${WOWDB_BASE_URL}/${path}/${entityId}` : null;
+}
+
+/**
+ * db.lokta.cn 搜索联想条目(/api/v1/search/suggest 契约的客户端投影;
+ * 服务端代理层按 WOWDB_ENTITY_PATH 过滤掉无详情路径的实体)。
+ */
+export interface WowdbSuggestion {
+  entityType: WowdbEntityType;
+  entityId: number;
+  nameZh: string;
+  nameEn: string;
+  subTextZh: string;
+  icon: string;
+  /** 武器品质 0-5;-1 = 非物品(技能/任务等)无品质色 */
+  quality: number;
+  itemLevel: number;
+}

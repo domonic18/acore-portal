@@ -70,6 +70,9 @@ export const CORE_PAGE_SLUGS: readonly string[] = [
  */
 export const HOME_CAROUSEL_FALLBACK_HREF = "/about";
 
+/** 首页搜索条示例问题(点击直接发给小塔助手;后续要后台可配再迁移) */
+export const HOME_SEARCH_EXAMPLE_PROMPTS = ["怎么洗天赋？", "积分怎么赚？", "怎么改角色名？"] as const;
+
 /**
  * 正文由代码生成的静态页(issue #94):/sitemap 的链接分组按栏目/论坛版块/商城
  * 分类实时生成(content_page.body_md 只是可选导语),后台编辑器若只暴露

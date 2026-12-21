@@ -56,8 +56,8 @@ function navLinkClass(active: boolean) {
   }`;
 }
 
-/** 导航链接:站内走 next/link(预取 + 客户端跳转),站外走新标签 <a>(与 SPA 路由无关) */
-function NavAnchor({
+/** 导航链接:站内走 next/link(预取 + 客户端跳转),站外走新标签 <a>(与 SPA 路由无关);首页快捷入口同用 */
+export function NavAnchor({
   href,
   external,
   className,
