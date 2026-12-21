@@ -124,14 +124,14 @@ function payload(overrides: Partial<ServiceTrafficExport> = {}): ServiceTrafficE
   });
 }
 
-async function cleanupRows() {
-  await prisma.serviceTrafficHourly.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficDaily.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficBizHourly.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficBizPage.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficBizFeature.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficBizTerm.deleteMany({ where: { service: SERVICE } });
-  await prisma.serviceTrafficBizDaily.deleteMany({ where: { service: SERVICE } });
+async function cleanupRows(service = SERVICE) {
+  await prisma.serviceTrafficHourly.deleteMany({ where: { service } });
+  await prisma.serviceTrafficDaily.deleteMany({ where: { service } });
+  await prisma.serviceTrafficBizHourly.deleteMany({ where: { service } });
+  await prisma.serviceTrafficBizPage.deleteMany({ where: { service } });
+  await prisma.serviceTrafficBizFeature.deleteMany({ where: { service } });
+  await prisma.serviceTrafficBizTerm.deleteMany({ where: { service } });
+  await prisma.serviceTrafficBizDaily.deleteMany({ where: { service } });
 }
 
 async function cleanupAudit() {
@@ -264,6 +264,21 @@ describe("saveServiceTraffic(绝对值幂等 upsert)", () => {
     const last = await lastIngestedHour(SERVICE);
     expect(last).toEqual(floorToHour(new Date()));
     expect(await lastIngestedHour(`${SERVICE}-none`)).toBeNull();
+  });
+
+  it("当 生产者只输出 business 段(技术 hours 恒为空)时 应 lastIngestedHour 取业务小时表的最近桶", async () => {
+    const bizOnlyId = `${SERVICE}-biz`;
+    const p = payload();
+    p.hours = [];
+    p.days = [];
+    try {
+      await saveServiceTraffic(bizOnlyId, p);
+      expect(await prisma.serviceTrafficHourly.count({ where: { service: bizOnlyId } })).toBe(0);
+      // 业务段首桶 = 当前小时(partial);只看技术表会得到 null,每轮都从 48h 上限重拉
+      expect(await lastIngestedHour(bizOnlyId)).toEqual(floorToHour(new Date()));
+    } finally {
+      await cleanupRows(bizOnlyId);
+    }
   });
 });
 
