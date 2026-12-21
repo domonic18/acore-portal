@@ -129,7 +129,7 @@ function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView
         <ServiceTrafficHourChart points={source.hourly} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="flex flex-col gap-3">
         <div>
           <SubTitle>热门页面(看板所选区间)</SubTitle>
           <ShareList items={pages} empty="区间内暂无页面访问。" mono pct />
