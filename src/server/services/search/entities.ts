@@ -5,6 +5,7 @@ import {
   SEARCH_GROUP_LABELS,
   type SearchEntityType,
   type SearchGroup,
+  type SearchHit,
 } from "@/constants/search";
 import { extractSnippet, stripMarkdown } from "./highlight";
 
@@ -12,6 +13,8 @@ import { extractSnippet, stripMarkdown } from "./highlight";
  * 命中实体回查:关键词路与语义路的候选 id 并集,按实体类型批量取行,
  * 转 SearchHit(url/title/snippet 契约,Agent 引用卡片与降级态列表共用)。
  */
+
+export type { SearchHit };
 
 export interface EntityRow {
   key: string; // `{entityType}:{id}`,RRF 融合键
@@ -21,16 +24,6 @@ export interface EntityRow {
   title: string;
   snippetSource: string;
   productName?: string;
-}
-
-export interface SearchHit {
-  key: string;
-  group: SearchGroup;
-  groupLabel: string;
-  url: string;
-  title: string;
-  snippet: string;
-  faq: boolean;
 }
 
 export const ENTITY_GROUP: Record<SearchEntityType, SearchGroup> = {

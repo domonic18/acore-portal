@@ -4,6 +4,9 @@
 /** ngram token_size=2:单字符查询无区分度,最小 2 字符 */
 export const SEARCH_MIN_QUERY_LENGTH = 2;
 
+/** 查询串总长上限(搜索框 maxLength 与联想路由校验同源;超出按参数错误拒) */
+export const SEARCH_MAX_QUERY_LENGTH = 64;
+
 /** 每组返回条数上限(页面与 Agent 引用共用) */
 export const SEARCH_GROUP_LIMIT = 5;
 
@@ -21,6 +24,26 @@ export const SEARCH_RRF_K = 60;
 
 export const SEARCH_GROUPS = ["articles", "pages", "products", "forum"] as const;
 export type SearchGroup = (typeof SEARCH_GROUPS)[number];
+
+/** 联想每组条数上限(首页搜索条下拉,轻量口) */
+export const SEARCH_SUGGEST_LIMIT_PER_GROUP = 2;
+
+/** 联想全站返回总上限(四组扁平化后截断,下拉不宜过长) */
+export const SEARCH_SUGGEST_TOTAL_LIMIT = 6;
+
+/**
+ * 站内命中条目(结果页列表 / Agent 引用卡片 / 首页联想下拉共用契约)。
+ * 放 constants 层:客户端组件(首页搜索条)不能 import server-only 的 entities。
+ */
+export interface SearchHit {
+  key: string;
+  group: SearchGroup;
+  groupLabel: string;
+  url: string;
+  title: string;
+  snippet: string;
+  faq: boolean;
+}
 
 export const SEARCH_GROUP_LABELS: Record<SearchGroup, string> = {
   articles: "攻略文章",
