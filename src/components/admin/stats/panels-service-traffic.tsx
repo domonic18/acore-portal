@@ -4,6 +4,7 @@ import {
   SERVICE_TRAFFIC_TERM_OTHER,
   SERVICE_TRAFFIC_TERM_OTHER_LABEL,
   serviceTrafficFeatureLabel,
+  serviceTrafficPageLabel,
   type ServiceTrafficSourceView,
   type ServiceTrafficTermRow,
   type ServiceTrafficView,
@@ -72,7 +73,7 @@ function formatCount(v: number): string {
 
 function ServiceTrafficSourceCard({ source }: { source: ServiceTrafficSourceView }) {
   const hasData = source.lastIngestAt !== null;
-  const pages = source.topPages.map((p) => ({ name: p.page, count: p.pv }));
+  const pages = source.topPages.map((p) => ({ name: serviceTrafficPageLabel(p.page), count: p.pv }));
   const features = source.topFeatures.map((f) => ({
     name: serviceTrafficFeatureLabel(f.feature),
     count: f.pv,

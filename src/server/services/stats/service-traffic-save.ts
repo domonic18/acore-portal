@@ -171,13 +171,22 @@ export async function saveServiceTraffic(
   };
 }
 
-/** 某源最近已入库的小时桶(null = 从未入库);cron 据此定下一轮窗口起点 */
+/**
+ * 某源最近已入库的小时桶(null = 从未入库);cron 据此定下一轮窗口起点。
+ * 技术口径小时表与业务小时表取较晚者:业务口径专属的生产者(如 acore-ranking,技术 hours 恒为空)
+ * 只看技术表的话游标永不前进,每轮都从 48h 上限处重拉。
+ */
 export async function lastIngestedHour(service: string): Promise<Date | null> {
-  const res = await prisma.serviceTrafficHourly.aggregate({
-    where: { service },
-    _max: { bucketHour: true },
-  });
-  return res._max.bucketHour;
+  const where = { service };
+  const [technical, business] = await Promise.all([
+    prisma.serviceTrafficHourly.aggregate({ where, _max: { bucketHour: true } }),
+    prisma.serviceTrafficBizHourly.aggregate({ where, _max: { bucketHour: true } }),
+  ]);
+  const candidates = [technical._max.bucketHour, business._max.bucketHour].filter(
+    (d): d is Date => d !== null,
+  );
+  if (candidates.length === 0) return null;
+  return new Date(Math.max(...candidates.map((d) => d.getTime())));
 }
 
 /** 惰性清理超期行(cron 每轮顺带执行;旧日表按 UTC 日键、业务日表按北京日键,与各自写入口径一致) */
