@@ -8,10 +8,21 @@
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { RotateCcw, X } from "lucide-react";
 
-import { AssistantChat } from "./assistant-chat";
+import {
+  AssistantChat,
+  type AssistantAutoSendPrompt,
+} from "./assistant-chat";
 import { useAssistantRuntime } from "./use-assistant-runtime";
 
-export default function AssistantPanel({ onClose }: { onClose: () => void }) {
+export default function AssistantPanel({
+  onClose,
+  autoSend = null,
+  onAutoSendConsumed,
+}: {
+  onClose: () => void;
+  autoSend?: AssistantAutoSendPrompt | null;
+  onAutoSendConsumed?: () => void;
+}) {
   const { runtime, banner, clearBanner, startNewThread } = useAssistantRuntime();
 
   return (
@@ -53,7 +64,12 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
       </div>
       <div className="min-h-0 flex-1">
         <AssistantRuntimeProvider runtime={runtime}>
-          <AssistantChat banner={banner} onDismissBanner={clearBanner} />
+          <AssistantChat
+            banner={banner}
+            onDismissBanner={clearBanner}
+            autoSend={autoSend}
+            onAutoSendConsumed={onAutoSendConsumed}
+          />
         </AssistantRuntimeProvider>
       </div>
     </div>
