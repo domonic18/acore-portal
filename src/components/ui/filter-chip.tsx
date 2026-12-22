@@ -28,7 +28,8 @@ function ChipInner({
   );
 }
 
-/** 筛选 chip(链接版,RSC 可用):筛选态一目了然(选中打勾+高亮),替代裸文字链接 */
+/** 筛选 chip(链接版,RSC 可用):筛选态一目了然(选中打勾+高亮),替代裸文字链接;
+ *  消费者全在后台(看板/商品/用户列表),按规则 9 一律不预取 */
 export function FilterChip({
   href,
   active,
@@ -45,6 +46,7 @@ export function FilterChip({
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-pressed={active}
       className={cn(CHIP, active ? ACTIVE : INACTIVE, FOCUS_RING, className)}
     >

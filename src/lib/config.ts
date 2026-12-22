@@ -6,6 +6,7 @@ import { DEFAULT_THEME, THEME_IDS, isThemeId } from "@/constants/theme";
 import {
   SERVICE_TRAFFIC_SOURCES_KEY,
   SERVICE_TRAFFIC_SOURCE_ID_PATTERN,
+  SERVICE_TRAFFIC_SOURCE_LABEL_MAX,
 } from "@/constants/service-traffic";
 
 /**
@@ -37,7 +38,8 @@ export const DEFAULT_SITE_TAGLINE = "怀旧公益项目(非营利)";
 /**
  * 外部服务流量导出源(服务流量导出契约 v1,消费侧):id 即契约 service 标识
  * (与响应体 service 回显比对,防「配置写错源」静默串数据),url 为导出端点地址,
- * token 为 Bearer 令牌(敏感口径:只写不读、后台掩码、审计不落值;缺省=不带鉴权头)。
+ * token 为 Bearer 令牌(敏感口径:只写不读、后台掩码、审计不落值;缺省=不带鉴权头),
+ * label 为看板显示名(缺省 = 看板 Tab 显示 id)。
  * 后台保存路径复用本 schema 做入参校验。
  */
 export const serviceTrafficSourceSchema = z.object({
@@ -46,6 +48,7 @@ export const serviceTrafficSourceSchema = z.object({
     .regex(SERVICE_TRAFFIC_SOURCE_ID_PATTERN, "须为小写字母/数字/-/_,字母数字开头,≤32 字符"),
   url: z.string().regex(/^https?:\/\/\S+$/, "须为 http(s) 地址"),
   token: z.string().min(1).optional(),
+  label: z.string().trim().min(1).max(SERVICE_TRAFFIC_SOURCE_LABEL_MAX).optional(),
 });
 export type ServiceTrafficSource = z.infer<typeof serviceTrafficSourceSchema>;
 
@@ -253,7 +256,7 @@ const configSchema = z.object({
     })
     .optional(),
   // 外部服务流量导出源(服务流量导出契约 v1):一组 JSON 数组存单键
-  // serviceTraffic.sources;默认 [] = 未接入,cron 与看板面板整体按「未接入」处理,
+  // serviceTraffic.sources;默认 [] = 未接入,cron 跳过、看板不出现服务 Tab,
   // 对任何外部服务零硬依赖
   serviceTraffic: z.object({
     sources: serviceTrafficSourcesSchema.default([]),

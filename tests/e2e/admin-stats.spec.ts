@@ -10,10 +10,12 @@ import { resolveE2ERedisUrl } from "./redis-url";
  *    安全看板「404 路径 Top」出现该路径(FR-312 端到端;2026-12-03 从统计看板移入安全看板);
  * ②' 页面访问采集闭环:前台访问 → 客户端 beacon 上报 → page_view_event 落库
  *    → admin 看板「页面访问」区块可见(自建统计替代 umami);
- * ③ 看板整页(2026-12-03 布局重构后):ADMIN_NAV「看板」入口 + KPI 概览行 +
+ * ③ 看板整页(2026-12-03 布局重构后;2026-12-22 外部服务流量剥离为页内 Tab):
+ *    ADMIN_NAV「看板」入口 + KPI 概览行 +
  *    流量类面板(趋势/来源/画像/热门页面/时段/搜索引擎·搜索词并入)+
  *    实时面板(网站在线/最近访问,2026-11-17)+
- *    业务类面板(销量/页面访问/文章)+ 爬虫矮条 + 归属地地图 + 区间切换 + 手动刷新。
+ *    业务类面板(销量/页面访问/文章)+ 爬虫矮条 + 归属地地图 + 区间切换 + 手动刷新;
+ *    外部服务流量 = 每个已接入源一个页内 Tab(登记源 → 出 Tab → 服务页 KPI/面板 → 移除 → Tab 消失)。
  *    (转化漏斗已从统计页移除,/admin 首页仍消费;404 Top 移入安全看板)
  * ④ 实时面板闭环:游客+登录先后访问前台 → beacon 落 IP/账号 →
  *    「网站在线」出现该账号(登录按账号去重)、「最近访问」出现账号与路径。
@@ -146,7 +148,8 @@ test.describe("US4 统计看板(T027)", () => {
       await expect(page.getByTestId(testid)).toBeVisible();
     }
 
-    // 流量类面板 + 实时面板 + 业务类面板 + 爬虫矮条 + 归属地地图(2026-12-03 布局重构)
+    // 流量类面板 + 实时面板 + 业务类面板 + 爬虫矮条 + 归属地地图(2026-12-03 布局重构;
+    // 2026-12-22 外部服务流量剥离为页内 Tab,主站看板不再承载)
     for (const testid of [
       "stats-article-top",
       "stats-product-sales",
@@ -158,7 +161,6 @@ test.describe("US4 统计看板(T027)", () => {
       "stats-hourly",
       "stats-search-engines",
       "stats-spider",
-      "stats-service-traffic",
       "stats-online",
       "stats-recent-visits",
       "stats-region-map",
@@ -192,28 +194,59 @@ test.describe("US4 统计看板(T027)", () => {
     await expect(page.getByTestId("stats-kpi-online")).toBeVisible();
   });
 
-  test("外部服务流量面板:未接入时显示「未接入」并链到设置页(闭环口径)", async ({ page }) => {
+  test("外部服务流量:每源一个页内 Tab + 服务页 KPI/面板/区间切换;未接入的源 404(闭环口径)", async ({
+    page,
+  }) => {
     await login(page, "m1admin", "adminpass123");
-    await page.goto("/admin/stats");
-    const panel = page.getByTestId("stats-service-traffic");
-    await expect(panel).toBeVisible();
-    // 闭环:E2E 库默认未登记源 ⇒ 空态「未接入」+ 设置页入口;
-    // 环境里若已登记源(非闭环)则只核对已接入态,不断言空态
-    const row = await prisma.systemConfig.findFirst({
-      where: { key: "serviceTraffic.sources" },
+    // 经后台 API 登记一个源(服务端落库 + 热重载配置),带显示名 ⇒ 看板 Tab 用显示名
+    const id = `e2e-svc-${RUN}`;
+    const added = await page.request.post("/api/admin/settings/service-traffic", {
+      data: { id, url: "https://example.com/api/internal/traffic", label: "E2E 服务站" },
     });
-    const configured = row ? (JSON.parse(row.value) as unknown[]).length > 0 : false;
-    if (configured) {
-      await expect(panel.getByTestId("stats-service-traffic-empty")).toHaveCount(0);
-      return;
+    expect(added.status()).toBe(201);
+    try {
+      await page.goto("/admin/stats");
+      const tab = page.getByRole("tab", { name: "E2E 服务站" });
+      await expect(tab).toHaveAttribute("href", `/admin/stats/service/${id}`);
+      // 主站看板已不承载外部服务流量(2026-12-22 剥离)
+      await expect(page.getByTestId("stats-service-traffic")).toHaveCount(0);
+
+      await tab.click();
+      await expect(page).toHaveURL(new RegExp(`/admin/stats/service/${id}`));
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      const board = page.getByTestId("stats-service-source");
+      await expect(board).toContainText("E2E 服务站");
+      await expect(board).toContainText(id);
+      for (const testid of [
+        "stats-service-kpi-today-pv",
+        "stats-service-kpi-today-uv",
+        "stats-service-kpi-24h-pv",
+        "stats-service-hourly",
+        "stats-service-pages",
+        "stats-service-features",
+        "stats-service-terms",
+      ]) {
+        await expect(page.getByTestId(testid)).toBeVisible();
+      }
+      // 区间切换 chip 改写 URL
+      await board.getByRole("link", { name: "近 7 天" }).click();
+      await expect(page).toHaveURL(/range=7d/);
+      // 「管理数据源」入口链到设置页
+      await expect(board.getByRole("link", { name: "管理数据源" })).toHaveAttribute(
+        "href",
+        "/admin/settings/service-traffic",
+      );
+
+      // 未配置的源 id → 404(没有「空的服务页」)
+      const res = await page.goto("/admin/stats/service/no-such-src");
+      expect(res?.status()).toBe(404);
+    } finally {
+      const removed = await page.request.delete(`/api/admin/settings/service-traffic/${id}`);
+      expect(removed.ok()).toBeTruthy();
     }
-    await expect(panel.getByTestId("stats-service-traffic-empty")).toContainText("未接入");
-    await expect(panel.getByRole("link", { name: "管理数据源" })).toHaveAttribute(
-      "href",
-      "/admin/settings/service-traffic",
-    );
-    // 未接入 = 查询正常但无源,不是查询失败(失败态单独提示,规则 38)
-    await expect(panel.getByTestId("stats-service-traffic-error")).toHaveCount(0);
+    // 移除源后 Tab 随之消失(闭环:未接入 = 看板零痕迹)
+    await page.goto("/admin/stats");
+    await expect(page.getByRole("tab", { name: "E2E 服务站" })).toHaveCount(0);
   });
 
   test("区间切换:趋势面板的区间 chip 改写 URL 并生效", async ({ page }) => {
