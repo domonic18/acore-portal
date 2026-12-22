@@ -44,7 +44,7 @@ export function ShopFacetTree({
         <FacetBranch
           key={node.id}
           node={node}
-          accent={SHOP_CATEGORY_ACCENTS[index % SHOP_CATEGORY_ACCENTS.length] ?? "#f2ca72"}
+          accent={SHOP_CATEGORY_ACCENTS[index % SHOP_CATEGORY_ACCENTS.length]!}
           selectedSlugs={selectedSlugs}
           query={query}
           expanded={expanded}

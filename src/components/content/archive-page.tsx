@@ -149,7 +149,7 @@ export function ArchivePage({
                     key={a.slug}
                     className={`border-t border-line first:border-t-0 ${
                       i === 0
-                        ? "bg-[linear-gradient(90deg,rgba(232,200,119,0.12),rgba(232,200,119,0))] shadow-[inset_0_0_0_1px_rgba(232,200,119,0.4)]"
+                        ? "bg-gradient-to-r from-highlight/10 to-transparent inset-ring-1 inset-ring-highlight/40"
                         : ""
                     }`}
                   >
