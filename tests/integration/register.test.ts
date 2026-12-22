@@ -162,6 +162,18 @@ describe("US2 注册受理(T026/T027/T028)", () => {
     });
   });
 
+  // 2026-12-22 收紧:中文等非 ASCII 账号在游戏客户端登不了,注册是唯一闸门(直写 auth 库,核心不校验);
+  // 下划线合法由本文件所有成功注册用例(用户名含 _)覆盖
+  it.each(["玩家甲", "张三", "日本語テスト", "a@b", "ab-cd", "ab cd", "ab!", "ａｂｃ"])(
+    "用户名仅字母/数字/下划线:%s 拒绝",
+    async (bad) => {
+      expect(await registerAccount({ username: bad, email: `rule_${RUN}_rg@test.local` })).toEqual({
+        ok: false,
+        reason: "invalid_username",
+      });
+    },
+  );
+
   it("占位+token 过期:游戏账号在→拒绝且保留站点记录(#65);游戏账号清→回收重注册成功;live token→占用", async () => {
     const input = await makeRegisterInput(4);
     createdUsers.push(input.username);

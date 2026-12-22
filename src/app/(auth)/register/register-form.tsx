@@ -4,6 +4,7 @@ import { useState } from "react";
 import CaptchaWidget from "@/components/auth/captcha-widget";
 import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
+import { USERNAME_PATTERN } from "@/constants/session";
 
 /** 注册页无密码输入(FR-005):激活链接设密 */
 export default function RegisterForm({
@@ -58,7 +59,7 @@ export default function RegisterForm({
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <p className="text-xs text-muted">
-            用户名即游戏账号名,两端同密;下次登录可用用户名或邮箱。
+            用户名即游戏账号名,仅限 2-32 位字母、数字或下划线(不支持中文),两端同密;下次登录可用用户名或邮箱。
           </p>
           <label className="flex flex-col gap-1 text-sm">
             用户名
@@ -69,6 +70,8 @@ export default function RegisterForm({
               required
               minLength={2}
               maxLength={32}
+              pattern={USERNAME_PATTERN}
+              title="仅限字母、数字和下划线"
               autoComplete="username"
             />
           </label>

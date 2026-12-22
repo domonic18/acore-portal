@@ -9,6 +9,7 @@ import { TOKEN_TYPE } from "@/constants/token";
 import { MAIL_TEMPLATE } from "@/constants/mail";
 import { AUDIT_ACTION, AUDIT_CATEGORY } from "@/constants/audit";
 import { POINT_TX_TYPE, POINT_RULE_EVENT } from "@/constants/points";
+import { USERNAME_REGEX } from "@/constants/session";
 import { writeAudit } from "@/server/services/shared/audit";
 import { enqueueMail, scheduleDrain, checkResendRate } from "@/server/services/shared/mail-outbox";
 import { creditLedger } from "@/server/services/shared/ledger";
@@ -39,9 +40,9 @@ import { isUniqueViolation } from "@/server/http";
  * 且与流水描述「新注册并认证通过的账户赠送 N 积分」不符。
  */
 
+/** 用户名即游戏账号名:规则单一真相源在 constants/session.ts(字符集/长度/禁 @),注册是唯一闸门 */
 export function isValidUsername(username: string): boolean {
-  // FR-003:2-32 位、禁 @
-  return username.length >= 2 && username.length <= 32 && !username.includes("@");
+  return USERNAME_REGEX.test(username);
 }
 
 function pendingHash(): string {
