@@ -3,17 +3,17 @@ import { Sparkline } from "./charts";
 
 /**
  * 看板 KPI 计数卡(2026-11-07 数据看板重构):
- * 指标名 + 主数值 + 环比涨跌 + 迷你趋势线,统一后台深色令牌。
+ * 指标名 + 主数值 + 环比涨跌 + 迷你趋势线,统一语义层令牌(随站点主题)。
  * 环比为 null 表示上一周期无基线(无法计算),展示「—」而非 0%。
  */
 export type KpiMetric = { value: number; prev: number; delta: number | null };
 
-/** 色调 → 图例十六进制色(Sparkline 用) */
-const TONE_HEX = {
-  accent: "#6fb7e0",
-  warn: "#e8c877",
-  danger: "#eda9a9",
-  ok: "#6ee7b7",
+/** 色调 → 迷你趋势线色(与图标同一语义层令牌;Sparkline 走 SVG stroke,可直接写 var()) */
+const TONE_COLOR = {
+  accent: "var(--primary)",
+  warn: "var(--warning)",
+  danger: "var(--destructive)",
+  ok: "var(--success)",
 } as const;
 
 function formatNumber(v: number): string {
@@ -78,7 +78,7 @@ export function KpiCard({
           {formatNumber(metric.value)}
         </span>
         {spark && spark.length > 1 && (
-          <Sparkline values={spark} color={sparkColor ?? TONE_HEX[tone]} />
+          <Sparkline values={spark} color={sparkColor ?? TONE_COLOR[tone]} />
         )}
       </div>
 

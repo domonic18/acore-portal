@@ -39,7 +39,7 @@ function Thumbnail({ id }: { id: ThemeId }) {
   return (
     <div
       className="h-[118px] overflow-hidden"
-      style={{ background: `linear-gradient(180deg, ${c.page} 0%, #05090f 100%)` }}
+      style={{ background: `linear-gradient(180deg, ${c.page} 0%, ${c.deep} 100%)` }}
       aria-hidden
     >
       <div
@@ -331,7 +331,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
             className="flex h-[118px] items-center justify-center text-xs text-muted-foreground"
             style={{
               background:
-                "repeating-linear-gradient(45deg, #0c1626, #0c1626 10px, #0f1d31 10px, #0f1d31 20px)",
+                "repeating-linear-gradient(45deg, var(--inset), var(--inset) 10px, var(--card) 10px, var(--card) 20px)",
             }}
           >
             更多主题规划中…

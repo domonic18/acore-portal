@@ -136,7 +136,6 @@ export default async function AdminStatsPage({
           icon={<Globe2 />}
           tone="warn"
           spark={uvSpark}
-          sparkColor="#e8c877"
           hint="按日去重后累加 · 真人埋点,不含爬虫"
         />
         <KpiCard
