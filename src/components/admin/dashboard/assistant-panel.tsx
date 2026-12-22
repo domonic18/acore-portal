@@ -76,7 +76,7 @@ export function DashboardAssistantPanel({ usage }: { usage: UsageSummary }) {
               <div key={d.day} className="flex min-w-0 flex-1 flex-col items-center gap-1">
                 <span className="text-2xs text-muted-foreground">{d.calls}</span>
                 <span
-                  className="w-full rounded-sm bg-[#2f6f9e]"
+                  className="w-full rounded-sm bg-chart-1"
                   style={{ height: `${Math.max(3, (d.calls / maxCalls) * 44)}px` }}
                 />
                 <span className="w-full truncate text-center text-2xs text-faint-foreground">

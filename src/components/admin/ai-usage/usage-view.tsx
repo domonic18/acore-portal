@@ -95,10 +95,10 @@ export function AiUsageView({ view, range }: { view: UsageView; range: string })
                 title={`${d.day}:调用 ${d.calls} / 失败 ${d.failures}`}
               >
                 <span
-                  className="w-full bg-[#c25b5b]"
+                  className="w-full bg-destructive"
                   style={{ height: `${d.calls > 0 ? (d.failures / d.calls) * 100 : 0}%` }}
                 />
-                <span className="w-full flex-1 bg-[#2f6f9e]" />
+                <span className="w-full flex-1 bg-chart-1" />
               </div>
               <span className="w-full truncate text-center text-2xs text-faint-foreground">
                 {d.day.slice(5)}

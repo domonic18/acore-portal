@@ -11,13 +11,17 @@ import { Panel, SubTitle, ShareList } from "./parts";
 
 type RegionPv = { name: string; pv: number };
 
-const HEAT_STEPS = ["#27466b", "#34628f", "#4a80b3", "#5f9cc9", "#6fb7e0"];
+/** choropleth 热力档位:主序列色按权重混入卡片底(color-mix 在 SVG fill 上可用),换主题即跟随 */
+const HEAT_WEIGHTS = [30, 45, 60, 80, 100] as const;
 
-/** choropleth 着色:pv/max 开方分档(线性会让只有 Top1 显色) */
+const heat = (weight: number) => `color-mix(in srgb, var(--chart-1) ${weight}%, var(--card))`;
+
+/** choropleth 着色:pv/max 开方分档(线性会让只有 Top1 显色);零值取内嵌块底 */
 function heatColor(pv: number, max: number): string {
-  if (pv <= 0) return "#1d3252";
+  if (pv <= 0) return "var(--inset)";
   const t = Math.sqrt(pv / max);
-  return HEAT_STEPS[Math.min(HEAT_STEPS.length - 1, Math.floor(t * HEAT_STEPS.length))]!;
+  const weight = HEAT_WEIGHTS[Math.min(HEAT_WEIGHTS.length - 1, Math.floor(t * HEAT_WEIGHTS.length))]!;
+  return heat(weight);
 }
 
 function Chip({
@@ -93,7 +97,7 @@ export function StatsRegionMapPanel({
                   d={p.d}
                   fill={heatColor(pv, max)}
                   fillRule="evenodd"
-                  stroke="#0e192c"
+                  stroke="var(--card)"
                   strokeWidth={0.6}
                 >
                   <title>{pv > 0 ? `${p.name}:${pv.toLocaleString("zh-CN")} PV` : p.name}</title>
@@ -103,18 +107,18 @@ export function StatsRegionMapPanel({
             <path
               d={CHINA_BOUNDARY_PATH}
               fill="none"
-              stroke="#6fb7e0"
+              stroke="var(--chart-1)"
               strokeWidth={1}
               opacity={0.7}
             />
           </svg>
           <div className="mt-2 flex items-center gap-1.5">
             <span className="text-2xs text-faint-foreground">低</span>
-            {HEAT_STEPS.map((c) => (
+            {HEAT_WEIGHTS.map((w) => (
               <span
-                key={c}
+                key={w}
                 className="h-2.5 w-6 rounded-sm"
-                style={{ backgroundColor: c }}
+                style={{ backgroundColor: heat(w) }}
               />
             ))}
             <span className="text-2xs text-faint-foreground">高</span>

@@ -8,6 +8,8 @@
  * 颜色一律按**角色**命名而非色相:同一角色在不同主题里可换色相
  * (如 highlight:TBC 金 / WLK 冰蓝),故不得引入 gold 这类色相名。
  * 键名 = CSS 变量去掉 `--theme-` 前缀(kebab-case),零映射;角色含义见 ThemeColors 的类型注释。
+ * 文字角色压其主要底色须达 WCAG AA(弱化档 faint / warn 最易翻车,守卫 tests/unit/themes-generated
+ * 的对比度矩阵把关);图表色同在此表登记(chart-*),经语义层 --chart-* 供 SVG 属性直接消费。
  */
 
 export const THEME_IDS = ["tbc", "wlk"] as const;
@@ -81,11 +83,13 @@ export type ThemeColors = {
   body: string;
   /** 弱化说明 */
   muted: string;
+  /** 更弱文字(占位/表头/禁用;后台语义层 --faint-foreground 消费) */
+  faint: string;
   /** 链接 */
   link: string;
   /** 链接悬停 */
   "link-hover": string;
-  /** 主题蓝(圆点/进度) */
+  /** 主题强调色(圆点/进度/焦点环;TBC 琥珀 / WLK 冰蓝) */
   accent: string;
   /** 大数字 */
   num: string;
@@ -129,6 +133,25 @@ export type ThemeColors = {
   warn: string;
   /** 警告弱化 */
   "warn-soft": string;
+
+  /* 图表(后台看板 / 用量条 / 地图热力;经语义层 --chart-* 桥接,SVG 属性可直接写 var()) */
+  /** 图表主序列(趋势 / 热力 / 用量条;TBC 金 / WLK 冰蓝) */
+  "chart-1": string;
+  /** 图表次序列(对比序列;与主序列拉开色相) */
+  "chart-2": string;
+  /** 分类色板 3–10(构成图按序取用) */
+  "chart-3": string;
+  "chart-4": string;
+  "chart-5": string;
+  "chart-6": string;
+  "chart-7": string;
+  "chart-8": string;
+  "chart-9": string;
+  "chart-10": string;
+  /** 图表网格线 */
+  "chart-grid": string;
+  /** 图表轴线 / 轴文字(压卡片底须 ≥ 4.5:1) */
+  "chart-axis": string;
 
   /* 阵营(语义色;现两套主题取值相同,留作主题槽以便日后分主题) */
   /** 联盟 */
@@ -194,6 +217,8 @@ export const SWATCH_ROLES: readonly ThemeColorRole[] = [
 /** 后台主题卡缩略图各部位取哪个角色(全部来自真实 token,缩略图即该主题的真实配色) */
 export const THUMBNAIL_ROLES = {
   page: "page",
+  /** 缩略图底部渐隐(占位区条纹亦取 deep / panel 两档) */
+  deep: "deep",
   header: "header",
   headerLine: "line-strong",
   brand: "highlight",
@@ -211,47 +236,50 @@ export const THEMES = {
     label: "TBC 暖金",
     description: "燃烧远征暖金棕,怀旧经典观感",
     colors: {
-      page: "#080e1a",
-      deep: "#060b14",
-      header: "#1a1006", // 暖棕,配合暖调遮罩
-      footer: "#0b1422",
-      panel: "#14213a",
-      "panel-hover": "#172742",
-      "panel-strong": "#0e192c",
-      "panel-inset": "#0a1220",
-      surface: "#14213a",
-      "surface-hover": "#1a2942",
-      "surface-alt": "#17293f",
-      chip: "#132743",
+      /* 表面 / 描边 / 文字 / 遮罩整套暖棕青铜(2026-12-22 重调):此前只把点缀换成金、
+       * 其余照搬 WLK 藏青,选了暖金仍满屏冰蓝——同角色跨主题换色相才是主题,勿再抄 WLK 值 */
+      page: "#0f0b07",
+      deep: "#090604",
+      header: "#1c1108", // 暖棕,配合暖调遮罩
+      footer: "#130d08",
+      panel: "#1e1711",
+      "panel-hover": "#251c14",
+      "panel-strong": "#16110c",
+      "panel-inset": "#110d09",
+      surface: "#1e1711",
+      "surface-hover": "#271d15",
+      "surface-alt": "#221912",
+      chip: "#2c2015",
       "warn-bg": "#5d4a1e",
-      "warn-line": "#5d553a",
+      "warn-line": "#6e5a2e",
 
-      line: "#1f3454",
-      "line-strong": "#2f5080",
-      "line-soft": "#1e3252",
-      "line-muted": "#1c2e4a",
-      "line-row": "#162c47",
-      "line-menu": "#1a2b45",
-      separator: "#3c5f8a",
+      line: "#3b2c1d",
+      "line-strong": "#7a5226",
+      "line-soft": "#34281b",
+      "line-muted": "#2e2418",
+      "line-row": "#281e15",
+      "line-menu": "#322619",
+      separator: "#7d5c34",
 
-      foreground: "#d4e3f3",
-      heading: "#eaf4fc",
-      body: "#a6c4de",
-      muted: "#7c9cbd",
-      link: "#5cb8f0",
-      "link-hover": "#8ad4ff",
-      accent: "#63b0dd",
-      num: "#b8e3fb",
+      foreground: "#f0e5d2",
+      heading: "#fbf3e3",
+      body: "#d2c0a3",
+      muted: "#a3906f",
+      faint: "#948063",
+      link: "#e9a93a",
+      "link-hover": "#ffc95e",
+      accent: "#e09a3c",
+      num: "#ffe6b8",
       highlight: "#f2ca72",
       "highlight-soft": "#f7dfae",
       "highlight-strong": "#ffe3a6",
       "highlight-deep": "#d9a92f",
       "highlight-deep-hover": "#e8bb45",
-      dot: "#7c9cbd",
-      "dot-hover": "#9db9d4",
-      ink: "#06101c",
+      dot: "#a3906f",
+      "dot-hover": "#c6b18d",
+      ink: "#1c1305",
       "ink-warm": "#1a1408",
-      scrim: "#04080f",
+      scrim: "#0c0805",
 
       ok: "#57b87d",
       "ok-text": "#8ad896",
@@ -260,18 +288,31 @@ export const THEMES = {
       "danger-strong": "#d95a68",
       "danger-soft": "#d99a9a",
       "danger-offline": "#c0564e",
-      warn: "#e0a94e",
+      warn: "#e6b666",
       "warn-soft": "#c49a4a",
+
+      "chart-1": "#e9a93a",
+      "chart-2": "#6fb7e0",
+      "chart-3": "#6ee7b7",
+      "chart-4": "#eda9a9",
+      "chart-5": "#b39ddb",
+      "chart-6": "#f0a868",
+      "chart-7": "#7dd3fc",
+      "chart-8": "#a3e635",
+      "chart-9": "#f472b6",
+      "chart-10": "#94a3b8",
+      "chart-grid": "#3b2c1d",
+      "chart-axis": "#9a8768",
 
       ally: "#2e5e96",
       "ally-text": "#6fa3d6",
       horde: "#8e2f2a",
       "horde-text": "#c96f66",
 
-      "page-overlay": "rgba(8, 14, 26, 0.62)",
+      "page-overlay": "rgba(18, 12, 7, 0.62)",
       // 页头遮罩取暖棕(非冷蓝):背景图是暖色夕阳,冷蓝遮罩会把页头压成灰蓝,违和
       "header-overlay": "rgba(58, 30, 10, 0.62)",
-      "panel-overlay": "rgba(14, 25, 44, 0.95)",
+      "panel-overlay": "rgba(22, 17, 12, 0.95)",
     },
   },
   wlk: {
@@ -305,6 +346,7 @@ export const THEMES = {
       heading: "#e6f3fc",
       body: "#a2c0da",
       muted: "#7494b3",
+      faint: "#6482a3",
       link: "#58b6ec",
       "link-hover": "#86d0fb",
       accent: "#5cb8e6",
@@ -327,8 +369,21 @@ export const THEMES = {
       "danger-strong": "#e0707c",
       "danger-soft": "#d99a9a",
       "danger-offline": "#c85e56",
-      warn: "#d9a24e",
+      warn: "#deb05e",
       "warn-soft": "#bd9450",
+
+      "chart-1": "#6fb7e0",
+      "chart-2": "#e8c877",
+      "chart-3": "#6ee7b7",
+      "chart-4": "#eda9a9",
+      "chart-5": "#b39ddb",
+      "chart-6": "#f0a868",
+      "chart-7": "#7dd3fc",
+      "chart-8": "#a3e635",
+      "chart-9": "#f472b6",
+      "chart-10": "#94a3b8",
+      "chart-grid": "#22385a",
+      "chart-axis": "#6482a3",
 
       ally: "#2e5e96",
       "ally-text": "#6fa3d6",
