@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
   if (!outcome.ok) {
     switch (outcome.reason) {
       case "invalid_username":
-        return apiError(422, "VALIDATION_ERROR", "用户名需 2-32 个字符,且不能包含 @。");
+        return apiError(422, "VALIDATION_ERROR", "用户名需为 2-32 位字母、数字或下划线(即游戏账号名,不支持中文)。");
       case "username_taken":
         return apiError(422, "USERNAME_TAKEN", "该用户名已被占用。");
       case "email_taken":
