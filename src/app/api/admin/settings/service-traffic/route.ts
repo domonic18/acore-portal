@@ -12,11 +12,12 @@ import { serviceTrafficSourceSchema } from "@/lib/config";
 /**
  * 后台「设置 › 外部服务流量」源管理(服务流量导出契约 v1,消费侧):
  * GET  源列表(令牌只回掩码)
- * POST 新增源 { id, url, token? };token 回传空串 = 未填(不带鉴权头);id 重复 409
- * 删除与测试拉取见 [id]/route.ts 与 ../../test/service-traffic/route.ts
+ * POST 新增源 { id, url, token?, label? };token / label 回传空串 = 未填;id 重复 409
+ * 删除与改显示名见 [id]/route.ts,测试拉取见 ../../test/service-traffic/route.ts
  */
 const addSchema = serviceTrafficSourceSchema.extend({
   token: z.union([z.literal(""), serviceTrafficSourceSchema.shape.token]).optional(),
+  label: z.union([z.literal(""), serviceTrafficSourceSchema.shape.label]).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
       id: parsed.data.id,
       url: parsed.data.url,
       token: parsed.data.token || undefined,
+      label: parsed.data.label || undefined,
     },
     { id: BigInt(guard.session.userId) },
   );

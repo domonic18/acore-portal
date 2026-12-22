@@ -9,8 +9,8 @@
  *   落库失败(事务回滚)该源本轮不计入,下轮同一窗口再来——不丢数据、不重复计数。
  *
  * 告警口径:5 分钟高频任务,**只在失败时发红卡**(与边缘日志消费同口径);
- * 「管道活着」的心跳做进看板——「外部服务流量」面板「数据更新于」取聚合表
- * MAX(updated_at)。未配置任何源 = 功能未接入,打一行日志退出 0。
+ * 「管道活着」的心跳做进看板——每个源一个页内 Tab(/admin/stats/service/<id>),
+ * 页头「更新于」取聚合表 MAX(updated_at)。未配置任何源 = 功能未接入,打一行日志退出 0。
  *
  * 用法:tsx --conditions=react-server scripts/cron/service-traffic-ingest.ts
  * 配置:后台「设置 › 外部服务流量」(system_config 单键 serviceTraffic.sources)。
