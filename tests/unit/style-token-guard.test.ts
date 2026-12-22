@@ -13,9 +13,10 @@ import path from "node:path";
  *  ② ui/ 禁 Tailwind 调色板类(text-gray-400 一类)与黑/白字面类——零容忍;
  *     唯一例外 switch 选中态滑块 `bg-white`(任何主题的 primary 实底上都要最大对比);
  *  ③ 后台目录禁站点主题词表(text-body / border-line / bg-panel …)与 text-white——
- *     那层由 `@theme inline` 直连 `--theme-*`,在 `[data-admin-scope]` 下**不被覆写**,
- *     后台页面会随站点主题切换而漂移;例外 = 前台预览组件(规则 26 ⑤,刻意复用前台类名)
- *     与媒体叠层(lightbox / banner 缩略图,白字黑底有意不随主题)。
+ *     两套词表各管一侧:后台与 ui/ 只认语义层这一套词表,混用即同一页面两套取值
+ *     (语义层与站点词表的角色并非一一对应,如 faint 档只在语义层有)。2026-12-22 起
+ *     后台语义层同源跟随站点主题(用户裁决),词表分离口径不变;例外 = 前台预览组件
+ *     (规则 26 ⑤,刻意复用前台类名)与媒体叠层(lightbox / banner 缩略图,白字黑底有意不随主题)。
  *  ④ 前台目录(src/app 非.admin、src/components 非 admin / ui、src/lib)禁调色板类与
  *     黑/白字面类,`[#hex]` 走棘轮——前台配色只走站点主题词表(text-body / bg-panel …);
  *     黑/白例外 = 图上取色(轮播标题压 scrim、二维码白底、阵营比条数字压固定阵营色),
@@ -27,9 +28,8 @@ import path from "node:path";
  *     主题可覆写)——源码零 `text-[Npx]` / `font-[…]` 任意值;globals.css 里每条桥接都必须有
  *     `:root` 定义,body 字体必须消费 `--theme-font-sans`。
  *
- * `bg-deep` 不在禁用词表里:它已改走语义层(`--color-deep: var(--deep)`,
- * 后台作用域钉 #081120),是合法的后台深底写法;前台 `:root` 下 `--deep` 直连
- * `--theme-deep`,同样随主题,两边共用这一个名字。
+ * `bg-deep` 不在禁用词表里:它已改走语义层(`--color-deep: var(--deep)`),
+ * 是合法的后台深底写法;`--deep` 直连 `--theme-deep`,前台后台共用这一个名字、同随主题。
  */
 
 const ROOT = process.cwd();
