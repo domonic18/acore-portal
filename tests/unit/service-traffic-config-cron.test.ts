@@ -53,6 +53,30 @@ describe("serviceTraffic.sources 配置单键", () => {
     ]);
   });
 
+  it("当 源带显示名 时应 解析 label 并去首尾空白", () => {
+    const c = buildConfigFromRows(
+      rows([
+        SERVICE_TRAFFIC_SOURCES_KEY,
+        JSON.stringify([{ id: "svc_3", url: "https://example.com/e", label: "  排行榜站 " }]),
+      ]),
+    );
+    expect(c.serviceTraffic.sources).toEqual([
+      { id: "svc_3", url: "https://example.com/e", label: "排行榜站" },
+    ]);
+  });
+
+  it.each([
+    ["label 为空串", JSON.stringify([{ id: "ok-id", url: "https://example.com", label: "" }])],
+    [
+      "label 超 24 字符",
+      JSON.stringify([{ id: "ok-id", url: "https://example.com", label: "x".repeat(25) }]),
+    ],
+  ])("当 %s 时应 配置校验失败(fail-fast,错误不回显值)", (_name, value) => {
+    expect(() => buildConfigFromRows(rows([SERVICE_TRAFFIC_SOURCES_KEY, value]))).toThrow(
+      ConfigValidationError,
+    );
+  });
+
   it.each([
     ["非法 JSON", "{not json"],
     ["不是数组", JSON.stringify({ id: "x" })],

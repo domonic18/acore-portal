@@ -9,6 +9,7 @@ import {
   type ServiceTrafficFeatureRow,
   type ServiceTrafficHourPoint,
   type ServiceTrafficPageRow,
+  type ServiceTrafficSourceView,
   type ServiceTrafficTermRow,
   type ServiceTrafficView,
 } from "@/constants/service-traffic";
@@ -314,8 +315,25 @@ function toNumber(v: bigint | number | null | undefined): number {
 
 const TOP_LIMIT = 10;
 
+/** 看板页内 Tab 用:已配置源的 { id, label }(显示名缺省回 id;未接入 = 空数组 = 无 Tab) */
+export async function listServiceTrafficSources(): Promise<{ id: string; label: string }[]> {
+  const sources = (await getConfig()).serviceTraffic.sources;
+  return sources.map((s) => ({ id: s.id, label: s.label || s.id }));
+}
+
+/** 单源视图(每个源一个看板 Tab 页):未配置的 id 返回 null(页面据此 404) */
+export async function getServiceTrafficSourceView(
+  sourceId: string,
+  opts?: { since?: Date },
+): Promise<ServiceTrafficSourceView | null> {
+  const sources = (await getConfig()).serviceTraffic.sources;
+  const source = sources.find((s) => s.id === sourceId);
+  if (!source) return null;
+  return (await buildServiceTrafficView([source], opts)).sources[0]!;
+}
+
 /**
- * 看板「外部服务流量」业务视图:每个已配置源一张卡,只消费契约 v1 的 `business` 段
+ * 看板外部服务流量业务视图,只消费契约 v1 的 `business` 段
  * (旧载荷缺 business 按空数据处理;技术口径的小时桶 / 日 UV 仍入库兼容但不再展示)。
  * - todayPv / todayUv 取 business.days 的北京自然日;
  * - hourly 为近 24 小时整点页面 PV(从当前小时 − 23h 起零填充,末桶 = 当前小时);
@@ -323,8 +341,10 @@ const TOP_LIMIT = 10;
  *   (terms 保留原始搜索词与无结果次数,pv 降序);
  * - lastIngestAt = 四张聚合表 MAX(updated_at),兼作拉取管道心跳。
  */
-export async function getServiceTrafficView(opts?: { since?: Date }): Promise<ServiceTrafficView> {
-  const sources = (await getConfig()).serviceTraffic.sources;
+async function buildServiceTrafficView(
+  sources: ServiceTrafficSource[],
+  opts?: { since?: Date },
+): Promise<ServiceTrafficView> {
   if (sources.length === 0) return { sources: [] };
   const ids = sources.map((s) => s.id);
   const now = new Date();
@@ -453,8 +473,9 @@ export async function getServiceTrafficView(opts?: { since?: Date }): Promise<Se
   }
 
   return {
-    sources: ids.map((id) => ({
+    sources: sources.map(({ id, label }) => ({
       id,
+      label: label ?? "",
       lastIngestAt: heartbeat.get(id)?.toISOString() ?? null,
       todayPv: today.get(id)?.pv ?? 0,
       todayUv: today.get(id)?.uv ?? 0,
