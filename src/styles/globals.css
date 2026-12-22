@@ -48,7 +48,8 @@
   --border: var(--theme-line);
   --ring: var(--theme-accent);
   /* 扩展语义变量:前台与后台同取主题等价物;
-   * 状态三色的消费面全在后台(ui/ 基件),前台无消费者,故直接写字面量 */
+   * 状态三色(--success* / --warning / --destructive*)两套主题取值相同,暂留字面量——
+   * 第三套主题要换状态色相时再入主题表(前台 ok-* / warn / danger 角色已在,补 solid / bright 档即可) */
   --foreground: var(--theme-foreground);
   --muted-foreground: var(--theme-muted);
   --faint-foreground: var(--theme-faint);
@@ -59,6 +60,20 @@
   --foreground-soft: var(--theme-body);
   --deep: var(--theme-deep);
   --inset: var(--theme-chip);
+  /* 图表令牌(看板 / 用量条 / 地图热力;SVG 属性可直接写 var(--chart-*)):
+   * 主序列 = 主题强调色相(TBC 金 / WLK 冰蓝),次序列拉开色相;分类色板按序取用 */
+  --chart-1: var(--theme-chart-1);
+  --chart-2: var(--theme-chart-2);
+  --chart-3: var(--theme-chart-3);
+  --chart-4: var(--theme-chart-4);
+  --chart-5: var(--theme-chart-5);
+  --chart-6: var(--theme-chart-6);
+  --chart-7: var(--theme-chart-7);
+  --chart-8: var(--theme-chart-8);
+  --chart-9: var(--theme-chart-9);
+  --chart-10: var(--theme-chart-10);
+  --chart-grid: var(--theme-chart-grid);
+  --chart-axis: var(--theme-chart-axis);
   --success: #6ee7b7;
   --success-solid: #34d399;
   --warning: #e8c877;
@@ -153,6 +168,18 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-destructive-bright: var(--destructive-bright);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --radius-control: var(--radius-control);
   --radius-overlay: var(--radius-overlay);
 
@@ -182,6 +209,9 @@
 
 /* ---------- 基础背景与文字 ---------- */
 html {
+  /* 现有两套主题皆深色:原生控件(select 下拉 / 日期 / 滚动条)按深色渲染,
+   * 否则白底控件在深色页面里突兀;浅色主题落地时把该项移入主题表按主题切换 */
+  color-scheme: dark;
   background-color: var(--theme-page);
   background-image: var(--theme-page-background, none);
   background-size: cover;

@@ -8,6 +8,8 @@
  * 颜色一律按**角色**命名而非色相:同一角色在不同主题里可换色相
  * (如 highlight:TBC 金 / WLK 冰蓝),故不得引入 gold 这类色相名。
  * 键名 = CSS 变量去掉 `--theme-` 前缀(kebab-case),零映射;角色含义见 ThemeColors 的类型注释。
+ * 文字角色压其主要底色须达 WCAG AA(弱化档 faint / warn 最易翻车,守卫 tests/unit/themes-generated
+ * 的对比度矩阵把关);图表色同在此表登记(chart-*),经语义层 --chart-* 供 SVG 属性直接消费。
  */
 
 export const THEME_IDS = ["tbc", "wlk"] as const;
@@ -132,6 +134,25 @@ export type ThemeColors = {
   /** 警告弱化 */
   "warn-soft": string;
 
+  /* 图表(后台看板 / 用量条 / 地图热力;经语义层 --chart-* 桥接,SVG 属性可直接写 var()) */
+  /** 图表主序列(趋势 / 热力 / 用量条;TBC 金 / WLK 冰蓝) */
+  "chart-1": string;
+  /** 图表次序列(对比序列;与主序列拉开色相) */
+  "chart-2": string;
+  /** 分类色板 3–10(构成图按序取用) */
+  "chart-3": string;
+  "chart-4": string;
+  "chart-5": string;
+  "chart-6": string;
+  "chart-7": string;
+  "chart-8": string;
+  "chart-9": string;
+  "chart-10": string;
+  /** 图表网格线 */
+  "chart-grid": string;
+  /** 图表轴线 / 轴文字(压卡片底须 ≥ 4.5:1) */
+  "chart-axis": string;
+
   /* 阵营(语义色;现两套主题取值相同,留作主题槽以便日后分主题) */
   /** 联盟 */
   ally: string;
@@ -196,6 +217,8 @@ export const SWATCH_ROLES: readonly ThemeColorRole[] = [
 /** 后台主题卡缩略图各部位取哪个角色(全部来自真实 token,缩略图即该主题的真实配色) */
 export const THUMBNAIL_ROLES = {
   page: "page",
+  /** 缩略图底部渐隐(占位区条纹亦取 deep / panel 两档) */
+  deep: "deep",
   header: "header",
   headerLine: "line-strong",
   brand: "highlight",
@@ -242,7 +265,7 @@ export const THEMES = {
       heading: "#fbf3e3",
       body: "#d2c0a3",
       muted: "#a3906f",
-      faint: "#847155",
+      faint: "#948063",
       link: "#e9a93a",
       "link-hover": "#ffc95e",
       accent: "#e09a3c",
@@ -265,8 +288,21 @@ export const THEMES = {
       "danger-strong": "#d95a68",
       "danger-soft": "#d99a9a",
       "danger-offline": "#c0564e",
-      warn: "#e0a94e",
+      warn: "#e6b666",
       "warn-soft": "#c49a4a",
+
+      "chart-1": "#e9a93a",
+      "chart-2": "#6fb7e0",
+      "chart-3": "#6ee7b7",
+      "chart-4": "#eda9a9",
+      "chart-5": "#b39ddb",
+      "chart-6": "#f0a868",
+      "chart-7": "#7dd3fc",
+      "chart-8": "#a3e635",
+      "chart-9": "#f472b6",
+      "chart-10": "#94a3b8",
+      "chart-grid": "#3b2c1d",
+      "chart-axis": "#9a8768",
 
       ally: "#2e5e96",
       "ally-text": "#6fa3d6",
@@ -333,8 +369,21 @@ export const THEMES = {
       "danger-strong": "#e0707c",
       "danger-soft": "#d99a9a",
       "danger-offline": "#c85e56",
-      warn: "#d9a24e",
+      warn: "#deb05e",
       "warn-soft": "#bd9450",
+
+      "chart-1": "#6fb7e0",
+      "chart-2": "#e8c877",
+      "chart-3": "#6ee7b7",
+      "chart-4": "#eda9a9",
+      "chart-5": "#b39ddb",
+      "chart-6": "#f0a868",
+      "chart-7": "#7dd3fc",
+      "chart-8": "#a3e635",
+      "chart-9": "#f472b6",
+      "chart-10": "#94a3b8",
+      "chart-grid": "#22385a",
+      "chart-axis": "#6482a3",
 
       ally: "#2e5e96",
       "ally-text": "#6fa3d6",
