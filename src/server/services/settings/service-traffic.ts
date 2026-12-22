@@ -16,7 +16,7 @@ import { writeAudit } from "@/server/services/shared/audit";
  * 热生效,写完即被拉取 cron 与看板看到。
  *
  * 令牌口径:明文落库(与 SMTP/COS 密钥同库同权限),视图只回掩码,**永不回传明文**;
- * 审计只记 id/url/是否设置令牌,任何令牌值不落。
+ * 审计只记 id/url/显示名/是否设置令牌,任何令牌值不落。
  * 删除源不删已入库的聚合行(看板按已配置源过滤,残留行到期由 cron 清理)。
  */
 
@@ -25,6 +25,9 @@ export type SaveServiceTrafficSourceResult =
 
 export type RemoveServiceTrafficSourceResult =
   { ok: true } | { ok: false; code: "NOT_FOUND"; message: string };
+
+export type UpdateServiceTrafficSourceLabelResult =
+  { ok: true } | { ok: false; code: "VALIDATION_FAILED" | "NOT_FOUND"; message: string };
 
 async function writeSources(sources: unknown[]): Promise<void> {
   const value = JSON.stringify(sources);
@@ -44,21 +47,24 @@ export async function getServiceTrafficSettingsView(): Promise<{
   return {
     sources: sources.map((s) => ({
       id: s.id,
+      label: s.label ?? "",
       url: s.url,
       maskedToken: s.token ? maskServiceTrafficToken(s.token) : "",
     })),
   };
 }
 
-/** 新增源(令牌留空 = 不带鉴权头,用于未开鉴权的生产者);id 重复拒绝 */
+/** 新增源(令牌留空 = 不带鉴权头,用于未开鉴权的生产者;显示名留空 = 看板显示 id);id 重复拒绝 */
 export async function addServiceTrafficSource(
-  input: { id?: unknown; url?: unknown; token?: unknown },
+  input: { id?: unknown; url?: unknown; token?: unknown; label?: unknown },
   actor: { id: bigint },
 ): Promise<SaveServiceTrafficSourceResult> {
+  const trimmed = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
   const parsed = serviceTrafficSourceSchema.safeParse({
-    id: typeof input.id === "string" ? input.id.trim() : input.id,
-    url: typeof input.url === "string" ? input.url.trim() : input.url,
-    token: typeof input.token === "string" && input.token.trim() ? input.token.trim() : undefined,
+    id: trimmed(input.id),
+    url: trimmed(input.url),
+    token: trimmed(input.token),
+    label: trimmed(input.label),
   });
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -79,7 +85,41 @@ export async function addServiceTrafficSource(
     category: AUDIT_CATEGORY.ADMIN,
     action: AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_SAVED,
     actorUserId: actor.id,
-    payload: { id: parsed.data.id, url: parsed.data.url, tokenSet: Boolean(parsed.data.token) },
+    payload: {
+      id: parsed.data.id,
+      url: parsed.data.url,
+      label: parsed.data.label ?? null,
+      tokenSet: Boolean(parsed.data.token),
+    },
+  });
+  return { ok: true };
+}
+
+/**
+ * 改显示名(看板页内 Tab 的标签):空串 = 清除(回落显示 id)。
+ * 存量源补显示名走这里——令牌只写不读,「移除后重新接入」要重填令牌,不可行。
+ */
+export async function updateServiceTrafficSourceLabel(
+  id: string,
+  label: unknown,
+  actor: { id: bigint },
+): Promise<UpdateServiceTrafficSourceLabelResult> {
+  const trimmed = typeof label === "string" ? label.trim() : "";
+  const labelParsed = serviceTrafficSourceSchema.shape.label.safeParse(trimmed || undefined);
+  if (!labelParsed.success) {
+    return { ok: false, code: "VALIDATION_FAILED", message: "显示名须为 1–24 个字符" };
+  }
+  const current = (await getConfig()).serviceTraffic.sources;
+  const target = current.find((s) => s.id === id);
+  if (!target) {
+    return { ok: false, code: "NOT_FOUND", message: `源不存在:${id}` };
+  }
+  await writeSources(current.map((s) => (s.id === id ? { ...s, label: labelParsed.data } : s)));
+  await writeAudit({
+    category: AUDIT_CATEGORY.ADMIN,
+    action: AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_LABEL_SAVED,
+    actorUserId: actor.id,
+    payload: { id, label: labelParsed.data ?? null },
   });
   return { ok: true };
 }

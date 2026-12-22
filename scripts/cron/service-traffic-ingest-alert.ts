@@ -5,7 +5,7 @@ import { formatDateTime } from "../../src/lib/format";
  * 外部服务流量拉取(service-traffic-ingest)的飞书卡片:
  * **只在失败时发红卡**——本任务是 5 分钟高频,每次成功都发卡等于噪音刷屏
  * (与边缘日志消费同口径,见规则 37 的频率适配);「管道活着」的心跳做进看板:
- * 「外部服务流量」面板每张卡的「数据更新于」取聚合表 MAX(updated_at),
+ * 每个源一个页内 Tab(/admin/stats/service/<id>),页头「更新于」取聚合表 MAX(updated_at),
  * 长时间不动一眼可见。只落源 id 与原因摘要,不落令牌与响应体。
  */
 
