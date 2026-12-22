@@ -16,11 +16,12 @@ import {
   pruneServiceTraffic,
   saveServiceTraffic,
 } from "@/server/services/stats/service-traffic-save";
-import { getServiceTrafficView } from "@/server/services/stats/service-traffic";
+import { getServiceTrafficSourceView } from "@/server/services/stats/service-traffic";
 import {
   addServiceTrafficSource,
   getServiceTrafficSettingsView,
   removeServiceTrafficSource,
+  updateServiceTrafficSourceLabel,
 } from "@/server/services/settings/service-traffic";
 
 /**
@@ -141,6 +142,7 @@ async function cleanupAudit() {
       action: {
         in: [
           AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_SAVED,
+          AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_LABEL_SAVED,
           AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_DELETED,
         ],
       },
@@ -314,9 +316,9 @@ describe("pruneServiceTraffic", () => {
 });
 
 describe("源管理(system_config 单键)", () => {
-  it("当 未配置源 时应 视图为空列表", async () => {
+  it("当 未配置源 时应 视图为空列表、单源视图为 null", async () => {
     expect(await getServiceTrafficSettingsView()).toEqual({ sources: [] });
-    expect(await getServiceTrafficView()).toEqual({ sources: [] });
+    expect(await getServiceTrafficSourceView(SERVICE)).toBeNull();
   });
 
   it("当 新增源 时应 落单键、热生效、视图只回掩码", async () => {
@@ -362,6 +364,62 @@ describe("源管理(system_config 单键)", () => {
     await removeServiceTrafficSource(`${SERVICE}-open`, ADMIN);
   });
 
+  it("当 新增源带显示名 / 改显示名 时应 落单键并回视图,空串清除", async () => {
+    const id = `${SERVICE}-lbl`;
+    expect(
+      await addServiceTrafficSource({ id, url: URL_, label: "  E2E 服务站 " }, ADMIN),
+    ).toEqual({ ok: true });
+    // 显示名去首尾空白落库;未带令牌的源不落 token 键
+    expect(JSON.parse((await cfgRow())!.value)).toEqual([
+      { id: SERVICE, url: URL_, token: TOKEN },
+      { id, url: URL_, label: "E2E 服务站" },
+    ]);
+    expect((await getServiceTrafficSettingsView()).sources.find((s) => s.id === id)).toEqual({
+      id,
+      label: "E2E 服务站",
+      url: URL_,
+      maskedToken: "",
+    });
+
+    // 改显示名(存量源补显示名的唯一路径:令牌只写不读,不能靠移除重接)
+    expect(await updateServiceTrafficSourceLabel(id, "排行榜站", ADMIN)).toEqual({ ok: true });
+    expect((await getServiceTrafficSettingsView()).sources.find((s) => s.id === id)?.label).toBe(
+      "排行榜站",
+    );
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: AUDIT_ACTION.SERVICE_TRAFFIC_SOURCE_LABEL_SAVED, actorUserId: ADMIN_ID },
+      orderBy: { id: "desc" },
+    });
+    expect(audit!.payloadJson).toEqual({ id, label: "排行榜站" });
+
+    // 空串 = 清除;超长 422;不存在的 id 404
+    expect(await updateServiceTrafficSourceLabel(id, "  ", ADMIN)).toEqual({ ok: true });
+    expect(JSON.parse((await cfgRow())!.value)).toEqual([
+      { id: SERVICE, url: URL_, token: TOKEN },
+      { id, url: URL_ },
+    ]);
+    expect(await updateServiceTrafficSourceLabel(id, "x".repeat(25), ADMIN)).toMatchObject({
+      ok: false,
+      code: "VALIDATION_FAILED",
+    });
+    expect(await updateServiceTrafficSourceLabel("no-such-src", "x", ADMIN)).toMatchObject({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    await removeServiceTrafficSource(id, ADMIN);
+  });
+
+  it("当 查单源视图 时应 已配置源返回该源、未配置返回 null", async () => {
+    expect(await getServiceTrafficSourceView("no-such-src")).toBeNull();
+    const view = await getServiceTrafficSourceView(SERVICE, {
+      since: new Date(Date.now() - 30 * DAY_MS),
+    });
+    expect(view).not.toBeNull();
+    expect(view!.id).toBe(SERVICE);
+    expect(view!.label).toBe("");
+    expect(view!.hourly).toHaveLength(24);
+  });
+
   it("当 源已配置时拉取回显 service 不匹配 时应 报错(不静默串数据)", async () => {
     // 拉取层打桩(集成测试不打外网):响应体 service 与源 id 不一致
     const body = JSON.stringify(payload({ service: "someone-else" }));
@@ -394,7 +452,7 @@ describe("源管理(system_config 单键)", () => {
   });
 });
 
-describe("getServiceTrafficView(看板视图)", () => {
+describe("getServiceTrafficSourceView(单源看板视图)", () => {
   beforeAll(async () => {
     // 重新固定数据:当前小时 + 25h 前(24h 窗外) + 北京今日 PV/UV(Math.floor 旧表也落,验证视图只展示业务口径)
     await cleanupRows();
@@ -407,10 +465,12 @@ describe("getServiceTrafficView(看板视图)", () => {
     await removeServiceTrafficSource(SERVICE, ADMIN);
   });
 
-  it("当 源已配置且有数据 时应 每源一张卡:心跳/今日 PV·UV/24 桶页面 PV/Top 页面·功能·搜索词", async () => {
-    const view = await getServiceTrafficView({ since: new Date(Date.now() - 30 * DAY_MS) });
-    const s = view.sources.find((x) => x.id === SERVICE)!;
-    expect(s).toBeDefined();
+  it("当 源已配置且有数据 时应 回该源页视图:心跳/今日 PV·UV/24 桶页面 PV/Top 页面·功能·搜索词", async () => {
+    const view = await getServiceTrafficSourceView(SERVICE, {
+      since: new Date(Date.now() - 30 * DAY_MS),
+    });
+    expect(view).not.toBeNull();
+    const s = view!;
 
     expect(s.lastIngestAt).not.toBeNull();
     expect(new Date(s.lastIngestAt!).getTime()).toBeGreaterThan(Date.now() - HOUR_MS);
@@ -447,11 +507,10 @@ describe("getServiceTrafficView(看板视图)", () => {
     ]);
   });
 
-  it("当 源已配置但从未入库 时应 卡片存在且 lastIngestAt 为 null、计数为 0", async () => {
+  it("当 源已配置但从未入库 时应 页存在且 lastIngestAt 为 null、计数为 0", async () => {
     await addSource(`${SERVICE}-empty`);
     try {
-      const view = await getServiceTrafficView();
-      const s = view.sources.find((x) => x.id === `${SERVICE}-empty`)!;
+      const s = (await getServiceTrafficSourceView(`${SERVICE}-empty`))!;
       expect(s).toMatchObject({
         lastIngestAt: null,
         todayPv: 0,
@@ -477,8 +536,9 @@ describe("getServiceTrafficView(看板视图)", () => {
       expect(saved.business).toEqual({ hourly: 0, pages: 0, features: 0, terms: 0, daily: 0 });
       expect(await lastIngestedHour(oldId)).toEqual(floorToHour(new Date()));
 
-      const view = await getServiceTrafficView({ since: new Date(Date.now() - 30 * DAY_MS) });
-      const s = view.sources.find((x) => x.id === oldId)!;
+      const s = (await getServiceTrafficSourceView(oldId, {
+        since: new Date(Date.now() - 30 * DAY_MS),
+      }))!;
       expect(s.lastIngestAt).not.toBeNull();
       expect(s).toMatchObject({
         todayPv: 0,
