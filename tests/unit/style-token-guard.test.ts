@@ -8,8 +8,8 @@ import path from "node:path";
  * 这一层),这里对源码做静态扫描,拦三类绕开语义层的写法:
  *
  *  ① `[#hex]` 任意值(text-[#93b2ce] 一类)——后台目录与 ui/ 的余量只降不升(棘轮),
- *     当前余量 = AGENTS 规则 26 ⑥「有意偏离清单」(品牌金按钮 / 游戏配色预览 / 图表色,
- *     待后续批次收口);新代码缺语义变量时先在 globals.css 语义层登记再消费;
+ *     当前余量 = AGENTS 规则 26 ⑥「有意偏离清单」(品牌金按钮 / 游戏配色预览,待后续批次收口;
+ *     图表色 2026-12-22 已入主题表 chart-* 角色收口);新代码缺语义变量时先在 globals.css 语义层登记再消费;
  *  ② ui/ 禁 Tailwind 调色板类(text-gray-400 一类)与黑/白字面类——零容忍;
  *     唯一例外 switch 选中态滑块 `bg-white`(任何主题的 primary 实底上都要最大对比);
  *  ③ 后台目录禁站点主题词表(text-body / border-line / bg-panel …)与 text-white——
@@ -27,6 +27,12 @@ import path from "node:path";
  *     与 font-sans / font-mono / font-display,经 `--text-*` / `--font-*` 桥接 `--theme-*`,
  *     主题可覆写)——源码零 `text-[Npx]` / `font-[…]` 任意值;globals.css 里每条桥接都必须有
  *     `:root` 定义,body 字体必须消费 `--theme-font-sans`。
+ *  ⑦ 字面色值零容忍(2026-12-22 主题评审:① / ④ 只认 `[#hex]` 类名形态,TS 字符串常量 /
+ *     `<style>` 模板 / 内联 style / SVG fill·stroke 属性里的 hex 与带色 rgba 守卫看不见——
+ *     看板图表 / 地图热力 / KPI 迷你线 / MDE 覆写样式整簇冻结配色正是从这里漏进来的):
+ *     6/8 位 hex 与非黑 rgba 只许出现在登记文件(品牌 CTA / 游戏品质色 / 公告协议色 /
+ *     小塔品牌渐变 / 邮件 / 图片合成白底),其余一律走令牌——SVG 属性与内联 style 可直接写
+ *     `var(--chart-1)`,热力 / 透明度用 `color-mix()`;黑 rgba 是阴影不是配色,不在此列。
  *
  * `bg-deep` 不在禁用词表里:它已改走语义层(`--color-deep: var(--deep)`),
  * 是合法的后台深底写法;`--deep` 直连 `--theme-deep`,前台后台共用这一个名字、同随主题。
@@ -38,7 +44,7 @@ const UI_DIR = path.join(ROOT, "src/components/ui");
 const SITE_DIRS = ["src/app", "src/components", "src/lib"].map((d) => path.join(ROOT, d));
 
 /** ① 棘轮基线:替换一轮降一次,只降不升 */
-const ADMIN_HEX_BASELINE = 14;
+const ADMIN_HEX_BASELINE = 11;
 const UI_HEX_BASELINE = 0;
 /** ④ 前台 [#hex] 余量 = 小塔启动器渐变(assistant-drawer.tsx),待品牌素材主题槽(T1c)收口 */
 const SITE_HEX_BASELINE = 5;
@@ -61,6 +67,20 @@ const SITE_LITERAL_ALLOW = new Set([
 const UI_SITE_ALLOW = new Set([
   "src/components/ui/site-input.tsx",
   "src/components/ui/pagination.tsx",
+]);
+
+/** ⑦ 字面色值登记文件:品牌 CTA(规则 26 ⑥)/ 游戏品质色回落值 / 公告协议字面色 /
+ *  小塔品牌渐变(④ 余量同源)/ 邮件(客户端不吃 CSS 变量)/ 图片合成白底 */
+const ADMIN_COLOR_LITERAL_ALLOW = new Set([
+  "src/components/admin/progression-admin/index.tsx",
+  "src/components/admin/progression-card-editor.tsx",
+  "src/components/admin/product-form/item-picker.tsx",
+  "src/components/admin/game-announcements/manager.tsx",
+]);
+const SITE_COLOR_LITERAL_ALLOW = new Set([
+  "src/components/assistant/assistant-drawer.tsx",
+  "src/lib/mail/index.ts",
+  "src/lib/media/prepare-upload.ts",
 ]);
 
 const HEX_RE = /\[#[0-9a-fA-F]{3,8}\]/g;
@@ -130,6 +150,9 @@ const SITE_RE = new RegExp(
   `(?<![\\w-])(text|bg|border|ring|from|to|via|divide)-(${SITE_NAMES})(?![\\w-])`,
   "g",
 );
+/** ⑦ 6 / 8 位 hex 字面量(含 `[#hex]` 类名形态)与非黑 rgba */
+const HEX_LITERAL_RE = /(?<![\w-])#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\w])/g;
+const RGBA_COLOR_RE = /rgba\(\s*(?!0\s*,\s*0\s*,\s*0\s*,)\d/g;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -184,13 +207,13 @@ function stripComments(source: string): string {
   return out;
 }
 
-type Finding = { hex: number; palette: string[]; literal: string[]; site: string[] };
+type Finding = { hex: number; palette: string[]; literal: string[]; site: string[]; colorLiteral: string[] };
 
 function scanSource(source: string, label: string): Finding {
   const raw = stripComments(source);
   const lines = raw.split("\n");
-  const finding: Finding = { hex: 0, palette: [], literal: [], site: [] };
-  const report = (key: "palette" | "literal" | "site", m: RegExpMatchArray, idx: number) => {
+  const finding: Finding = { hex: 0, palette: [], literal: [], site: [], colorLiteral: [] };
+  const report = (key: "palette" | "literal" | "site" | "colorLiteral", m: RegExpMatchArray, idx: number) => {
     finding[key].push(`${label}:${idx + 1} ${m[0]}`);
   };
   for (const re of [HEX_RE, PALETTE_RE, LITERAL_RE, SITE_RE]) re.lastIndex = 0;
@@ -199,6 +222,8 @@ function scanSource(source: string, label: string): Finding {
     for (const m of line.matchAll(PALETTE_RE)) report("palette", m, idx);
     for (const m of line.matchAll(LITERAL_RE)) report("literal", m, idx);
     for (const m of line.matchAll(SITE_RE)) report("site", m, idx);
+    for (const m of line.matchAll(HEX_LITERAL_RE)) report("colorLiteral", m, idx);
+    for (const m of line.matchAll(RGBA_COLOR_RE)) report("colorLiteral", m, idx);
   });
   return finding;
 }
@@ -217,18 +242,20 @@ const siteFiles = SITE_DIRS.flatMap((d) => walk(d)).filter((file) => {
 });
 
 /** skip 为 true 的文件不查站点词表与黑/白字面类(白名单:预览组件 / 媒体叠层);
- *  literalAllow 按 `文件:类名` 放行黑/白字面类 */
+ *  literalAllow 按 `文件:类名` 放行黑/白字面类;colorAllow 为 ⑦ 字面色值登记文件 */
 function scanAll(
   files: string[],
   skip: (file: string) => boolean,
   literalAllow: Set<string> = new Set(),
+  colorAllow: Set<string> = new Set(),
 ): Finding {
-  const out: Finding = { hex: 0, palette: [], literal: [], site: [] };
+  const out: Finding = { hex: 0, palette: [], literal: [], site: [], colorLiteral: [] };
   for (const file of files) {
     const r = rel(file);
     const f = scanSource(readFileSync(file, "utf8"), r);
     out.hex += f.hex;
     out.palette.push(...f.palette);
+    if (!colorAllow.has(r)) out.colorLiteral.push(...f.colorLiteral);
     if (skip(r)) continue;
     out.site.push(...f.site);
     out.literal.push(...f.literal.filter((x) => !literalAllow.has(`${r}:${x.split(" ")[1]}`)));
@@ -236,9 +263,9 @@ function scanAll(
   return out;
 }
 
-const admin = scanAll(adminFiles, (r) => SITE_TOKEN_ALLOW.has(r));
+const admin = scanAll(adminFiles, (r) => SITE_TOKEN_ALLOW.has(r), new Set(), ADMIN_COLOR_LITERAL_ALLOW);
 const ui = scanAll(uiFiles, () => false, UI_LITERAL_ALLOW);
-const site = scanAll(siteFiles, () => false, SITE_LITERAL_ALLOW);
+const site = scanAll(siteFiles, () => false, SITE_LITERAL_ALLOW, SITE_COLOR_LITERAL_ALLOW);
 
 describe("样式令牌守卫", () => {
   it("扫描到源码文件(守卫本身没跑空)", () => {
@@ -274,7 +301,25 @@ describe("样式令牌守卫", () => {
       ].join("\n"),
       "synthetic.tsx",
     );
-    expect(good).toEqual({ hex: 0, palette: [], literal: [], site: [] });
+    expect(good).toEqual({ hex: 0, palette: [], literal: [], site: [], colorLiteral: [] });
+
+    // ⑦ 字面色值:TS 常量 / 内联 style / SVG 属性 / <style> 模板 / 带色 rgba 全算,黑 rgba 阴影与令牌不算
+    const colored = scanSource(
+      [
+        'const CHART = { pv: "#6fb7e0", heat: "rgba(27,48,70,0.6)" };',
+        '<path fill="#0e192c" stroke="var(--chart-1)" />',
+        'const s = `<style>{".w-md-editor { background-color: #0b1526; }"}</style>`;',
+        '<div className="shadow-[0_1px_2px_rgba(0,0,0,0.5)]" style={{ background: "var(--card)" }} />',
+        '// 注释里的 #93b2ce 与 rgba(1,2,3,0.5) 不算',
+      ].join("\n"),
+      "synthetic.tsx",
+    );
+    expect(colored.colorLiteral).toEqual([
+      "synthetic.tsx:1 #6fb7e0",
+      "synthetic.tsx:1 rgba(2",
+      "synthetic.tsx:2 #0e192c",
+      "synthetic.tsx:3 #0b1526",
+    ]);
 
     const numbered = scanSource(
       [
@@ -362,6 +407,17 @@ describe("样式令牌守卫", () => {
       expect(css, f).toMatch(new RegExp(`^\\s*--theme-font-${f}:`, "m"));
     }
     expect(css).toMatch(/^body\s*\{[^}]*font-family:\s*var\(--theme-font-sans\);/m);
+  });
+
+  it("⑦ 字面色值(hex 字符串 / 内联 style / SVG 属性 / <style> 模板 / 带色 rgba)只许出现在登记文件,其余一律走令牌", () => {
+    expect(admin.colorLiteral.join("\n")).toBe("");
+    expect(ui.colorLiteral.join("\n")).toBe("");
+    expect(site.colorLiteral.join("\n")).toBe("");
+    // 登记文件须真实存在(路径改名后白名单不能静默放空)
+    const all = new Set([...adminFiles, ...siteFiles].map(rel));
+    for (const f of [...ADMIN_COLOR_LITERAL_ALLOW, ...SITE_COLOR_LITERAL_ALLOW]) {
+      expect(all.has(f), f).toBe(true);
+    }
   });
 });
 
