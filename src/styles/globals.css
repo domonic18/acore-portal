@@ -28,12 +28,13 @@
 /*
  * 语义变量只在此处声明一次:值引用 var(--theme-*),而 var() 在**声明元素**上按
  * 该元素的主题解析(html 带 data-theme=wlk 时 --theme-* 已翻转),故双主题自动
- * 跟随,勿在 wlk 块重复声明。后台控制台经 [data-admin-scope] 覆写为 admin hex;
- * Radix Portal 弹层挂在 body、不在 admin 子树内,由调用方在弹层根元素补
- * data-admin-scope 属性获得同款令牌。
+ * 跟随,勿在 wlk 块重复声明。后台控制台同一层、同一取值(2026-12-22 用户裁决:
+ * 后台随站点主题,TBC 暖金 / WLK 冰蓝;推翻 12-20 评审的 [data-admin-scope] 控制台
+ * 钉色——用户反馈「选了暖金后台仍是蓝的」),故后台**不再有独立作用域覆写**,
+ * Portal 弹层挂在 body 也天然继承同款令牌。
  * 后台代码与 ui/ 基件**只消费这一层**(text-foreground / text-muted-foreground /
  * text-faint-foreground / border-border / bg-card …),不直连站点 --theme-* 桥接类
- * (text-body / border-line …)——那层在后台作用域不被覆写,会随站点主题漂移;
+ * (text-body / border-line …)——两套词表各管一侧,混用即同一页面两套取值;
  * 守卫 tests/unit/style-token-guard.test.ts。
  */
 :root {
@@ -46,19 +47,33 @@
   --secondary-foreground: var(--theme-foreground);
   --border: var(--theme-line);
   --ring: var(--theme-accent);
-  /* 扩展语义变量:前台取主题等价物,后台经 [data-admin-scope] 钉为控制台 hex;
-   * 状态三色的消费面全在后台(ui/ 基件),前台无消费者,故直接写字面量 */
+  /* 扩展语义变量:前台与后台同取主题等价物;
+   * 状态三色(--success* / --warning / --destructive*)两套主题取值相同,暂留字面量——
+   * 第三套主题要换状态色相时再入主题表(前台 ok-* / warn / danger 角色已在,补 solid / bright 档即可) */
   --foreground: var(--theme-foreground);
   --muted-foreground: var(--theme-muted);
-  --faint-foreground: var(--theme-muted);
+  --faint-foreground: var(--theme-faint);
   --border-strong: var(--theme-line-strong);
   --hover: var(--theme-surface-hover);
   --primary-bright: var(--theme-link-hover);
-  /* 次级正文 / 深底(遮罩·内嵌暗块) / 浅内嵌块(进度槽·小标签):后台消费面在业务组件,
-   * 前台取主题等价物,后台经 [data-admin-scope] 钉为控制台 hex(2026-12-20 样式评审 T0a) */
+  /* 次级正文 / 深底(遮罩·内嵌暗块) / 浅内嵌块(进度槽·小标签) */
   --foreground-soft: var(--theme-body);
   --deep: var(--theme-deep);
   --inset: var(--theme-chip);
+  /* 图表令牌(看板 / 用量条 / 地图热力;SVG 属性可直接写 var(--chart-*)):
+   * 主序列 = 主题强调色相(TBC 金 / WLK 冰蓝),次序列拉开色相;分类色板按序取用 */
+  --chart-1: var(--theme-chart-1);
+  --chart-2: var(--theme-chart-2);
+  --chart-3: var(--theme-chart-3);
+  --chart-4: var(--theme-chart-4);
+  --chart-5: var(--theme-chart-5);
+  --chart-6: var(--theme-chart-6);
+  --chart-7: var(--theme-chart-7);
+  --chart-8: var(--theme-chart-8);
+  --chart-9: var(--theme-chart-9);
+  --chart-10: var(--theme-chart-10);
+  --chart-grid: var(--theme-chart-grid);
+  --chart-axis: var(--theme-chart-axis);
   --success: #6ee7b7;
   --success-solid: #34d399;
   --warning: #e8c877;
@@ -69,30 +84,6 @@
   /* 弹层规格:控件圆角 8px / 弹层圆角 10px(设计稿 2026-11-26) */
   --radius-control: 0.5rem;
   --radius-overlay: 0.625rem;
-}
-
-/* 后台深色控制台作用域:语义层覆写(值与 admin-tokens 旧 hex 同源) */
-[data-admin-scope] {
-  --background: #0b1526;
-  --card: #13233a;
-  --popover: #13233a;
-  --primary: #6fb7e0;
-  --primary-foreground: #081120;
-  --secondary: #13233a;
-  --secondary-foreground: #dcebf7;
-  --border: #22385a;
-  --ring: #6fb7e0;
-  --foreground: #dcebf7;
-  --muted-foreground: #93b2ce;
-  --faint-foreground: #6482a3;
-  --border-strong: #3a587e;
-  --hover: #16283f;
-  --primary-bright: #a8d9f5;
-  --foreground-soft: #c4d9ec;
-  --deep: #081120;
-  --inset: #1d3252;
-  --success-bright: #a7f3d0;
-  --destructive-bright: #f3c5c5;
 }
 
 /* ---------- Tailwind 工具类桥接 ---------- */
@@ -177,6 +168,18 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-destructive-bright: var(--destructive-bright);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --radius-control: var(--radius-control);
   --radius-overlay: var(--radius-overlay);
 
@@ -206,6 +209,9 @@
 
 /* ---------- 基础背景与文字 ---------- */
 html {
+  /* 现有两套主题皆深色:原生控件(select 下拉 / 日期 / 滚动条)按深色渲染,
+   * 否则白底控件在深色页面里突兀;浅色主题落地时把该项移入主题表按主题切换 */
+  color-scheme: dark;
   background-color: var(--theme-page);
   background-image: var(--theme-page-background, none);
   background-size: cover;

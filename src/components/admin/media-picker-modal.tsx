@@ -18,8 +18,7 @@ import {
 
 /**
  * 媒体库选择弹窗(Radix Dialog):焦点陷阱/ESC/滚动锁定由底座接管;
- * data-admin-scope 让 Portal 弹层吃到后台深色令牌。open=false 时 Portal
- * 不渲染,列表状态随关随清,与旧实现一致。
+ * open=false 时 Portal 不渲染,列表状态随关随清,与旧实现一致。
  */
 export function MediaPickerModal({
   open,
@@ -56,10 +55,7 @@ export function MediaPickerModal({
         if (!o) onClose();
       }}
     >
-      <DialogContent
-        data-admin-scope
-        className="max-h-[85vh] max-w-2xl overflow-y-auto p-4"
-      >
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto p-4">
         <DialogHeader className="mb-3">
           <DialogTitle>媒体库</DialogTitle>
           <DialogDescription className="sr-only">
