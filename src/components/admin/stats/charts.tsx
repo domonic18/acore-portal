@@ -8,27 +8,26 @@ import { useMemo, useState } from "react";
  * 约定:viewBox 坐标系 + preserveAspectRatio,鼠标坐标按 rect 比例换算回 viewBox。
  */
 
-/** 图表配色(沿用后台深色令牌) */
+/** 图表配色:语义层 --chart-* 令牌(随站点主题;SVG 属性可直接写 var()) */
 export const CHART_COLORS = {
-  pv: "#6fb7e0",
-  uv: "#e8c877",
-  grid: "#22385a",
-  axis: "#6482a3",
-  text: "#93b2ce",
+  pv: "var(--chart-1)",
+  uv: "var(--chart-2)",
+  grid: "var(--chart-grid)",
+  axis: "var(--chart-axis)",
 } as const;
 
-/** 构成图分类色板 */
+/** 构成图分类色板(主题表 chart-1…10,按序取用) */
 export const CATEGORY_COLORS = [
-  "#6fb7e0",
-  "#e8c877",
-  "#6ee7b7",
-  "#eda9a9",
-  "#b39ddb",
-  "#f0a868",
-  "#7dd3fc",
-  "#a3e635",
-  "#f472b6",
-  "#94a3b8",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
+  "var(--chart-9)",
+  "var(--chart-10)",
 ] as const;
 
 export type TrendPoint = { date: string; pv: number; uv: number };
@@ -320,7 +319,7 @@ export function DonutChart({
               textAnchor="middle"
               fontSize="20"
               fontWeight="700"
-              fill="#dcebf7"
+              fill="var(--foreground)"
             >
               {centerValue}
             </text>
@@ -407,7 +406,7 @@ export function ColumnChart({
           y={PAD.top}
           width={(to - from) * slot}
           height={plotH}
-          fill="#0e192c"
+          fill="var(--background)"
           opacity="0.55"
         />
       ))}
