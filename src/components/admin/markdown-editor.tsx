@@ -38,6 +38,19 @@ import type { TocItem } from "@/lib/markdown";
 
 type PreviewData = { html: string; toc: TocItem[] };
 
+/** MDE 自带暗色主题的取值改为语义层令牌,后台随站点主题(TBC 暖金 / WLK 冰蓝) */
+const MDE_THEME_CSS = `.admin-md .w-md-editor { background-color: var(--card); }
+/* 语法高亮层:库在 .wmde-markdown-var(编辑器根)上定义 GitHub 暗色色板(--color-prettylights-syntax-*),
+   加一类抬特异性压过它,整套桥接到语义层——标点 = 弱化,加粗内容 / 行内代码 / 标题 = 强调色,代码块字符串 / 变量 = 成功 / 警告 */
+.admin-md .w-md-editor.wmde-markdown-var { --color-fg-default: var(--foreground); --color-fg-muted: var(--muted-foreground); --color-fg-subtle: var(--faint-foreground); --color-prettylights-syntax-comment: var(--muted-foreground); --color-prettylights-syntax-markup-list: var(--muted-foreground); --color-prettylights-syntax-brackethighlighter-angle: var(--muted-foreground); --color-prettylights-syntax-constant: var(--primary-bright); --color-prettylights-syntax-keyword: var(--primary-bright); --color-prettylights-syntax-entity: var(--primary-bright); --color-prettylights-syntax-markup-heading: var(--primary-bright); --color-prettylights-syntax-constant-other-reference-link: var(--primary); --color-prettylights-syntax-markup-bold: var(--foreground); --color-prettylights-syntax-string: var(--success); --color-prettylights-syntax-variable: var(--warning); }
+.admin-md .w-md-editor-text-pre > code, .admin-md .w-md-editor-text-input, .admin-md .w-md-editor-text { font-size: 14px !important; line-height: 1.7 !important; }
+.admin-md .w-md-editor-toolbar { background-color: var(--secondary); border-bottom-color: var(--border); }
+.admin-md .w-md-editor-toolbar li button { color: var(--foreground-soft); }
+.admin-md .w-md-editor-toolbar li.active button, .admin-md .w-md-editor-toolbar li button:hover { color: var(--foreground); background-color: var(--hover); }
+.admin-md .w-md-editor-input, .admin-md .w-md-editor-preview { box-shadow: none; }
+.admin-md textarea.w-md-editor-text-input { color: var(--foreground); caret-color: var(--primary); }
+.admin-md .w-md-editor textarea::placeholder { color: var(--faint-foreground); }`;
+
 const PLACEHOLDER = "正文 Markdown(GFM:表格/代码块/删除线均支持)…";
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
@@ -163,14 +176,8 @@ export function MarkdownEditor({
 
   return (
     <div className="flex flex-col gap-2" data-testid="markdown-editor" data-color-mode="dark">
-      <style>{`.admin-md .w-md-editor { background-color: #0b1526; }
-.admin-md .w-md-editor-text-pre > code, .admin-md .w-md-editor-text-input, .admin-md .w-md-editor-text { font-size: 14px !important; line-height: 1.7 !important; }
-.admin-md .w-md-editor-toolbar { background-color: #13233a; border-bottom-color: #22385a; }
-.admin-md .w-md-editor-toolbar li button { color: #93b2ce; }
-.admin-md .w-md-editor-toolbar li.active button, .admin-md .w-md-editor-toolbar li button:hover { color: #dcebf7; background-color: #16283f; }
-.admin-md .w-md-editor-input, .admin-md .w-md-editor-preview { box-shadow: none; }
-.admin-md textarea.w-md-editor-text-input { color: #dcebf7; caret-color: #6fb7e0; }
-.admin-md .w-md-editor textarea::placeholder { color: #6482a3; }`}</style>
+      {/* dangerouslySetInnerHTML:React 18 SSR 会把 <style> 子文本的 > 转义成 &gt;,与客户端不一致触发整页重渲染 */}
+      <style dangerouslySetInnerHTML={{ __html: MDE_THEME_CSS }} />
 
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Markdown 工具栏">
         <button
