@@ -27,5 +27,11 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-/** 用户名规则 FR-003:2-32 位,禁 @ */
-export const USERNAME_REGEX = /^[A-Za-z0-9_一-龥]{2,32}$/;
+/**
+ * 用户名规则 FR-003:即游戏账号名,2-32 位、仅字母/数字/下划线。
+ * 字符集是硬约束(2026-12-22 收紧):注册直写 acore_auth、核心不校验字符集,而中文等非 ASCII
+ * 账号在游戏客户端登不了——站点入口是唯一闸门,此前只禁 @ 致线上出现中文账号。
+ * 禁 @ 另有分流职责:登录按「含 @」判邮箱。表单 HTML pattern 与服务端校验共用同一份 pattern 源。
+ */
+export const USERNAME_PATTERN = "[A-Za-z0-9_]{2,32}";
+export const USERNAME_REGEX = new RegExp(`^${USERNAME_PATTERN}$`);
