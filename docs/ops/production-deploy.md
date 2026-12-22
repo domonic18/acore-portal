@@ -432,6 +432,8 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 | 部署动作 | CI 经 SSH 把发布资产同步到生产机(`scripts/deploy.sh` + compose + **`prisma/schema-business` 迁移集**),再跑 `scripts/deploy.sh --env prod --tag <tag>` |
 
 `push main` 后流水线自行推进到 `deploy-production`,**不再有 `workflow_dispatch` 手动触发入口**。
+合并进 `main` 的那张发布 PR 的 **head 直接是 `develop`**(前置条件 develop ⊇ main——`main` 开了 strict 保护;
+每次发布合并后先开 `sync/main-into-develop*` 回灌 PR 再发下一张,不用 `release/*` 中间分支,口径见 AGENTS「发布形态」)。
 生产发布的这道人工门由 `environment: production` 承担(该环境已配 required reviewer,
 批准即放行),它同时提供部署记录与日志。
 
