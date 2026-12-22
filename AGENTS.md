@@ -228,9 +228,9 @@ docs/            # 文档中心
 - 未经用户批准不 commit、不 push；多功能迭代按逻辑单元分批 commit，不打包巨型 commit；重推用 `--force-with-lease`
 - **发布形态：特性分支 → develop → main**（`develop` 集成分支、`main` 生产分支）：
   - 任何新改动一律从特性分支 **PR 进 `develop`**，禁止直接 PR 进 `main`（`main` 的 PR 只能以 `develop` 为 head）
-  - **发布到生产 = `develop` → `main` 一步**：开 **head 直接是 `develop`** 的 PR 合进 `main`（常态 develop ⊇ main，合并即发布，无内容漂移、无空合并）
-  - **`main` 反向同步进 `develop` 是条件动作，不是发布必经步骤**：仅当 `main` 出现 `develop` 没有的提交（热修复直提 `main`）才需要开同步 PR（base=`develop`，head=`sync/main-into-develop*`）把 `main` 的内容回灌 `develop`，恢复 develop ⊇ main；无漂移时**不开空合并 PR**（判断口径：`git log origin/develop..origin/main` 非空即需回灌）
-  - **head 形态要对**：特性分支是特性分支、同步分支是同步分支；发布 PR 的 head 必须是 `develop` 本身（用 `sync/develop-into-main*` 之类的中间分支当 head 即为不合口径）
+  - **发布到生产 = `develop` → `main` 一步**：开 **head 直接是 `develop`** 的 PR 合进 `main`（合并即发布，无内容漂移）。**前置条件 develop ⊇ main**：`main` 开了 strict 保护（head 须 up-to-date 才能合并），develop 落后时发布 PR 会被挡住
+  - **`main` 反向同步进 `develop` 是每次发布的收尾动作，不是可选项**：发布 PR 以 merge commit 合进 `main` 后，`main` 必然多出 `develop` 没有的合并提交（strict 看的是提交拓扑，不是内容差异），热修复直提 `main` 同理 ⇒ **下一次发布前必须先开回灌 PR**（base=`develop`，head=`sync/main-into-develop*`；develop 快进/合并到 `main` 顶端，`git diff origin/develop origin/main` 为空、内容零变化，CI 照跑）恢复 develop ⊇ main，再开 head=`develop` 的发布 PR。判断口径：`git log origin/develop..origin/main` 非空即需回灌（发布合并后恒非空）
+  - **head 形态要对**：特性分支是特性分支、同步分支是同步分支；发布 PR 的 head 必须是 `develop` 本身（用 `release/*` / `sync/develop-into-main*` 之类的中间分支当发布 head 一律不合口径——2026-12-22 前几次发布用 `release/*` = develop + 合回 main 当 head，是 develop 落后 main 又没做回灌收尾时的权宜；#358 已回灌，后续不得再出现）
   - **热修复例外**：线上紧急修复可直提 `main`，但**必须回灌 `develop`**（走上面的反向同步）；否则漂移会在下一次发布时被 develop 侧覆盖掉
   - 合并用 **merge commit**（不 squash、不 rebase 合并），保持双分支合并记录可追溯
 - **分支「已合并」判定以代码事实为准**：`git branch --merged` 只看提交拓扑、`git cherry` 看 patch-id——**两者对 squash 合并的 PR 都会误判**（squash 后 hash 与 patch-id 都变了，而内容其实已在目标分支）。清理分支前须双向核对：① 目标分支的合并记录（`git log <target> --grep="功能关键字"`）② 代码事实（功能是否真在目标分支里：`git show <target>:<file>` / `git grep`）

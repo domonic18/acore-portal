@@ -18,6 +18,9 @@ export const SERVICE_TRAFFIC_CONTRACT_VERSION = 1;
 /** 生产者 service 标识(= 源 id):小写字母/数字/-/_,字母数字开头,≤32 字符 */
 export const SERVICE_TRAFFIC_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
+/** 源显示名长度上限(看板页内 Tab 用,过长会把 Tab 栏挤爆) */
+export const SERVICE_TRAFFIC_SOURCE_LABEL_MAX = 24;
+
 /** 单次拉取超时;超时/网络错误/5xx 重试一次,仍失败才算本轮失败 */
 export const SERVICE_TRAFFIC_FETCH_TIMEOUT_MS = 10_000;
 
@@ -122,6 +125,8 @@ export type ServiceTrafficTermRow = {
  */
 export type ServiceTrafficSourceView = {
   id: string;
+  /** 后台登记的显示名(看板 Tab 与页头用;"" = 未设置,展示回落 id) */
+  label: string;
   /** 最近入库时刻(ISO;null = 从未拉到过数据) */
   lastIngestAt: string | null;
   todayPv: number;
@@ -139,6 +144,8 @@ export type ServiceTrafficView = {
 /** 后台设置页单源视图(令牌只回掩码,明文永不回传) */
 export type ServiceTrafficSourceAdminView = {
   id: string;
+  /** 显示名("" = 未设置,看板 Tab 回落显示 id) */
+  label: string;
   url: string;
   /** 掩码令牌;未配置令牌 = "" */
   maskedToken: string;

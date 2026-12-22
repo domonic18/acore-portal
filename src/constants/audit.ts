@@ -150,8 +150,10 @@ export const AUDIT_ACTION = {
   MCP_TOKEN_LIMITS_CHANGED: "mcp_token_limits_changed",
   /** M6 MCP 令牌补绑管理员(存量令牌绑定为空时回填;category=admin;不记明文) */
   MCP_TOKEN_BOUND: "mcp_token_bound",
-  /** 外部服务流量源增改(category=admin;payload 只记 id/url/是否设置令牌,令牌明文永不落) */
+  /** 外部服务流量源增改(category=admin;payload 只记 id/url/显示名/是否设置令牌,令牌明文永不落) */
   SERVICE_TRAFFIC_SOURCE_SAVED: "service_traffic_source_saved",
+  /** 外部服务流量源显示名修改(category=admin;payload 只记 id/显示名) */
+  SERVICE_TRAFFIC_SOURCE_LABEL_SAVED: "service_traffic_source_label_saved",
   /** 外部服务流量源删除(category=admin;payload 只记 id) */
   SERVICE_TRAFFIC_SOURCE_DELETED: "service_traffic_source_deleted",
 } as const;

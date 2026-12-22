@@ -8,13 +8,14 @@ import {
 } from "@/constants/stats";
 import { formatTime } from "@/lib/format";
 import { ColumnChart, DonutChart, TrendChart, type TrendPoint } from "./charts";
-import { Panel, ShareList, SubTitle } from "./parts";
+import { Panel, PanelStat, ShareList, SubTitle } from "./parts";
 
 /**
  * 流量类看板面板(2026-11-07 数据看板重构;2026-12-03 布局/可视化重构;
- * 同日去存档化:维度=存档+埋点合并展示,「存档截至」徽标移除):
- * 趋势 / 来源构成(图例占比条)/ 访客画像(占比列)/ 热门页面 / 时段分布(峰值高亮)/
- * 搜索引擎与引荐(搜索词并入)/ 爬虫边缘流量状态条。
+ * 同日去存档化:维度=存档+埋点合并展示,「存档截至」徽标移除;
+ * 2026-12-22 统一版式:排行一律 ShareList、总量指标一律 PanelStat):
+ * 趋势 / 来源构成(图例占比条)/ 访客画像(占比列)/ 热门页面(全宽双栏)/
+ * 时段分布(峰值高亮)/ 搜索引擎与外部引荐(全宽三栏,搜索词并入)/ 爬虫边缘流量状态条。
  * 结构类型与服务层 services/stats/overview 返回同形(components 禁 import server)。
  */
 
@@ -115,7 +116,7 @@ export function StatsAudiencePanel({
       className={className}
       title="访客画像"
       testid="stats-audience"
-      hint="设备/系统/浏览器按 User-Agent 在埋点入库时分类(旧站时期取存档);地区为旧站时期存档国家码,当前访问的地区分布见下方「访客归属地分布」。"
+      hint="设备/系统/浏览器按 User-Agent 在埋点入库时分类(旧站时期取存档);地区为旧站存档国家码,当前访问的地区分布见页面末位「访客归属地分布」。"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {groups.map((g) => (
@@ -129,7 +130,7 @@ export function StatsAudiencePanel({
   );
 }
 
-/** 热门页面 Top(浏览量排行;标题为主行,小号路径为次行,#用户反馈 2026-11-17) */
+/** 热门页面 Top(全宽双栏排行;标题为主行、路径为次行,解析不到标题的显示路径) */
 export function StatsTopPagesPanel({
   topPages,
   className,
@@ -137,52 +138,24 @@ export function StatsTopPagesPanel({
   topPages: { uri: string; title: string | null; type: string; hits: number; share: number }[];
   className?: string;
 }) {
-  const max = Math.max(1, ...topPages.map((p) => p.hits));
   return (
     <Panel
       className={className}
       title="热门页面 Top"
       testid="stats-top-pages"
-      hint="按区间内浏览量排序;标题按文章/页面解析,解析不到的显示路径。"
+      hint="按区间内浏览量排序;标题按文章/页面解析。"
     >
-      {topPages.length === 0 ? (
-        <p className="text-ui text-faint-foreground">暂无数据。</p>
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {topPages.map((p, i) => (
-            <li key={`${p.uri}-${p.type}`} className="flex items-start gap-2.5">
-              <span className="w-5 shrink-0 pt-0.5 text-right text-xs text-faint-foreground">
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-ui text-foreground" title={p.title ?? p.uri}>
-                  {p.title ?? p.uri}
-                </div>
-                <code
-                  className="block truncate font-mono text-2xs leading-4 text-faint-foreground/80"
-                  title={p.uri}
-                >
-                  {p.uri}
-                </code>
-              </div>
-              {p.type && (
-                <span className="hidden shrink-0 rounded bg-inset px-1.5 py-0.5 text-2xs text-muted-foreground sm:inline">
-                  {p.type}
-                </span>
-              )}
-              <span className="w-16 shrink-0 pt-0.5 text-right font-mono text-ui text-foreground">
-                {p.hits.toLocaleString("zh-CN")}
-              </span>
-              <span className="mt-1.5 h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-inset">
-                <span
-                  className="block h-full rounded-full bg-primary/70"
-                  style={{ width: `${Math.max(3, (p.hits / max) * 100)}%` }}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ShareList
+        rank
+        columns={2}
+        items={topPages.map((p) => ({
+          key: `${p.uri}-${p.type}`,
+          name: p.title ?? p.uri,
+          sub: p.title ? p.uri : undefined,
+          tag: p.type || undefined,
+          count: p.hits,
+        }))}
+      />
     </Panel>
   );
 }
@@ -221,7 +194,7 @@ export function StatsHourlyPanel({
   );
 }
 
-/** 搜索引擎与外部引荐(2026-12-03:搜索词并入底部小节,无数据不渲染——独立面板基本为空,不再单独占格) */
+/** 搜索引擎与外部引荐(全宽三栏;搜索词并入底部小节,无数据不渲染) */
 export function StatsSearchEnginePanel({
   acquisition,
   className,
@@ -234,47 +207,27 @@ export function StatsSearchEnginePanel({
   };
   className?: string;
 }) {
-  const termMax = Math.max(1, ...acquisition.terms.map((t) => t.count));
   return (
     <Panel
       className={className}
       title="搜索引擎与外部引荐"
       testid="stats-search-engines"
-      hint="搜索引擎取引荐域名识别(旧站时期取存档来源名),外部引荐为非搜索引擎的引荐域名,已排除自家站点跳转;搜索词从引荐链接查询参数解析(百度 wd / 多数引擎 q),已过滤随机串型垃圾词。"
+      hint="按引荐域名识别:搜索引擎 / 非搜索引擎的外部引荐(已排除自家站点跳转);搜索词从引荐链接查询参数解析,已过滤随机串型垃圾词。"
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex flex-col gap-2">
           <SubTitle>搜索引擎</SubTitle>
           <ShareList items={acquisition.engines} />
         </div>
         <div className="flex flex-col gap-2">
           <SubTitle>外部引荐域名</SubTitle>
-          <ShareList items={acquisition.referrers} />
+          <ShareList items={acquisition.referrers} mono />
+        </div>
+        <div className="flex flex-col gap-2">
+          <SubTitle>搜索词 Top</SubTitle>
+          <ShareList items={acquisition.terms.map((t) => ({ name: t.term, count: t.count }))} />
         </div>
       </div>
-      {acquisition.terms.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-inset pt-3">
-          <SubTitle>搜索词 Top</SubTitle>
-          <ul className="flex flex-col gap-2">
-            {acquisition.terms.map((t) => (
-              <li key={t.term} className="flex items-center gap-2.5">
-                <span className="min-w-0 flex-1 truncate text-ui text-foreground-soft">
-                  {t.term}
-                </span>
-                <span className="w-14 shrink-0 text-right font-mono text-ui text-foreground">
-                  {t.count.toLocaleString("zh-CN")}
-                </span>
-                <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-inset">
-                  <span
-                    className="block h-full rounded-full bg-warning/70"
-                    style={{ width: `${Math.max(3, (t.count / termMax) * 100)}%` }}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </Panel>
   );
 }
@@ -309,23 +262,21 @@ export function StatsSpiderPanel({
       className={className}
       title="爬虫与边缘流量"
       testid="stats-spider"
-      hint="Caddy 边缘日志聚合(5 分钟消费一次),按 User-Agent 识别爬虫;PV/UV 为真人埋点口径不含爬虫,爬虫看这里。更新时刻兼作日志管道心跳。"
+      hint="Caddy 边缘日志聚合(5 分钟消费一次),按 User-Agent 识别爬虫;PV/UV 为真人埋点口径不含爬虫,爬虫看这里。"
     >
       {spider.lastIngestAt === null ? (
         <p className="text-ui text-faint-foreground">暂无边缘数据(等待日志管道首次消费)。</p>
       ) : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <span className="flex items-baseline gap-1.5">
-            <span
-              className="font-mono text-xl font-semibold leading-none text-primary"
-              data-testid="stats-spider-today"
-            >
-              {spider.today.botRequests.toLocaleString("zh-CN")}
-            </span>
-            <span className="text-xs text-faint-foreground">
-              今日爬虫请求 · 占边缘流量 {spider.today.botShare}%(总{" "}
-              {spider.today.totalRequests.toLocaleString("zh-CN")})
-            </span>
+          <PanelStat
+            label="今日爬虫请求"
+            value={spider.today.botRequests.toLocaleString("zh-CN")}
+            testid="stats-spider-today"
+            className="py-2"
+          />
+          <span className="text-xs text-faint-foreground">
+            占边缘流量 {spider.today.botShare}%(总{" "}
+            {spider.today.totalRequests.toLocaleString("zh-CN")})
           </span>
           {topVendors.length > 0 && (
             <span
