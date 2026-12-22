@@ -22,45 +22,46 @@
 /* ---------- TBC 暖金(默认主题:无 data-theme 时 :root 亦取此块) ---------- */
 :root,
 :root[data-theme="tbc"] {
-  --theme-page: #080e1a;
-  --theme-deep: #060b14;
-  --theme-header: #1a1006;
-  --theme-footer: #0b1422;
-  --theme-panel: #14213a;
-  --theme-panel-hover: #172742;
-  --theme-panel-strong: #0e192c;
-  --theme-panel-inset: #0a1220;
-  --theme-surface: #14213a;
-  --theme-surface-hover: #1a2942;
-  --theme-surface-alt: #17293f;
-  --theme-chip: #132743;
+  --theme-page: #0f0b07;
+  --theme-deep: #090604;
+  --theme-header: #1c1108;
+  --theme-footer: #130d08;
+  --theme-panel: #1e1711;
+  --theme-panel-hover: #251c14;
+  --theme-panel-strong: #16110c;
+  --theme-panel-inset: #110d09;
+  --theme-surface: #1e1711;
+  --theme-surface-hover: #271d15;
+  --theme-surface-alt: #221912;
+  --theme-chip: #2c2015;
   --theme-warn-bg: #5d4a1e;
-  --theme-warn-line: #5d553a;
-  --theme-line: #1f3454;
-  --theme-line-strong: #2f5080;
-  --theme-line-soft: #1e3252;
-  --theme-line-muted: #1c2e4a;
-  --theme-line-row: #162c47;
-  --theme-line-menu: #1a2b45;
-  --theme-separator: #3c5f8a;
-  --theme-foreground: #d4e3f3;
-  --theme-heading: #eaf4fc;
-  --theme-body: #a6c4de;
-  --theme-muted: #7c9cbd;
-  --theme-link: #5cb8f0;
-  --theme-link-hover: #8ad4ff;
-  --theme-accent: #63b0dd;
-  --theme-num: #b8e3fb;
+  --theme-warn-line: #6e5a2e;
+  --theme-line: #3b2c1d;
+  --theme-line-strong: #7a5226;
+  --theme-line-soft: #34281b;
+  --theme-line-muted: #2e2418;
+  --theme-line-row: #281e15;
+  --theme-line-menu: #322619;
+  --theme-separator: #7d5c34;
+  --theme-foreground: #f0e5d2;
+  --theme-heading: #fbf3e3;
+  --theme-body: #d2c0a3;
+  --theme-muted: #a3906f;
+  --theme-faint: #847155;
+  --theme-link: #e9a93a;
+  --theme-link-hover: #ffc95e;
+  --theme-accent: #e09a3c;
+  --theme-num: #ffe6b8;
   --theme-highlight: #f2ca72;
   --theme-highlight-soft: #f7dfae;
   --theme-highlight-strong: #ffe3a6;
   --theme-highlight-deep: #d9a92f;
   --theme-highlight-deep-hover: #e8bb45;
-  --theme-dot: #7c9cbd;
-  --theme-dot-hover: #9db9d4;
-  --theme-ink: #06101c;
+  --theme-dot: #a3906f;
+  --theme-dot-hover: #c6b18d;
+  --theme-ink: #1c1305;
   --theme-ink-warm: #1a1408;
-  --theme-scrim: #04080f;
+  --theme-scrim: #0c0805;
   --theme-ok: #57b87d;
   --theme-ok-text: #8ad896;
   --theme-ok-bright: #6ee7b7;
@@ -74,9 +75,9 @@
   --theme-ally-text: #6fa3d6;
   --theme-horde: #8e2f2a;
   --theme-horde-text: #c96f66;
-  --theme-page-overlay: rgba(8, 14, 26, 0.62);
+  --theme-page-overlay: rgba(18, 12, 7, 0.62);
   --theme-header-overlay: rgba(58, 30, 10, 0.62);
-  --theme-panel-overlay: rgba(14, 25, 44, 0.95);
+  --theme-panel-overlay: rgba(22, 17, 12, 0.95);
 }
 
 /* ---------- WLK 冰蓝 ---------- */
@@ -106,6 +107,7 @@
   --theme-heading: #e6f3fc;
   --theme-body: #a2c0da;
   --theme-muted: #7494b3;
+  --theme-faint: #6482a3;
   --theme-link: #58b6ec;
   --theme-link-hover: #86d0fb;
   --theme-accent: #5cb8e6;
