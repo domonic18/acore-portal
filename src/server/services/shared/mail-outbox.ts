@@ -10,6 +10,8 @@ import {
   MAIL_STATUS,
 } from "@/constants/mail";
 import { AUDIT_ACTION, AUDIT_CATEGORY } from "@/constants/audit";
+import { DEFAULT_THEME, isThemeId } from "@/constants/theme";
+import { THEMES } from "@/constants/themes";
 import { writeAudit } from "@/server/services/shared/audit";
 import type { Prisma } from "@/generated/business";
 
@@ -54,12 +56,15 @@ export async function drainOutbox(limit = 10): Promise<void> {
     });
     for (const mail of pending) {
       try {
+        const { smtp, theme } = await getConfig();
+        // 品牌色跟当前站点主题(邮件不吃 CSS 变量,渲染期落字面量)
+        const themeId = isThemeId(theme.active) ? theme.active : DEFAULT_THEME;
         const rendered = renderMail(
           mail.template as MailTemplateValue,
           mail.payloadJson as unknown as AnyMailPayload,
+          { accent: THEMES[themeId].colors.link },
         );
         const transporter = await getTransporter();
-        const { smtp } = await getConfig();
         await transporter.sendMail({
           from: smtp.from,
           to: mail.toEmail,
