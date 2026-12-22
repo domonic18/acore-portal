@@ -40,7 +40,7 @@ async function verifyByHashPrefix(storedHash: string, password: string): Promise
 /**
  * US1 登录核心:存量用户原用户名+原密码直接登录。
  * - 登录标识分流:输入含 @ 按邮箱查(trim+lowercase,注册落库同口径),否则按用户名查——
- *   用户名禁 @(isValidUsername),分流零歧义;存量 WP 用户在旧站本可用邮箱登录,此处承接该习惯。
+ *   注册用户名仅字母/数字/下划线、禁 @(isValidUsername),分流零歧义;存量 WP 用户在旧站本可用邮箱登录,此处承接该习惯。
  *   库中用户名/邮箱注册时均已 trim,登录输入 trim 不改变既有行为。
  * - `$P$` 通过 → 立即重哈希 $wp$ cost 12(一人一次,用户零感知;纯站点侧,不碰游戏端)
  * - `$wp$` 通过 → 哈希零接触(2,658 存量承诺)
