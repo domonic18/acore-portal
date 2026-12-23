@@ -6,6 +6,8 @@ import {
   INVITATION_ALPHABET,
   INVITATION_LIMITS,
   INVITATION_PREFIX_PATTERN,
+  INVITATION_STATUS,
+  INVITATION_TEMP_LINK,
 } from "@/constants/invitation";
 import { pageSlice, totalPageCount } from "@/lib/pagination";
 import { AUDIT_ACTION, AUDIT_CATEGORY } from "@/constants/audit";
@@ -26,6 +28,10 @@ export type InvitationListItem = {
   expired: boolean;
   usedBy: string[];
   createdAt: string;
+  /** 临时注册链接形态(TMP 前缀) */
+  isTemp: boolean;
+  /** 链接仍可复制使用(可用且未过期未用尽);已用尽/停用/过期回 false,列表按「—」展示 */
+  copyable: boolean;
 };
 
 export async function listInvitationCodes(opts: { page?: number }): Promise<{
@@ -50,17 +56,26 @@ export async function listInvitationCodes(opts: { page?: number }): Promise<{
     page,
     totalPages: totalPageCount(total, ADMIN_INVITATION_PAGE_SIZE),
     total,
-    items: rows.map((c) => ({
-      id: c.id.toString(),
-      code: c.code,
-      status: c.status,
-      maxUses: c.maxUses,
-      usedCount: c.usedCount,
-      expiresAt: c.expiresAt?.toISOString() ?? null,
-      expired: c.expiresAt !== null && c.expiresAt.getTime() < now,
-      usedBy: c.uses.map((u) => u.user.username),
-      createdAt: c.createdAt.toISOString(),
-    })),
+    items: rows.map((c) => {
+      const expired = c.expiresAt !== null && c.expiresAt.getTime() < now;
+      return {
+        id: c.id.toString(),
+        code: c.code,
+        status: c.status,
+        maxUses: c.maxUses,
+        usedCount: c.usedCount,
+        expiresAt: c.expiresAt?.toISOString() ?? null,
+        expired,
+        usedBy: c.uses.map((u) => u.user.username),
+        createdAt: c.createdAt.toISOString(),
+        isTemp: c.prefix === INVITATION_TEMP_LINK.PREFIX,
+        copyable:
+          c.prefix === INVITATION_TEMP_LINK.PREFIX &&
+          c.status === INVITATION_STATUS.AVAILABLE &&
+          !expired &&
+          c.usedCount < c.maxUses,
+      };
+    }),
   };
 }
 
@@ -138,8 +153,43 @@ export async function generateInvitationCodes(input: {
   return codes;
 }
 
-export async function setInvitationCodeStatus(
-  id: bigint,
+/**
+ * 临时注册链接(关闸期放行通道):复用邀请码表,TMP 前缀一次性 15 分钟;
+ * 撞唯一码概率可忽略,不重试(与批量生成同口径,create 异常按 500 抛出)。
+ * 审计只记 invitationCodeId 与过期时刻,不记码值——码值经审计页可见等于泄露活链接。
+ */
+export async function generateTempRegistrationLink(input: {
+  operatorId: bigint;
+  ip?: string | null;
+}): Promise<{ id: string; code: string; expiresAt: string }> {
+  let body = "";
+  for (let i = 0; i < INVITATION_TEMP_LINK.BODY_LENGTH; i += 1) {
+    body += INVITATION_ALPHABET[randomInt(INVITATION_ALPHABET.length)];
+  }
+  const code = `${INVITATION_TEMP_LINK.PREFIX}-${body}`;
+  const expiresAt = new Date(Date.now() + INVITATION_TEMP_LINK.TTL_MINUTES * 60_000);
+  const row = await prisma.invitationCode.create({
+    data: {
+      code,
+      prefix: INVITATION_TEMP_LINK.PREFIX,
+      length: code.length,
+      maxUses: 1,
+      expiresAt,
+      createdBy: input.operatorId,
+    },
+    select: { id: true },
+  });
+  await writeAudit({
+    category: AUDIT_CATEGORY.ADMIN,
+    action: AUDIT_ACTION.INVITATION_TEMP_LINK_GENERATED,
+    actorUserId: input.operatorId,
+    payload: { invitationCodeId: row.id.toString(), expiresAt: expiresAt.toISOString() },
+    ip: input.ip,
+  });
+  return { id: row.id.toString(), code, expiresAt: expiresAt.toISOString() };
+}
+
+export async function setInvitationCodeStatus(  id: bigint,
   status: "available" | "disabled",
   operatorId: bigint,
   ip?: string | null,

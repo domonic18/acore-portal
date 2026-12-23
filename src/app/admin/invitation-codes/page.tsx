@@ -1,7 +1,10 @@
+import { getConfig } from "@/lib/config";
 import { listInvitationCodes } from "@/server/services/users-admin/admin";
 import {
+  InvitationCopyLinkButton,
   InvitationGenerateForm,
   InvitationStatusToggle,
+  InvitationTempLinkPanel,
 } from "@/components/admin/invitation-admin";
 import { AdminPager } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +14,7 @@ import { formatDate } from "@/lib/format";
 
 /**
  * 邀请码后台(M1 遗留能力落地):批量生成+列表(状态/已用/使用者)+启停;
- * 注册侧消费仍后置(spec Assumptions)。
+ * 临时注册链接(2026-12-23,关闸期放行通道)面板置顶,TMP 行可复制链接。
  */
 export default async function AdminInvitationCodesPage({
   searchParams,
@@ -19,13 +22,24 @@ export default async function AdminInvitationCodesPage({
   searchParams: { page?: string };
 }) {
   const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
-  const { items, totalPages, total } = await listInvitationCodes({ page });
+  const [{ items, totalPages, total }, { app }] = await Promise.all([
+    listInvitationCodes({ page }),
+    getConfig(),
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">邀请码</h1>
 
-      <InvitationGenerateForm />
+      <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">临时注册链接</h2>
+        <InvitationTempLinkPanel baseUrl={app.url} />
+      </section>
+
+      <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">批量生成</h2>
+        <InvitationGenerateForm />
+      </section>
 
       {items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-faint-foreground">
@@ -70,7 +84,12 @@ export default async function AdminInvitationCodesPage({
                     {c.expiresAt ? formatDate(c.expiresAt) : "永久"}
                   </Td>
                   <Td>
-                    <InvitationStatusToggle codeId={c.id} status={c.status} />
+                    <div className="flex items-center gap-2">
+                      <InvitationStatusToggle codeId={c.id} status={c.status} />
+                      {c.copyable && (
+                        <InvitationCopyLinkButton url={`${app.url}/register?invite=${c.code}`} />
+                      )}
+                    </div>
                   </Td>
                 </Tr>
               );
