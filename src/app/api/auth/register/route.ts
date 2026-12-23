@@ -13,13 +13,14 @@ import { checkSameOrigin } from "@/server/origin-guard";
 
 /**
  * 契约:202 受理不泄露占用以外的信息;错误码按 contracts/api-auth.md。
- * 范围调整(2026-10-23):M1 注册不要求邀请码,invitation_code 兼容接收但忽略
- * (邀请码必填随 P2 邀请码迭代回归)。
+ * 邀请码口径(2026-12-23):开闸期 invitation_code 兼容接收但忽略;
+ * 关闸期凭有效邀请码放行(临时注册链接),无码/无效码一律 403 REGISTRATION_DISABLED
+ * ——文案与关闸相同,不区分原因,防探测。
  */
 const schema = z.object({
   username: z.string().min(1).max(64),
   email: z.string().email(),
-  invitation_code: z.string().optional(),
+  invitation_code: z.string().max(64).optional(),
   captchaTicket: z.string().max(2048).optional().default(""),
   captchaRandstr: z.string().max(256).optional().default(""),
 });
@@ -33,13 +34,9 @@ export async function POST(req: NextRequest) {
   const ip = await getClientIp(req);
   const { security } = await getConfig();
 
-  // 注册总闸(低调模式):关闭即 403,排在限速之前——不为已关闭的入口消耗限速计数
-  if (!security.registerEnabled) {
-    return apiError(403, "REGISTRATION_DISABLED", "注册暂未开放。");
-  }
-
   // 按 IP 限速:排在 body 解析与人机校验之前——Redis 计数最便宜,
-  // 且畸形请求体同样计入,否则洪水可绕开计数(每次请求都要打 4~5 次 DB 查询)
+  // 且畸形请求体同样计入,否则洪水可绕开计数(每次请求都要打 4~5 次 DB 查询)。
+  // 关闸期凭邀请码放行后,这里也是无效码洪水的第一道闸(码判定要读库)。
   const gate = await throttleByClientIp({
     ip,
     keyFor: registerIpKey,
@@ -59,7 +56,17 @@ export async function POST(req: NextRequest) {
   const parsed = await parseBody(req, schema);
   if (!parsed.ok) return parsed.response;
 
-  // 人机校验预检(仅拦机器人;注册无凭据猜测面,不做失败计数/锁定)
+  // 注册总闸(低调模式):关闸且无邀请码即 403;有码时放行到核销,码不可用同样 403 同文案
+  const inviteCode =
+    !security.registerEnabled && parsed.data.invitation_code
+      ? parsed.data.invitation_code.trim()
+      : undefined;
+  if (!security.registerEnabled && !inviteCode) {
+    return apiError(403, "REGISTRATION_DISABLED", "注册暂未开放。");
+  }
+
+  // 人机校验预检(仅拦机器人;注册无凭据猜测面,不做失败计数/锁定)。
+  // 排在邀请码核销之前:无效码与有效码都要先过人机验证,避免「响应形态差异」被当码值探针
   const captcha = await verifyCaptcha(
     parsed.data.captchaTicket,
     parsed.data.captchaRandstr,
@@ -73,7 +80,10 @@ export async function POST(req: NextRequest) {
     return apiError(422, CAPTCHA_ERROR.FAILED.code, CAPTCHA_ERROR.FAILED.message);
   }
 
-  const outcome = await registerAccount(parsed.data, { ip });
+  const outcome = await registerAccount(
+    { ...parsed.data, inviteCode },
+    { ip },
+  );
   if (!outcome.ok) {
     switch (outcome.reason) {
       case "invalid_username":
@@ -84,6 +94,9 @@ export async function POST(req: NextRequest) {
         return apiError(422, "EMAIL_TAKEN", "该邮箱已被注册。");
       case "username_conflict":
         return apiError(409, "USERNAME_CONFLICT", "该用户名刚刚被他人注册,请换一个。");
+      case "invite_invalid":
+        // 与关闸同码同文案:超时/已用/停用/不存在不区分,不给探测留缝隙
+        return apiError(403, "REGISTRATION_DISABLED", "注册暂未开放。");
       case "game_db_unavailable":
         return apiError(503, "GAME_DB_UNAVAILABLE", "注册未完成:服务暂时不可用,请稍后重试。");
     }
