@@ -33,7 +33,8 @@ function parseBlocks(css: string): Map<string, Map<string, string>> {
     if (line === "}" ) {
       current = null;
     } else if (line === ":root {" || line.startsWith(":root[data-theme=") || line.startsWith(":root,")) {
-      const id = line.match(/data-theme="(\w+)"/)?.[1] ?? "__base";
+      // id 可含连字符(wlk-eve),\w 会漏配、把该块误归到 __base
+      const id = line.match(/data-theme="([\w-]+)"/)?.[1] ?? "__base";
       // 默认主题的块是 `:root,` 与 `:root[data-theme=x] {` 两行,归到同一 id
       if (!line.startsWith(":root,")) {
         current = new Map();

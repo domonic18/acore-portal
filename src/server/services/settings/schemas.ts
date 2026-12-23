@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { THEME_IDS } from "@/constants/theme";
+import { THEME_IDS, perAssetKey } from "@/constants/theme";
 
 /**
  * 设置分组 schema 与行键映射(T030):
@@ -120,19 +120,11 @@ export const groupSchemas = {
     headerBackgroundUrl: dlUrlSchema,
     pageBackgroundUrl: dlUrlSchema,
   }),
-  // 站点主题:当前主题 id + 每套主题的 logo/favicon/页头/页面/面板素材(留空=回落 appearance 通用项)
+  // 站点主题:当前主题 id + 每套主题的 logo/favicon/页头/页面/面板素材(留空=回落 appearance 通用项);
+  // 槽键与下方 groupKeys.theme 同源派生自 THEME_ASSET_KEYS——save.ts 按 groupKeys 过滤字段,两处漏一键即静默丢弃
   theme: z.object({
     active: z.enum(THEME_IDS).optional(),
-    "tbc.logoUrl": dlUrlSchema.optional(),
-    "tbc.faviconUrl": dlUrlSchema.optional(),
-    "tbc.headerBackgroundUrl": dlUrlSchema.optional(),
-    "tbc.pageBackgroundUrl": dlUrlSchema.optional(),
-    "tbc.panelBackgroundUrl": dlUrlSchema.optional(),
-    "wlk.logoUrl": dlUrlSchema.optional(),
-    "wlk.faviconUrl": dlUrlSchema.optional(),
-    "wlk.headerBackgroundUrl": dlUrlSchema.optional(),
-    "wlk.pageBackgroundUrl": dlUrlSchema.optional(),
-    "wlk.panelBackgroundUrl": dlUrlSchema.optional(),
+    ...perAssetKey(() => dlUrlSchema.optional()),
   }),
   // home 组成就字段 optional:轮播设置表单单独提交(缺省字段=保持现值,见序列化 keep 分支)
   home: z.object({
@@ -255,16 +247,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
   },
   theme: {
     active: "theme.active",
-    "tbc.logoUrl": "theme.tbc.logoUrl",
-    "tbc.faviconUrl": "theme.tbc.faviconUrl",
-    "tbc.headerBackgroundUrl": "theme.tbc.headerBackgroundUrl",
-    "tbc.pageBackgroundUrl": "theme.tbc.pageBackgroundUrl",
-    "tbc.panelBackgroundUrl": "theme.tbc.panelBackgroundUrl",
-    "wlk.logoUrl": "theme.wlk.logoUrl",
-    "wlk.faviconUrl": "theme.wlk.faviconUrl",
-    "wlk.headerBackgroundUrl": "theme.wlk.headerBackgroundUrl",
-    "wlk.pageBackgroundUrl": "theme.wlk.pageBackgroundUrl",
-    "wlk.panelBackgroundUrl": "theme.wlk.panelBackgroundUrl",
+    ...perAssetKey((key) => `theme.${key}`),
   },
   home: {
     achievementUrl: "home.achievementUrl",
