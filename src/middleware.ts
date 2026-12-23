@@ -21,6 +21,8 @@ import { resolveTopLevelRedirect } from "@/lib/top-level-redirect";
  *    配置经本机回环向 Node 内部接口取(带 TTL 缓存),置于旧地址兼容之后、会话门之前;
  * ⑧ 积分商城用户组门(边缘半边):未登录访问 /shop /cart /checkout 一律 307 到数据库站
  *    (与 ⑦ 同落点、同两种响应形态);成员资格在 Node 侧 requireSponsor 深校验。
+ *    商城路径不进 ⑦(本闸在会话门前、不看登录态,先拦会连组成员一起出站),
+ *    商城面由本门全权管辖。
  */
 export async function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
