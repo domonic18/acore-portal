@@ -16,10 +16,22 @@ export const SESSION = {
  */
 export const SESSION_PROTECTED_PREFIXES = ["/account", "/admin"] as const;
 
+/**
+ * 积分商城面(用户组门):仅登录且在「赞助者」组(或管理员)可达,其余一律跳数据库站。
+ * 边缘(middleware)只能判「有没有会话」→ 未登录直接出站;成员资格在 Node 侧 requireSponsor 深校验。
+ */
+export const SHOP_PATH_PREFIXES = ["/shop", "/cart", "/checkout"] as const;
+
+function hasPathPrefix(pathname: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 export function isProtectedPath(pathname: string): boolean {
-  return SESSION_PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return hasPathPrefix(pathname, SESSION_PROTECTED_PREFIXES);
+}
+
+export function isShopPath(pathname: string): boolean {
+  return hasPathPrefix(pathname, SHOP_PATH_PREFIXES);
 }
 
 /** 后台路径(角色校验用) */
@@ -40,9 +52,7 @@ export const AUTH_PAGE_PREFIXES = [
 ] as const;
 
 export function isAuthPath(pathname: string): boolean {
-  return AUTH_PAGE_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return hasPathPrefix(pathname, AUTH_PAGE_PREFIXES);
 }
 
 /**
