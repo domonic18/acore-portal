@@ -1,6 +1,6 @@
 /**
  * 登录器批处理脚本内容(与生产 wow_wrapper 的 download/login.bat 逐字节一致,219 字节):
- * 清客户端 Cache、把三个区服的 realmlist 指向 lokta.cn 并启动 wow.exe。
+ * 清客户端 Cache、把三个区服的 realmlist 指向游戏主域(字面值见下方数组)并启动 wow.exe。
  * 用数组 join 保留末尾空行(模板字符串的尾随换行易被格式化器吃掉)。
  */
 export const LAUNCHER_BAT = [

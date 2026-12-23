@@ -7,8 +7,8 @@
  * 故:生命周期 = 365 天,后台保留期上限也是 365 天。
  *
  * 规则只针对备份前缀,媒体对象(其它前缀)一律不动:
- *   backups/db/lokta-business-  → 365 天后删除(兜底)
- *   backups/db/lokta-wp-legacy- → 不设规则(存量库已冻结,归档永久保留)
+ *   backups/db/{site}-business-  → 365 天后删除(兜底)
+ *   backups/db/{site}-wp-legacy- → 不设规则(存量库已冻结,归档永久保留)
  *   backups/manifest.json        → 不设规则(台账,长期留证)
  *
  * 用法(在 web 容器内跑,凭据取 system_config 的 cos.*):

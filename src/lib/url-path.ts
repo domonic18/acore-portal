@@ -1,7 +1,7 @@
 /**
  * 站点 URL 的展示辅助(纯函数):
  * 蜘蛛日志/外链形态的完整 URL 在看板里只显示路径——域名前缀把截断后的
- * 可见宽度全吃掉,用户只能看到「https://lokta.cn/?page=...」的前半截。
+ * 可见宽度全吃掉,用户只能看到「https://{主域}/?page=...」的前半截。
  */
 
 export type SplitSiteUrl = { origin: string; path: string };

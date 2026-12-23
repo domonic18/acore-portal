@@ -5,22 +5,22 @@
 
 ## Project overview
 
-老克塔（lokta.cn）官网重开发：魔兽世界 60 年代怀旧服（AzerothCore 引擎）社区门户，替代生产 WordPress 系统。四类职责：社区门户（资讯/论坛/直播）、游戏数据服务（排行榜/封禁记录）、玩家自助服务（开号/角色查询/物品恢复）、虚拟商品商城（积分支付 + SOAP 游戏内自动发货）。
+老克塔（{主域}）官网重开发：魔兽世界 60 年代怀旧服（AzerothCore 引擎）社区门户，替代生产 WordPress 系统。四类职责：社区门户（资讯/论坛/直播）、游戏数据服务（排行榜/封禁记录）、玩家自助服务（开号/角色查询/物品恢复）、虚拟商品商城（积分支付 + SOAP 游戏内自动发货）。
 
 **文档与状态**（按需阅读,勿全量加载）:
 
-| 主题 | 位置 |
-| --- | --- |
-| 需求基准（定位/铁律/分期/不做清单） | docs/requirement/01-requirement.md |
-| 全量功能规格（细节权威） | docs/requirement/02-功能规格说明书.md |
-| 数据迁移映射/选型建议/决策记录 | docs/research/01-数据迁移与技术方案.md |
-| 里程碑状态（**状态真相源**） | docs/plan/development-plan.md |
-| 终态架构方案 | docs/arch/00-总体架构设计.md |
-| 生产发布 / 备份恢复 | docs/ops/production-deploy.md · docs/ops/backup-restore.md |
-| 需求条目级状态流转 | 飞书需求池 https://my.feishu.cn/base/EPfDb63bPaBqQTsD5oBc6ztqnwh |
+| 主题 | 位置 | 入库 |
+| --- | --- | --- |
+| 需求基准（定位/铁律/分期/不做清单） | docs/requirement/01-requirement.md | 仅本地 |
+| 全量功能规格（细节权威） | docs/requirement/02-功能规格说明书.md | 仅本地 |
+| 数据迁移映射/选型建议/决策记录 | docs/research/01-数据迁移与技术方案.md | 仅本地 |
+| 里程碑状态（**状态真相源**） | docs/plan/development-plan.md | 仅本地 |
+| 终态架构方案 | docs/arch/00-总体架构设计.md | 入库 |
+| 生产发布 / 备份恢复 | docs/ops/production-deploy.md · docs/ops/backup-restore.md | 仅本地 |
+| 需求条目级状态流转 | 飞书需求池 https://my.feishu.cn/base/EPfDb63bPaBqQTsD5oBc6ztqnwh | 外部 |
 
 > **仓库是 public 仓**：文档不得出现其他内部项目名、本机路径、生产 IP、registry 命名空间（口径见记忆条目「公开仓文档脱敏口径」）。
-> `specs/`（里程碑 SDD 过程产物）**不入 git**，只在本地工作区；交付形态与验收锚点以 `docs/plan/development-plan.md` 为准。
+> **入库口径（2026-12-23）**：公开仓只保留架构设计（docs/arch/00）与文档索引（docs/README.md）；requirement / research / plan / ops 各文档与 `specs/`（SDD 过程产物）、`scripts/migrate/README.md`（迁移 runbook）**不入 git，只在本地工作区**（`.gitignore` 已收录,检出后照常按上表路径阅读）。代码注释与 commit/PR 亦不提具体站点域名,统一 `{主域}` 占位。
 
 ## 关键业务约束（违反视为事故级）
 

@@ -121,7 +121,7 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # 游戏通道 TCP 代理(stream 层)。玩家客户端直连 lokta.cn:3724(登录认证)与
+  # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
   # :8086(角色数据),由这里转发到游戏机——这段能力原在老 WordPress 栈的 nginx 里,
   # 2026-11-14 换栈时随老栈下线,导致玩家登录全部失败。
   # Caddy 只管 HTTP(S)(80/443),TCP 通道需要独立的 nginx stream 容器。
@@ -156,7 +156,7 @@ services:
       - "443:443"
       - "443:443/udp" # HTTP/3
     environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,如 lokta.cn}
+      SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,主域名如 example.com}
       ACME_EMAIL: ${ACME_EMAIL:-admin@lokta.cn} # Let's Encrypt 到期提醒邮箱
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro

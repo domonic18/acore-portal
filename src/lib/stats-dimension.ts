@@ -33,7 +33,7 @@ export type TrafficAcquisition = {
   terms: { term: string; count: number }[];
 };
 
-/** 自家站点(旧站 lokta.cn 及其子域)——引荐统计里属内部跳转,不算外部来源 */
+/** 自家站点(旧站主域及其子域,常量见 LEGACY_SITE_HOSTS)——引荐统计里属内部跳转,不算外部来源 */
 export function isSelfHost(host: string): boolean {
   const h = host.toLowerCase();
   return LEGACY_SITE_HOSTS.some((own) => h === own || h.endsWith(`.${own}`));

@@ -16,10 +16,10 @@ declare global {
 }
 
 /**
- * db.lokta.cn 悬浮 Tooltip:注入 embed SDK(power.js),扫描正文里由 markdown
+ * db.{主域} 悬浮 Tooltip:注入 embed SDK(power.js),扫描正文里由 markdown
  * 管线改写并标注的 a[data-wowdb] 渲染浮窗、给链接上品质色与图标。
  * SDK 在脚本加载时读取 window.wowdbTooltips,故配置须先于脚本注入写入;
- * 脚本加载失败静默降级(链接仍是 db.lokta.cn 普通链接)。
+ * 脚本加载失败静默降级(链接仍是 db.{主域} 普通链接)。
  */
 export function WowdbTooltips() {
   useEffect(() => {

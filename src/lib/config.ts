@@ -27,7 +27,7 @@ const assetUrlSchema = z
     "须为站内路径或 http(s) 地址",
   );
 
-/** 页脚英文版权声明默认值(WP 原版 lokta.cn 页脚逐字迁移,两行以 \n 分隔) */
+/** 页脚英文版权声明默认值(WP 原版页脚逐字迁移,两行以 \n 分隔) */
 export const DEFAULT_SITE_COPYRIGHT_EN = [
   "World of Warcraft® and Blizzard Entertainment® are all trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries.",
   "These terms and all related materials, logos, and images are copyright © Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment®.",

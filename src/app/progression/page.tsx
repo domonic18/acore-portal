@@ -12,7 +12,7 @@ import { ProgressionCountdown } from "./countdown";
 import { formatDate } from "@/lib/format";
 
 /**
- * 渐进计划(T026,FR-211/SC-204):对齐源站 lokta.cn/?page_id=2796 的
+ * 渐进计划(T026,FR-211/SC-204):对齐源站 {主域}/?page_id=2796 的
  * 「左右交替竖向时间轴」——中心轴线 + 节点图标 + 日期置于卡片对侧 +
  * 4:3 图片 + 橙色标题 + 逐行正文(Markdown 硬换行原样保留)。
  * 布局件前后台共用(components/site/progression-timeline),后台在同款画布上就地编辑。
