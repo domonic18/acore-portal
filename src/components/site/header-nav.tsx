@@ -8,7 +8,7 @@ import type { SiteNavItem } from "@/constants/navigation";
 /**
  * 页头导航展示层(#84 从 header-client 拆出):
  * 桌面多级下拉 + 移动侧边抽屉;当前路由高亮(text-link);二级菜单手风琴默认折叠(#56)。
- * external 项(站外链接,如 db.lokta.cn)渲染为新标签 <a>,桌面下拉内带 ↗ 角标。
+ * external 项(站外链接,如 db.{主域})渲染为新标签 <a>,桌面下拉内带 ↗ 角标。
  */
 export function isActivePath(pathname: string, item: SiteNavItem): boolean {
   if (!item.href || item.external) return false;

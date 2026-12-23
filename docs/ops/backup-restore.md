@@ -14,8 +14,8 @@
 
 | 对象 | 源 schema | 产物(对象存储 `backups/db/`) | 频率 |
 |---|---|---|---|
-| 门户业务库 | `DATABASE_URL` 指向的库(生产 `acore_portal`) | `lokta-business-{yyyyMMdd}.sql.gz` | 每日 03:30 |
-| WP 存量存档库 | `wp_legacy` | `lokta-wp-legacy-{yyyyMMdd}.sql.gz` | **一次性**(存量已冻结,不再定期重备) |
+| 门户业务库 | `DATABASE_URL` 指向的库(生产 `acore_portal`) | `{site}-business-{yyyyMMdd}.sql.gz` | 每日 03:30 |
+| WP 存量存档库 | `wp_legacy` | `{site}-wp-legacy-{yyyyMMdd}.sql.gz` | **一次性**(存量已冻结,不再定期重备) |
 
 - 备份对象默认私有(COS 桶级 ACL / R2 桶默认无公开访问),访问只走签名请求;不与媒体对象混用前缀。
 - dump 参数:`mysqldump --single-transaction --routines --triggers --events --no-tablespaces`
@@ -27,7 +27,7 @@
   业务库不排除任何表。排除清单是**单一真相源**:dump 的 `--ignore-table` 参数与判据的
   「源表基线」都取自同一常量(否则被排除的表会被判成「dump 缺表」⇒ 每次必失败)。
 - 保留期:`backup.retentionDays`(默认 30;`0`=只留当日),由脚本每次运行末尾按
-  文件名日期清理 `backups/db/` 前缀下的过期对象(只认 `lokta-{target}-{yyyyMMdd}.sql.gz`
+  文件名日期清理 `backups/db/` 前缀下的过期对象(只认 `{site}-{target}-{yyyyMMdd}.sql.gz`
   形态,其余对象不动)。**按目标分开**:存量库标记为永久保留(`keepForever`),
   每日备份的清理线不扫存量库归档——存量只备一次,清掉就再也回不去了。
 - **保留期分层**:脚本保留期是**策略**(后台可配,上限 365 天),COS 桶生命周期是**兜底**
@@ -124,8 +124,8 @@ BACKUP_TARGETS=wp-legacy /home/ubuntu/acore-portal/scripts/cron/backup-run.sh
 
 | 规则 ID | 前缀 | 行为 |
 |---|---|---|
-| `backup-business-expire` | `backups/db/lokta-business-` | 365 天后删除(兜底) |
-| (不设规则) | `backups/db/lokta-wp-legacy-` | 存量库一次性归档,永久保留 |
+| `backup-business-expire` | `backups/db/{site}-business-` | 365 天后删除(兜底) |
+| (不设规则) | `backups/db/{site}-wp-legacy-` | 存量库一次性归档,永久保留 |
 | (不设规则) | `backups/manifest.json` | 台账,长期留证 |
 
 写入(幂等,覆盖式,可在 web 容器内跑):
@@ -163,14 +163,14 @@ DATABASE_URL="mysql://…/acore_portal" npx tsx --conditions=react-server \
 
 ```bash
 # 1) 从备份存储下载目标日期的备份(SDK 签名;COS 可用腾讯云 coscli,R2 可用 aws cli)
-#    例:backups/db/lokta-business-20261115.sql.gz
-gunzip lokta-business-20261115.sql.gz
+#    例:backups/db/{site}-business-20261115.sql.gz
+gunzip {site}-business-20261115.sql.gz
 
 # 2) 建临时 schema(dump 不含 CREATE DATABASE,导入哪个 schema 由导入命令指定)
 mysql -uroot -p -e "CREATE SCHEMA acore_portal_restore"
 
 # 3) 导入
-mysql -uroot -p acore_portal_restore < lokta-business-20261115.sql
+mysql -uroot -p acore_portal_restore < {site}-business-20261115.sql
 
 # 4) 行数核对(与备份清单记录一致)——user / shop_order / article 为核心账面锚点
 mysql -uroot -p -e "
@@ -234,12 +234,12 @@ mysql -h <host> -u <user> -p <业务库名> < scripts/ops/rebuild-fulltext-index
 
 ### 生产侧落地现状(2026-11-15)
 
-- **产物**:业务库 `backups/db/lokta-business-20261115.sql.gz`(压缩 2,440,581 B /
-  解压 13,038,848 B / 40 表);存量库 `backups/db/lokta-wp-legacy-20261115.sql.gz`
+- **产物**:业务库 `backups/db/{site}-business-20261115.sql.gz`(压缩 2,440,581 B /
+  解压 13,038,848 B / 40 表);存量库 `backups/db/{site}-wp-legacy-20261115.sql.gz`
   (压缩 9,011,636 B / 解压 71,167,947 B / 109 表,已剔除三张统计表);
   台账 `backups/manifest.json`。
 - **保留期**:后台 `backup.retentionDays` 默认 30(存量库 `keepForever`,不参与清理)。
-- **桶生命周期**:已写入 `backup-business-expire` 规则(前缀 `backups/db/lokta-business-`,
+- **桶生命周期**:已写入 `backup-business-expire` 规则(前缀 `backups/db/{site}-business-`,
   365 天后删除);存量库归档与台账不设规则。
 - **crontab**:业务库每日 03:30、心跳每日 04:30(日志在运维账号家目录 `logs/acore-backup/`);
   存量库一次性手工备已跑过,不排期。

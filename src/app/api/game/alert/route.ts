@@ -8,7 +8,7 @@ import { listActiveAnnouncements } from "@/server/services/game-announcement/pub
 import { gameAlertIpKey } from "@/constants/security";
 
 /**
- * 游戏内公告·对外只读端点(#307,承接旧 api.lokta.cn/wow_wrapper 通告能力):
+ * 游戏内公告·对外只读端点(#307,承接旧 api.{主域}/wow_wrapper 通告能力):
  * GET /api/game/alert 返回 legacy 兼容纯文本(SERVERALERT: 头 + WoW 颜色标记,
  * 旧消费方格式不改即可读);`?format=json` 返回结构化形态(未来消费方留口)。
  * 无生效公告:text=只有头的空块(渲染空白不报错) / json=空数组。

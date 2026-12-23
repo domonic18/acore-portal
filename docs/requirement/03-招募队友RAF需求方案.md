@@ -411,7 +411,7 @@ model RafRewardGrant {
 【第一段 · 门户】(注册即预登记,零额外操作)
  1. A 打开门户 /account/raf → 点「获取我的专属链接」
     → 门户生成专属码(随机、去混淆字符集、限次、可轮换),业务库记「属 A」
- 2. A 把链接发给 B:https://lokta.cn/register?ref=ABC123
+ 2. A 把链接发给 B:https://{主域}/register?ref=ABC123
  3. B 点链接注册 → 门户**真正消费** invitation_code(本次起不再忽略)
     → 门户校验码:raf_scope=专属码 / available / 未过期 / 未超次数
     → 该码 used_count+1(次数口径唯一在业务库)
@@ -555,7 +555,7 @@ model RafRewardGrant {
     { "event": "raf_milestone", "state": "pending_observe", "reward": "大型背包",
       "observeUntil": "2026-11-27T00:00:00.000Z", "targetGuid": 22222 }
   ],
-  "invite": { "code": "K3M9QX7A", "url": "https://lokta.cn/register?ref=K3M9QX7A" }
+  "invite": { "code": "K3M9QX7A", "url": "https://{主域}/register?ref=K3M9QX7A" }
 }
 ```
 

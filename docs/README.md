@@ -1,6 +1,6 @@
 # acore-portal 文档中心
 
-> 老克塔（lokta.cn）官网重开发——AzerothCore 怀旧服社区门户。
+> 老克塔（{主域}）官网重开发——AzerothCore 怀旧服社区门户。
 > 文档体系铁律:**requirement/ 是需求基准,arch/ 是终态方案,plan/ 是迭代状态真相源**。
 > 按需阅读,勿全量加载。
 

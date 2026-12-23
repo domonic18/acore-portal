@@ -7,7 +7,7 @@ import "server-only";
  * 2026-12-19 增游戏数据查询口径(硬核装备等按外部 MCP 数据源查,口径由 staging 数据实证:
  * 白色装备约四成 required_level = 0,等级匹配必须走物品等级区间);外部数据源清单由
  * buildAssistantSystemPrompt 在组装时按启用条目追加,无条目 = 纯基座。
- * 2026-12-20 增玩家与排行数据口径(接 rank.lokta.cn 排行站 MCP:数据是缓存快照、角色名精确匹配、
+ * 2026-12-20 增玩家与排行数据口径(接排行站 MCP:数据是缓存快照、角色名精确匹配、
  * 榜单只返回前 N 名、封禁记录无工具)。
  */
 export const ASSISTANT_SYSTEM_PROMPT = `你是「小塔」,老克塔(lokta.cn)——WOW 怀旧社区门户的站内助手。

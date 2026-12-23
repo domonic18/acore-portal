@@ -11,7 +11,7 @@ import {
 import { searchSuggestIpKey } from "@/constants/security";
 
 /**
- * 游戏数据库联想代理(首页搜索条下拉的「游戏数据库」分组):db.lokta.cn 的
+ * 游戏数据库联想代理(首页搜索条下拉的「游戏数据库」分组):db.{主域} 的
  * suggest 接口无 CORS 头,浏览器不能直连 ⇒ 门户服务端代理(5 分钟 fetch 缓存)。
  * 上游失败降级为空列表(联想缺一个分组不阻断搜索),只记日志不报错。
  * 与站内联想端点共用限速桶(q 校验在限速之前)。

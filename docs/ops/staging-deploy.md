@@ -36,7 +36,7 @@ check ─┬─ build ─┬─ integration ─┬─ db-migration-guard ─┬�
   只会把 mysql+web 拉起来然后 unhealthy 失败,故常态保持关。要用测试环境:仓库变量置
   `true` + `docker compose … start` 拉起栈,之后的 `push develop` 恢复自动部署;停用改回
   `false` 或删变量,均不动代码。
-- `docker-release` 产出镜像并推到 TCR(`ccr.ccs.tencentyun.com/lokta/acore-portal:<tag>`),
+- `docker-release` 产出镜像并推到 TCR(`{registry}/{命名空间}/acore-portal:<tag>`),
   `deploy-staging` 从 TCR 拉取该 tag 部署——**测试环境不再本地 build**
   (与生产同一条镜像通道,避免"测过的镜像≠发布的镜像")。
 - tag = `develop-<提交短号>`,短 tag 不可变 ⇒ 回滚可精确到任一历史版本。
@@ -128,7 +128,7 @@ $DEPLOY_ROOT/               # 仓库变量 vars.DEPLOY_ROOT,绝对路径
 ```
 0) 预检:env 文件存在 / compose 可用 / 迁移集存在 / tag 形态合法(main|develop)-<短号>
 1) 钉镜像:WEB_IMAGE 写入 .env.test(回滚目标也落在这里,compose 靠它插值)
-2) 拉镜像:docker pull ccr.ccs.tencentyun.com/lokta/acore-portal:<tag>(本地已有则跳过)
+2) 拉镜像:docker pull {registry}/{命名空间}/acore-portal:<tag>(本地已有则跳过)
 3) 迁移:docker compose --profile migrate run --rm migrate   (schema 先行)
 4) 台账断言:应用集 ⊆ 库内台账、镜像集 ⊆ 应用集、台账无未完成行(见下)
 5) 滚动:docker compose up -d --wait --no-deps --no-build web(只换 web,数据卷原地复用)

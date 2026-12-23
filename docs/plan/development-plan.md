@@ -51,7 +51,7 @@
 
 - 目标: 5 版块论坛（发帖 / 回帖 / 传图已开放）/ 存量论坛与文章迁移 / 公告与资讯归档 / 渐进计划时间轴 / 静态页后台可编辑 / 侧栏组件系统 / 首页四区块聚合
 - 验收标准: **存量论坛与文章可访问，旧 URL 301 全部生效**
-- 状态: **已上线** — 开发完成并通过生产切换；上线后增量:2026-12-03 游戏内公告(#307,规格 §8.1)——承接旧 api.lokta.cn(wow_wrapper)通告能力,`/api/game/alert` SERVERALERT: legacy 文本与 `?format=json` 双形态、生效区间查询层过滤(无 cron)、版本表回看,后台 `/admin/game-announcements` 带 WoW 颜色标记实时预览
+- 状态: **已上线** — 开发完成并通过生产切换；上线后增量:2026-12-03 游戏内公告(#307,规格 §8.1)——承接旧 api.{主域}(wow_wrapper)通告能力,`/api/game/alert` SERVERALERT: legacy 文本与 `?format=json` 双形态、生效区间查询层过滤(无 cron)、版本表回看,后台 `/admin/game-announcements` 带 WoW 颜色标记实时预览
 
 ### M4 完善：工具页 + 通知 + 安全横切 + 统计运维
 
@@ -128,7 +128,7 @@ N1 全链在门户侧完成：游戏端零改动、零发版；不需 DBA 建库
 
 ## 后置池
 
-- rank.lokta.cn 整合 / 文章评论 / 百度 SEO 工具集 / WP Statistics 历史数据（见 requirement/01 §2）
+- rank.{主域} 整合 / 文章评论 / 百度 SEO 工具集 / WP Statistics 历史数据（见 requirement/01 §2）
 - 用户中心-收货地址簿（M2 范围 P2 裁剪）
 - M7 短视频网关（b 段）与 M8-b 聚合条目接入（随 M7 搁置，恢复时一并排期）
 
