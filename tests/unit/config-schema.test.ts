@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildConfigFromRows } from "@/lib/config";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
 const BASE_ROWS: [string, string][] = [
@@ -24,6 +25,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
   it("新五键全缺省可启动:security/notify 取默认,captcha 组恒存在且为关闭态", () => {
     const c = buildConfigFromRows(rows());
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 5,
       loginWindowSec: 900,
       loginLockSec: 900,
@@ -76,6 +78,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       ),
     );
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 3,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -101,6 +104,19 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       trackUnknownIpMaxPerMin: 600,
     });
     expect(c.notify.pointEmailThreshold).toBe(50);
+  });
+
+  /** 低调模式注册总闸(2026-12-23):缺省 = 关闭(新环境零配置即低调),只有显式 "true" 才开放 */
+  it("registerEnabled 缺省=false;显式 \"true\" 开放、\"false\" 保持关闭", () => {
+    expect(buildConfigFromRows(rows()).security.registerEnabled).toBe(false);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "true"])).security
+        .registerEnabled,
+    ).toBe(true);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "false"])).security
+        .registerEnabled,
+    ).toBe(false);
   });
 
   it("captcha 四件套齐全=配置可用;enabled=false 无密钥不阻塞(关闭直通)", () => {
@@ -165,6 +181,21 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
     expect(() => buildConfigFromRows(rows(["appearance.logoUrl", "javascript:alert(1)"]))).toThrow(
       /system_config 配置校验失败/,
     );
+  });
+
+  /** 低调模式首页跳转(2026-12-23):缺省 = 数据库站;空串是显式「显示门户首页」,不能被吞回默认 */
+  it("home.redirectUrl 缺省=WOWDB_BASE_URL;空串保持空串;非法协议校验失败", () => {
+    expect(buildConfigFromRows(rows()).home.redirectUrl).toBe(WOWDB_BASE_URL);
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", ""])).home.redirectUrl,
+    ).toBe("");
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", "https://db.lokta.cn/"])).home
+        .redirectUrl,
+    ).toBe("https://db.lokta.cn/");
+    expect(() =>
+      buildConfigFromRows(rows(["home.redirectUrl", "javascript:alert(1)"])),
+    ).toThrow(/system_config 配置校验失败/);
   });
 
   it("backup 键缺省时整组为 undefined;retentionDays=0 合法", () => {

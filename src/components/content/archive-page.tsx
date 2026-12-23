@@ -32,6 +32,7 @@ export function ArchivePage({
   total,
   pageSize: size,
   hot,
+  registerEnabled,
 }: {
   categorySlug: string;
   title: string;
@@ -41,6 +42,8 @@ export function ArchivePage({
   total: number;
   pageSize: number;
   hot: { slug: string; title: string; views: number }[];
+  /** 注册总闸:false = 右栏「常用功能」不出「注册账号」 */
+  registerEnabled: boolean;
   layout?: "rows" | "cards" | "log";
   parent?: { label: string; href: string };
 }) {
@@ -280,7 +283,7 @@ export function ArchivePage({
           </nav>
         </div>
 
-        <ArchiveAside hot={hot} />
+        <ArchiveAside hot={hot} registerEnabled={registerEnabled} />
       </div>
     </main>
   );

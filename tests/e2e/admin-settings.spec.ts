@@ -17,7 +17,12 @@ const prisma = new PrismaClient();
 const SMTP_KEYS = ["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"];
 // eluna 是可选依赖:本用例擦空它(清除),用后还原
 const GAMEDB_KEYS = ["gamedb.eluna"];
-const SECURITY_KEYS = ["security.loginMaxFails", "security.loginWindowSec", "security.loginLockSec"];
+const SECURITY_KEYS = [
+  "security.registerEnabled",
+  "security.loginMaxFails",
+  "security.loginWindowSec",
+  "security.loginLockSec",
+];
 const SITE_KEYS = [
   "site.name",
   "site.tagline",
@@ -283,6 +288,10 @@ test.describe.serial("admin 设置页", () => {
     await page.goto("/admin/settings/security");
     const maxFails = page.getByTestId("settings-field-security-loginMaxFails");
     await maxFails.fill("7");
+    // 注册总闸(低调模式):E2E 种子置开,开关呈开态;整组保存把它原样写回 "true"
+    // (这里只看不关——关掉会让并行 worker 里的注册链路 403)
+    const registerSwitch = page.getByTestId("settings-field-security-registerEnabled");
+    await expect(registerSwitch).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("settings-save-security").click();
     await expect(page.getByTestId("settings-result-security")).toContainText("已保存");
     const row = await prisma.systemConfig.findUnique({
@@ -290,6 +299,11 @@ test.describe.serial("admin 设置页", () => {
       select: { value: true },
     });
     expect(row?.value).toBe("7");
+    const registerRow = await prisma.systemConfig.findUnique({
+      where: { key: "security.registerEnabled" },
+      select: { value: true },
+    });
+    expect(registerRow?.value).toBe("true");
     await maxFails.fill("5");
     await page.getByTestId("settings-save-security").click();
     await expect(page.getByTestId("settings-result-security")).toContainText("已保存");

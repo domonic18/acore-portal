@@ -17,6 +17,7 @@ import {
   getConfig,
 } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { getSettingsView } from "@/server/services/settings/view";
 import { saveSettingsGroup as saveGroup, sendTestMail } from "@/server/services/settings/save";
 import { getActiveTheme } from "@/server/services/site/theme";
@@ -38,6 +39,7 @@ const CAPTCHA_KEYS = [
   "captcha.secretKey",
 ];
 const SECURITY_KEYS = [
+  "security.registerEnabled",
   "security.loginMaxFails",
   "security.loginWindowSec",
   "security.loginLockSec",
@@ -76,6 +78,7 @@ const HOME_KEYS = [
   "home.achievementUrl",
   "home.achievementScrolling",
   "home.carouselIntervalSec",
+  "home.redirectUrl",
 ];
 const CONTENT_KEYS = ["content.tocEnabled"];
 const THEME_KEYS = [
@@ -323,10 +326,11 @@ describe("saveSettingsGroup(T029)", () => {
   });
 
   it("security/notify 组保存 → reloadSystemConfig 热生效(getConfig 反映新值)", async () => {
-    // 全量提交:16 键显式落库,断言不依赖库里既有值(E2E 预置会改写这些行)
+    // 全量提交:24 键显式落库,断言不依赖库里既有值(E2E 预置会改写这些行)
     await saveGroup(
       "security",
       {
+        registerEnabled: true,
         loginMaxFails: 7,
         loginWindowSec: 600,
         loginLockSec: 300,
@@ -356,6 +360,7 @@ describe("saveSettingsGroup(T029)", () => {
     await saveGroup("notify", { pointEmailThreshold: 120 }, { id: ADMIN_ID });
     const config = await getConfig();
     expect(config.security).toEqual({
+      registerEnabled: true,
       loginMaxFails: 7,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -388,6 +393,17 @@ describe("saveSettingsGroup(T029)", () => {
     const config = await getConfig();
     expect(config.security.loginIpMaxFails).toBe(80);
     expect(config.security.loginMaxFails).toBe(7);
+  });
+
+  /** 注册总闸(低调模式):后台 CheckRow 提交真布尔,落库 "true"/"false",视图回读同形 */
+  it("registerEnabled 保存 true / false 回读一致(注册总闸)", async () => {
+    await saveGroup("security", { registerEnabled: false }, { id: ADMIN_ID });
+    expect((await getConfig()).security.registerEnabled).toBe(false);
+    expect((await getSettingsView()).security.registerEnabled).toBe(false);
+
+    await saveGroup("security", { registerEnabled: true }, { id: ADMIN_ID });
+    expect((await getConfig()).security.registerEnabled).toBe(true);
+    expect((await getSettingsView()).security.registerEnabled).toBe(true);
   });
 });
 
@@ -543,13 +559,14 @@ describe("site 组(CRUD 对齐审计)", () => {
   });
 });
 
-describe("home 组(轮播间隔+成就嵌入)", () => {
-  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开", async () => {
+describe("home 组(轮播间隔+成就嵌入+首页跳转)", () => {
+  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开+首页跳数据库站(低调态)", async () => {
     await delKeys(HOME_KEYS);
     expect((await getConfig()).home).toEqual({
       achievementUrl: "",
       achievementScrolling: true,
       carouselIntervalSec: 5,
+      redirectUrl: WOWDB_BASE_URL,
     });
   });
 
@@ -569,6 +586,7 @@ describe("home 组(轮播间隔+成就嵌入)", () => {
       achievementUrl: "https://rank.lokta.local/achievement",
       achievementScrolling: true,
       carouselIntervalSec: 2,
+      redirectUrl: WOWDB_BASE_URL,
     });
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_CHANGED);
     expect((audit!.payloadJson as { group?: string }).group).toBe("home");
@@ -585,6 +603,23 @@ describe("home 组(轮播间隔+成就嵌入)", () => {
     expect(
       (await prisma.systemConfig.findUnique({ where: { key: "home.carouselIntervalSec" } }))?.value,
     ).toBe("2");
+  });
+
+  /** 首页跳转(低调模式):空串 = 显示门户首页(显式落库,不吃默认跳转);指回首页自身 422 零写入 */
+  it("redirectUrl:填地址生效、留空 = 显示门户首页、指回 / 422 零写入", async () => {
+    const saved = await saveGroup("home", { redirectUrl: "https://db.lokta.cn/" }, { id: ADMIN_ID });
+    expect(saved).toEqual({ ok: true });
+    expect((await getConfig()).home.redirectUrl).toBe("https://db.lokta.cn/");
+
+    const cleared = await saveGroup("home", { redirectUrl: "" }, { id: ADMIN_ID });
+    expect(cleared).toEqual({ ok: true });
+    expect((await getConfig()).home.redirectUrl).toBe("");
+
+    const selfLoop = await saveGroup("home", { redirectUrl: "/" }, { id: ADMIN_ID });
+    expect(selfLoop).toMatchObject({ ok: false, code: "VALIDATION_FAILED" });
+    expect(
+      (await prisma.systemConfig.findUnique({ where: { key: "home.redirectUrl" } }))?.value,
+    ).toBe("");
   });
 });
 

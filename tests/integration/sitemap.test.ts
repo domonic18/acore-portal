@@ -130,12 +130,14 @@ describe("sitemap 条目构建(T035)", () => {
     expect(post?.lastModified).toBeInstanceOf(Date);
   });
 
-  it("固定路由 13 条恰好各一次;禁扫路径不存在;主题上限常量=5000", async () => {
+  it("固定路由 12 条 + 首页恰好各一次;禁扫路径不存在;主题上限常量=5000", async () => {
     const entries = await buildSitemapEntries();
     for (const fixed of SITEMAP_FIXED_PATHS) {
       expect(entries.filter((e) => e.path === fixed), `${fixed}`).toHaveLength(1);
     }
-    expect(SITEMAP_FIXED_PATHS).toHaveLength(13);
+    expect(SITEMAP_FIXED_PATHS).toHaveLength(12);
+    // 首页跳转态(低调模式)下 "/" 不输出;dev 库种子置空串 = 常态,首页照常收录
+    expect(entries.filter((e) => e.path === "/")).toHaveLength(1);
     expect(SITEMAP_THREAD_LIMIT).toBe(5000);
     expect(entries.some((e) => e.path.startsWith("/admin"))).toBe(false);
     expect(entries.some((e) => e.path.startsWith("/account"))).toBe(false);
@@ -152,6 +154,7 @@ describe("sitemap 条目构建(T035)", () => {
     const publishedPages = await prisma.contentPage.count({ where: { status: "published" } });
     const pageEntries = paths.filter(
       (p) =>
+        p !== "/" &&
         !p.startsWith("/post/") &&
         !p.startsWith("/shop/") &&
         !p.startsWith("/forum/") &&
