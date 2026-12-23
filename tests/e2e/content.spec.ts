@@ -186,7 +186,7 @@ test.describe("静态页与兜底(T025 FR-210/R15)", () => {
     await expect(page).toHaveURL(/\/mount-guide$/);
   });
 
-  test("网站地图页渲染分组链接(固定栏目+动态版块/分类)", async ({ page }) => {
+  test("网站地图页渲染分组链接(固定栏目+动态版块;积分商城有用户组门不列)", async ({ page }) => {
     await page.goto("/sitemap");
     const groups = page.getByTestId("sitemap-groups");
     await expect(groups).toBeVisible();
@@ -194,11 +194,12 @@ test.describe("静态页与兜底(T025 FR-210/R15)", () => {
     await expect(
       groups.getByRole("link", { name: "公告", exact: true }),
     ).toHaveAttribute("href", "/announcements");
-    // 动态分组:论坛版块含种子版块链接,商城分类带 category 过滤参数
+    // 动态分组:论坛版块含种子版块链接
     await expect(groups.getByRole("heading", { name: "论坛版块" })).toBeVisible();
-    await expect(groups.getByRole("heading", { name: "商城分类" })).toBeVisible();
     await expect(groups.locator('a[href^="/forum/"]').first()).toBeVisible();
-    await expect(groups.locator('a[href^="/shop?category="]').first()).toBeVisible();
+    // 商城分类整组不列,主要栏目也没有「积分商店」(非赞助者 307 出站,不是可收录页面)
+    await expect(groups.getByRole("heading", { name: "商城分类" })).toHaveCount(0);
+    await expect(groups.locator('a[href^="/shop"]')).toHaveCount(0);
   });
 
   test("随机 slug 落 notFound(404)", async ({ page }) => {
@@ -385,14 +386,27 @@ test.describe("内容区底色(页面背景图为装饰层,文字不直压背景
     "/post/seed-announcement-second",
     "/login",
     "/register",
-    "/cart",
-    "/checkout",
-    "/shop",
     "/forum",
     "/wp-admin/profile.php?page=acore-item-restore",
     "/this-page-never-exists-9527",
   ]) {
     test(`${path} 内容区有自身底色面板`, async ({ page }) => {
+      await page.goto(path);
+      const panel = page.getByTestId("content-panel").first();
+      await expect(panel).toBeVisible();
+      const bg = await panel.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+    });
+  }
+
+  // 商城三页有用户组门(游客 307 出站),底色面板在登录赞助者态下守住
+  for (const path of ["/cart", "/checkout", "/shop"]) {
+    test(`${path} 内容区有自身底色面板(登录赞助者)`, async ({ page }) => {
+      await page.goto("/login");
+      await page.getByLabel("用户名").fill("legacyuser");
+      await page.getByLabel("密码", { exact: true }).fill("oldpass123");
+      await page.getByRole("button", { name: "登录" }).click();
+      await expect(page).toHaveURL(/\/account\/overview$/);
       await page.goto(path);
       const panel = page.getByTestId("content-panel").first();
       await expect(panel).toBeVisible();
