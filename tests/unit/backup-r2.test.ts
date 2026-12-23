@@ -19,7 +19,7 @@ import {
 
 const creds: R2Credentials = {
   endpoint: "https://acct123.r2.cloudflarestorage.com",
-  bucket: "lokta-backup",
+  bucket: "portal-backup",
   accessKeyId: "ak-test",
   secretAccessKey: "sk-test",
 };
@@ -68,7 +68,7 @@ describe("R2 原语", () => {
     const call = calls[0]!;
     expect(call.method).toBe("PUT");
     expect(call.url.toString()).toBe(
-      "https://acct123.r2.cloudflarestorage.com/lokta-backup/backups/manifest.json",
+      "https://acct123.r2.cloudflarestorage.com/portal-backup/backups/manifest.json",
     );
     const auth = call.headers.get("authorization") ?? "";
     expect(auth).toContain("AWS4-HMAC-SHA256");
@@ -94,7 +94,7 @@ describe("R2 原语", () => {
       await rm(dir, { recursive: true, force: true });
     }
     const call = calls[0]!;
-    expect(call.url.toString()).toContain("/lokta-backup/backups/db/x.sql.gz");
+    expect(call.url.toString()).toContain("/portal-backup/backups/db/x.sql.gz");
     expect(call.headers.get("x-amz-content-sha256")).toBe("UNSIGNED-PAYLOAD");
     expect(call.headers.get("content-length")).toBe(String(payload.length));
   });

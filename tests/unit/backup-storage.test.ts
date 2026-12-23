@@ -13,12 +13,12 @@ import {
 const cfgBoth = {
   r2: {
     endpoint: "https://abc.r2.cloudflarestorage.com",
-    bucket: "lokta-r2",
+    bucket: "portal-r2",
     accessKeyId: "ak",
     secretAccessKey: "sk",
   },
   cos: {
-    bucket: "lokta-cos",
+    bucket: "portal-cos",
     region: "ap-guangzhou",
     secretId: "id",
     secretKey: "key",
@@ -30,13 +30,13 @@ describe("resolveBackupStorage", () => {
   test("r2 与 cos 同时配置 ⇒ R2 优先", () => {
     const storage = resolveBackupStorage(cfgBoth);
     expect(storage?.kind).toBe("r2");
-    expect(storage?.bucket).toBe("lokta-r2");
+    expect(storage?.bucket).toBe("portal-r2");
   });
 
   test("仅 cos ⇒ 回落 COS", () => {
     const storage = resolveBackupStorage({ r2: undefined, cos: cfgBoth.cos });
     expect(storage?.kind).toBe("cos");
-    expect(storage?.bucket).toBe("lokta-cos");
+    expect(storage?.bucket).toBe("portal-cos");
   });
 
   test("仅 r2 ⇒ R2", () => {
@@ -56,7 +56,7 @@ describe("resolveBackupStorage", () => {
     expect(storage?.bucket).toBe("drill-bucket");
     expect(
       resolveBackupStorage(cfgBoth, { cosBucketOverride: "drill-bucket" })?.bucket,
-    ).toBe("lokta-r2");
+    ).toBe("portal-r2");
   });
 });
 
