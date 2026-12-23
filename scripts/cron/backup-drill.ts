@@ -1,5 +1,6 @@
 /**
- * 恢复演练:把 COS 上的最新备份真恢复进一次性 MySQL 容器,逐表核对行数。
+ * 恢复演练:把备份存储(R2 优先,未配置回落 COS)上的最新备份真恢复进一次性
+ * MySQL 容器,逐表核对行数。
  *
  * 目的不是「跑一遍 SQL」,而是证明「备份真的能被恢复」——恢复后各锚点表的行数
  * 与备份清单里记录的行数一致才算通过。演练在**非生产机**跑(本机 Mac mini),
@@ -7,7 +8,7 @@
  *
  * 用法:
  *   DATABASE_URL=... tsx --conditions=react-server scripts/cron/backup-drill.ts \
- *     [--target business] [--bucket <COS 桶名>]
+ *     [--target business] [--bucket <COS 桶名,仅 COS 模式生效>]
  */
 import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -29,7 +30,7 @@ import {
   latestManifestEntry,
   type BackupManifest,
 } from "./backup-lib";
-import { createCosClient, getBuffer, type CosCredentials } from "./backup-cos";
+import { requireBackupStorage } from "./backup-storage";
 
 const IDENT_RE = /^[A-Za-z0-9_]+$/;
 
@@ -91,17 +92,11 @@ async function main() {
   const bucketOverride = argValue("--bucket");
 
   const cfg = await getConfig();
-  const cos = cfg.cos;
-  if (!cos) throw new Error("COS 未配置(system_config 缺 cos.* 键组),演练不可用");
-  const creds: CosCredentials = {
-    bucket: bucketOverride || cos.bucket,
-    region: cos.region,
-    secretId: cos.secretId,
-    secretKey: cos.secretKey,
-  };
-  const client = createCosClient(creds);
+  const storage = requireBackupStorage(cfg, "演练", {
+    cosBucketOverride: bucketOverride ?? undefined,
+  });
 
-  const manifestBuf = await getBuffer(client, creds, BACKUP_MANIFEST_KEY);
+  const manifestBuf = await storage.getBuffer(BACKUP_MANIFEST_KEY);
   let manifest: BackupManifest = emptyManifest();
   if (manifestBuf) {
     try {
@@ -114,15 +109,17 @@ async function main() {
   const entry = latestManifestEntry(manifest, target);
   if (!entry) throw new Error(`清单里没有 ${target} 的备份记录,无可演练对象`);
 
-  console.log(`[drill] 演练对象: cos://${creds.bucket}/${entry.key} (备份于 ${entry.createdAt})`);
+  console.log(
+    `[drill] 演练对象: ${storage.kind}://${storage.bucket}/${entry.key} (备份于 ${entry.createdAt})`,
+  );
 
   const workDir = await mkdtemp(join(tmpdir(), "acore-drill-"));
   const sqlPath = join(workDir, "restore.sql");
   const container = `acore-backup-drill-${Date.now()}`;
   let created = false;
   try {
-    const gz = await getBuffer(client, creds, entry.key);
-    if (!gz) throw new Error(`COS 上取不到备份对象 ${entry.key}`);
+    const gz = await storage.getBuffer(entry.key);
+    if (!gz) throw new Error(`存储上取不到备份对象 ${entry.key}`);
     // 解压落盘(流式,大库不占内存)
     await pipeline(
       (async function* () {
