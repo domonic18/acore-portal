@@ -26,6 +26,8 @@ export default async function AdminHomePage() {
         initial={{
           carouselIntervalSec: config.home.carouselIntervalSec,
           redirectUrl: config.home.redirectUrl,
+          siteRedirect: config.home.siteRedirect,
+          siteRedirectAllow: config.home.siteRedirectAllow,
         }}
       />
       <hr className="border-border" />

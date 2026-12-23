@@ -99,16 +99,27 @@ test.afterAll(async () => {
   await prisma.homeBanner.deleteMany({ where: { title: { startsWith: `e2ebanner${RUN}` } } });
   await prisma.product.deleteMany({ where: { slug: { startsWith: `${FEAT_PREFIX}-` } } });
   await prisma.productCategory.deleteMany({ where: { slug: `${FEAT_PREFIX}-cat` } });
-  // home.* 用后删除(回落 flatten 默认)——但 home.redirectUrl 的默认是「跳数据库站」
-  // (低调模式),删掉会让后续 spec 的 goto("/") 全部 302 出站;显式写回种子态空串
+  // home.* 用后删除(回落 flatten 默认)——但 home.redirectUrl 的默认是「跳数据库站」、
+  // home.siteRedirect 的默认是「全站顶层跳转开」(低调模式),删掉会让后续 spec 的
+  // goto("/") 与任意子页全部出站;两键显式写回种子态
   await prisma.systemConfig.deleteMany({
-    where: { key: { startsWith: "home.", not: "home.redirectUrl" } },
+    where: {
+      AND: [
+        { key: { startsWith: "home." } },
+        { NOT: { key: { in: ["home.redirectUrl", "home.siteRedirect"] } } },
+      ],
+    },
   });
-  await prisma.systemConfig.upsert({
-    where: { key: "home.redirectUrl" },
-    create: { key: "home.redirectUrl", value: "" },
-    update: { value: "" },
-  });
+  for (const [key, value] of [
+    ["home.redirectUrl", ""],
+    ["home.siteRedirect", "false"],
+  ]) {
+    await prisma.systemConfig.upsert({
+      where: { key },
+      create: { key, value },
+      update: { value },
+    });
+  }
   await prisma.$disconnect();
 });
 
@@ -544,6 +555,14 @@ test("首页跳转地址:填写 → / 307 到目标;留空 → 门户首页恢�
     const saveBtn = carSection.getByRole("button", { name: "保存" });
     await expect(redirectInput).toBeEnabled();
     await expect(redirectInput).toHaveValue("");
+    // 全站跳转开关须为关态(清理显式写回 "false";E2E 不得切开——切开会让全部 spec 的 goto 出站)
+    await expect(page.getByTestId("settings-field-home-siteRedirect")).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(page.getByTestId("settings-field-home-siteRedirectAllow")).toHaveValue(
+      "/forum, /news, /post, /account",
+    );
 
     // 填地址 → 保存 → GET / 不跟随重定向应得 307 + Location 出站
     await redirectInput.fill("https://db.lokta.cn/");
