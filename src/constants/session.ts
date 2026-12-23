@@ -28,6 +28,24 @@ export function isAdminPath(pathname: string): boolean {
 }
 
 /**
+ * 登录相关页:登录 / 注册(含设密) / 找回密码 / 重置密码。
+ * 全站顶层跳转闸门(middleware)对它们硬编码免跳——跳走就没人能登录(含管理员);
+ * 它们也不进 middleware matcher(续期失败会回这些页,再触发续期即死循环)。
+ */
+export const AUTH_PAGE_PREFIXES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+] as const;
+
+export function isAuthPath(pathname: string): boolean {
+  return AUTH_PAGE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
  * 用户名规则 FR-003:即游戏账号名,2-32 位、仅字母/数字/下划线。
  * 字符集是硬约束(2026-12-22 收紧):注册直写 acore_auth、核心不校验字符集,而中文等非 ASCII
  * 账号在游戏客户端登不了——站点入口是唯一闸门,此前只禁 @ 致线上出现中文账号。
