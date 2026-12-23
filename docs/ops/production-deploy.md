@@ -431,7 +431,7 @@ docker compose -f docker/docker-compose.prod.yml logs --tail 50 web
 
 | 环节 | 谁来做 |
 | --- | --- |
-| 构建镜像 | CI 的 `docker-release` job(`release-image.yml`):推到 TCR,tag = `main-<提交短号>`(短 tag 不可变 ⇒ 可精确回滚) |
+| 构建镜像 | CI 的 `docker-release` job(`release-image.yml`):推到 TCR,tag = `main-<提交短号>`(短 tag 不可变 ⇒ 可精确回滚);**同一构建另推 GHCR(`ghcr.io/<owner>/acore-portal`,境外镜像源)**——尽力而为,失败不阻塞国内发布链,但会在 job summary 里告警 |
 | **发布到生产** | **人在 GitHub 上批准**:push main 后 `deploy-production` 作业自动进入待部署队列,人点一次批准即发布 |
 | 部署动作 | CI 经 SSH 把发布资产同步到生产机(`scripts/deploy.sh` + compose + **`prisma/schema-business` 迁移集**),再跑 `scripts/deploy.sh --env prod --tag <tag>` |
 
@@ -592,7 +592,8 @@ CI 会**自动构建**镜像并可**自动部署测试栈**,但**生产发布保
 > 「门户 CI 没有 deploy job」指的是**生产栈**。
 > **测试栈**已先行自动化,手册见 [staging-deploy.md](staging-deploy.md)。
 >
-> 两者的镜像来源已统一到「CI 构建 + TCR 供镜像」:
+> 两者的镜像来源已统一到「CI 构建 + registry 供镜像」(国内 = TCR,境外 = GHCR,
+> `deploy.sh --registry` 切换):
 > 测试栈 `push develop` 自动发布,生产栈人工确认后发布。
 >
 > 生产栈的**发布步骤**已固化为部署脚本(§7.1),

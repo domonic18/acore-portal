@@ -13,7 +13,8 @@
 #   db-migration-guard / db-incremental-guard —— 迁移守卫(业务库唯一 schema 真相源):
 #                  从零重放 / 幂等重放 / 无漂移 / 增量与从零一致 / 新迁移 SQL 可手工重放。
 #                  守卫不过 → 绝不部署(详见 docs/ops/staging-deploy.md)。
-#   docker-release —— 构建并推送 web 镜像到 TCR(可复用工作流 release-image.yml)。
+#   docker-release —— 构建并推送 web 镜像到 TCR(可复用工作流 release-image.yml;
+#                  境外镜像源 GHCR 随同一构建尽力推送,失败不阻塞国内发布链)。
 #                  tag = 分支-提交短号(develop-xxxxxxx / main-xxxxxxx),短 tag 不可变
 #                  ⇒ 部署侧可精确回滚到任一历史版本;main 额外打 latest。
 #   deploy-staging —— 测试环境自动部署(push develop 时,自托管 runner 落 Mac Mini 常驻栈)。
@@ -334,6 +335,10 @@ jobs:
     needs: [check, build, integration, db-migration-guard, db-incremental-guard]
     if: >-
       github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    # GITHUB_TOKEN 推 ghcr.io 的上限由调用方授权:workflow_call 场景被调工作流只能降不能升。
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/release-image.yml
     with:
       image: acore-portal
