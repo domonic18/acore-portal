@@ -27,6 +27,7 @@ import {
   Ticket,
   TrendingUp,
   Users,
+  UsersRound,
   Wrench,
 } from "lucide-react";
 
@@ -49,6 +50,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   "bar-chart": BarChart3,
   "clipboard-check": ClipboardCheck,
   users: Users,
+  "users-round": UsersRound,
   server: Server,
   "panel-left": PanelLeft,
   palette: Palette,
