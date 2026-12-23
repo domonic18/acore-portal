@@ -176,10 +176,9 @@ export const ARCHIVE_ASIDE_LINKS = [
   { label: "网站地图", href: "/sitemap" },
 ] as const;
 
-/** 内容页右栏常用功能(ardot p04 侧栏;链接落站内真实路由) */
+/** 内容页右栏常用功能(ardot p04 侧栏;链接落站内真实路由;积分商店有用户组门,不进公共右栏) */
 export const ARCHIVE_COMMON_LINKS = [
   { label: "注册账号", href: "/register" },
-  { label: "积分商店", href: "/shop" },
   { label: "封号记录", href: "/banlist" },
   { label: "DKP 查询", href: "/dkp" },
 ] as const;
