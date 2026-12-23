@@ -77,14 +77,19 @@ describe("resolveTopLevelRedirect", () => {
     }
   });
 
-  it("其余路径 → 跳转目标(首页 / 静态页 / 公告资料列表 / 商城 / 搜索 / 不存在路径)", () => {
+  it("商城路径硬编码让位用户组门(整段前缀:/shops 不豁免)——组成员可达,交边缘会话门 + Node 深校验", () => {
+    for (const pathname of ["/shop", "/shop/mount-x", "/cart", "/checkout"]) {
+      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
+    }
+    expect(resolveTopLevelRedirect("/shops", ON)).toBe(DB);
+  });
+
+  it("其余路径 → 跳转目标(首页 / 静态页 / 公告资料列表 / 搜索 / 不存在路径)", () => {
     for (const pathname of [
       "/",
       "/hd-client",
       "/announcements",
       "/guides",
-      "/shop",
-      "/shop/mount-x",
       "/search",
       "/sitemap",
       "/nonexistent",

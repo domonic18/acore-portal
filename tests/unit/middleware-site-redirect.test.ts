@@ -49,7 +49,7 @@ describe("middleware 全站顶层跳转闸门", () => {
   });
 
   it("开关开:非白名单页面 → 307 出站(含不存在路径、首页)", async () => {
-    for (const pathname of ["/", "/hd-client", "/shop", "/nonexistent"]) {
+    for (const pathname of ["/", "/hd-client", "/nonexistent"]) {
       const res = await middleware(new NextRequest(`http://localhost${pathname}`));
       expect(res.status).toBe(307);
       expect(res.headers.get("location")).toBe(DB);
@@ -58,7 +58,7 @@ describe("middleware 全站顶层跳转闸门", () => {
 
   it("fetch 形态(Sec-Fetch-Dest: empty,即软导航 / 预取)→ 回非 RSC 空 200,由客户端路由改走硬导航", async () => {
     const res = await middleware(
-      new NextRequest("http://localhost/shop", {
+      new NextRequest("http://localhost/hd-client", {
         headers: { "sec-fetch-dest": "empty", rsc: "1" },
       }),
     );
@@ -181,5 +181,28 @@ describe("middleware 积分商城用户组门", () => {
       }),
     );
     expect(res.status).toBe(200);
+  });
+
+  it("全站跳转开关开:商城路径不进顶层跳转闸——未登录仍由本门出站,已登录放行交深校验;登录态不豁免其余页面", async () => {
+    mocks.loadSiteRedirectConfig.mockResolvedValue(ON);
+    for (const pathname of ["/shop", "/shop/123", "/cart", "/checkout"]) {
+      const anonymous = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(anonymous.status).toBe(307);
+      expect(anonymous.headers.get("location")).toBe(DB);
+
+      const authed = await middleware(
+        new NextRequest(`http://localhost${pathname}`, {
+          headers: { cookie: `ap_access=${await userToken()}` },
+        }),
+      );
+      expect(authed.status).toBe(200);
+    }
+    const other = await middleware(
+      new NextRequest("http://localhost/announcements", {
+        headers: { cookie: `ap_access=${await userToken()}` },
+      }),
+    );
+    expect(other.status).toBe(307);
+    expect(other.headers.get("location")).toBe(DB);
   });
 });
