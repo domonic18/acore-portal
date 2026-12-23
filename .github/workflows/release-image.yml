@@ -172,14 +172,37 @@ jobs:
           build-args: |
             ${{ inputs.build-meta && format('BUILD_TIME={0}', steps.vars.outputs.build_time) || '' }}
             ${{ inputs.build-meta && format('APP_SHA={0}-{1}', steps.vars.outputs.branch, steps.vars.outputs.sha_short) || '' }}
+      # 首推失败(实测:大层经 runner 代理上传 ~11 分钟后 write broken pipe)自动重试一次——
+      # buildx 层缓存全命中,重试只补传中断的 blob;与 TCR 步骤的重试同款模式
+      - name: Push GHCR retry / 境外镜像源推送重试(尽力而为)
+        if: steps.push-ghcr.outcome == 'failure'
+        id: push-ghcr-retry
+        continue-on-error: true
+        uses: docker/build-push-action@v6
+        timeout-minutes: 20
+        env:
+          GITHUB_EVENT_PATH: ""
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          provenance: false
+          platforms: ${{ inputs.platform }}
+          tags: |
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_NAMESPACE }}/${{ inputs.image }}:${{ steps.vars.outputs.branch }}-${{ steps.vars.outputs.sha_short }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}/{1}/{2}:latest', env.GHCR_REGISTRY, env.GHCR_NAMESPACE, inputs.image) || '' }}
+          build-args: |
+            ${{ inputs.build-meta && format('BUILD_TIME={0}', steps.vars.outputs.build_time) || '' }}
+            ${{ inputs.build-meta && format('APP_SHA={0}-{1}', steps.vars.outputs.branch, steps.vars.outputs.sha_short) || '' }}
       - name: Report GHCR outcome / GHCR 推送结论
         if: always()
         run: |
-          if [ "${{ steps.push-ghcr.outcome }}" = "success" ]; then
+          # 首推成功时重试步被跳过(outcome=skipped),OR 条件兜住
+          if [ "${{ steps.push-ghcr.outcome }}" = "success" ] || [ "${{ steps.push-ghcr-retry.outcome }}" = "success" ]; then
             echo "[OK] GHCR push succeeded: ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_NAMESPACE }}/${{ inputs.image }}:${{ steps.vars.outputs.branch }}-${{ steps.vars.outputs.sha_short }}"
           else
-            echo "> ⚠️ GHCR 推送失败(境外部署将拉不到此镜像;TCR 未受影响,可单独排查)" >> "$GITHUB_STEP_SUMMARY"
-            echo "[WARN] GHCR push failed (TCR unaffected)"
+            echo "> ⚠️ GHCR 推送失败(两次尝试均未成功;境外部署将拉不到此镜像;TCR 未受影响,可单独排查)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[WARN] GHCR push failed in both attempts (TCR unaffected)"
           fi
       - name: Output image info / 输出镜像信息
         run: |
