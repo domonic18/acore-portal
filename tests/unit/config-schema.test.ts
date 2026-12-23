@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildConfigFromRows } from "@/lib/config";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
 const BASE_ROWS: [string, string][] = [
@@ -196,6 +197,24 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
     expect(() =>
       buildConfigFromRows(rows(["home.redirectUrl", "javascript:alert(1)"])),
     ).toThrow(/system_config 配置校验失败/);
+  });
+
+  /** 全站顶层跳转(低调模式,2026-12-23):开关缺省 = 开(只有显式 "false" 关);
+   *  白名单缺省 = 代码默认四段,显式空串保持空串(清空 = 除硬编码免跳外全部跳转) */
+  it("home.siteRedirect 缺省=true、显式「false」才关;siteRedirectAllow 缺省=默认白名单、空串保持空串", () => {
+    expect(buildConfigFromRows(rows()).home.siteRedirect).toBe(true);
+    expect(buildConfigFromRows(rows(["home.siteRedirect", "true"])).home.siteRedirect).toBe(true);
+    expect(buildConfigFromRows(rows(["home.siteRedirect", "false"])).home.siteRedirect).toBe(false);
+    expect(buildConfigFromRows(rows()).home.siteRedirectAllow).toBe(
+      DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
+    );
+    expect(
+      buildConfigFromRows(rows(["home.siteRedirectAllow", ""])).home.siteRedirectAllow,
+    ).toBe("");
+    expect(
+      buildConfigFromRows(rows(["home.siteRedirectAllow", "/forum, /news"])).home
+        .siteRedirectAllow,
+    ).toBe("/forum, /news");
   });
 
   it("backup 键缺省时整组为 undefined;retentionDays=0 合法", () => {
