@@ -36,7 +36,7 @@ ENV_NAME=""
 IMAGE_TAG=""
 BUILD_LOCAL=0
 KEEP_IMAGES="${DEPLOY_KEEP_IMAGES:-3}"
-REGISTRY="ccr.ccs.tencentyun.com"
+REGISTRY="${DEPLOY_REGISTRY:-ccr.ccs.tencentyun.com}"
 IMAGE_NAME="acore-portal"
 
 DEPLOY_ROOT="${DEPLOY_ROOT:?必须指定 DEPLOY_ROOT(部署根:其下含 env 文件与 workspace/ 持久卷根)}"
@@ -55,6 +55,7 @@ usage() {
   --env         staging(测试栈) | prod(生产栈)
   --tag         镜像 tag,须形如 develop-xxxxxxx / main-xxxxxxx(CI 模式)
   --build-local 从发布资产根的当前提交现场构建镜像(CI 不可用时的人工兜底)
+  --registry    镜像 registry(缺省 TCR;境外部署传 ghcr.io,镜像全路径 = registry/namespace/acore-portal)
 EOF
   exit 1
 }
@@ -65,11 +66,13 @@ while [ $# -gt 0 ]; do
   --env) ENV_NAME="${2:-}"; shift 2 ;;
   --tag) IMAGE_TAG="${2:-}"; shift 2 ;;
   --build-local) BUILD_LOCAL=1; shift ;;
+  --registry) REGISTRY="${2:-}"; shift 2 ;;
   *) usage ;;
   esac
 done
 [ -n "$ENV_NAME" ] || usage
 [ "$BUILD_LOCAL" = "1" ] || [ -n "$IMAGE_TAG" ] || usage
+[ -n "$REGISTRY" ] || die "--registry 不能为空"
 
 # ---- 环境差异表:两环境只在路径/端口/项目名上不同,其余语义共用 ----
 case "$ENV_NAME" in

@@ -7,7 +7,7 @@
  * 后三项沿用旧站锚点直达教程页对应下载区,见 TUTORIAL_ANCHORS)。
  * 工具页 M4 US1 接线(封号记录/英雄榜/在线玩家/在线地图/DKP查询,契约 tools-and-seo);
  * 在线查询不进导航(旧站口径直达+301 可达)。
- * 数据库▾ 首项「游戏数据库」外链 db.lokta.cn(2026-12-20 用户反馈;external = 新标签打开,
+ * 数据库▾ 首项「游戏数据库」外链 db.{主域}(2026-12-20 用户反馈;external = 新标签打开,
  * 域名取 wowdb 单源常量,与正文 Tooltip 改写同源),其后仍为站内工具页。
  */
 import { TUTORIAL_ANCHORS } from "./content";

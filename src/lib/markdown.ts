@@ -34,7 +34,7 @@ import {
 export type TocItem = { id: string; text: string; depth: 2 | 3 | 4 };
 
 // 存量正文链接带语言/子域前缀(www.wowhead.com/cn/item=…),允许单个小写段;
-// 实体覆盖 db.lokta.cn Tooltip 支持的全部类型(item-set 为 itemset 的 URL 别名)
+// 实体覆盖 db.{主域} Tooltip 支持的全部类型(item-set 为 itemset 的 URL 别名)
 const WOWHEAD_URL =
   /^https?:\/\/(?:www|classic|wotlk)\.wowhead\.com(?:\/[a-z-]+)?\/(item|spell|npc|quest|achievement|itemset|item-set|object)=(\d+)/;
 // 老站 nfuwow 实体链接:db.nfuwow.com/{60,70,80}/?npc=…(兼容 /80?npc 无斜杠写法)
@@ -66,7 +66,7 @@ const sanitizeSchema = {
 } as const;
 
 /**
- * 旧站实体链接(wowhead / db.nfuwow.com)改写为 db.lokta.cn 站内链接(R3b):
+ * 旧站实体链接(wowhead / db.nfuwow.com)改写为 db.{主域} 站内链接(R3b):
  * Tooltip 实体标注 data-wowdb,embed SDK 依此渲染悬浮 Tooltip 与品质色/图标;
  * 非 Tooltip 实体只改写 href;SDK 缺席或接口失败时静默降级为普通链接。
  */
@@ -104,7 +104,7 @@ function rehypeWowdbLinks() {
 
 /**
  * 旧站绝对链接改为站内相对地址(issue #24):迁移正文硬编码了
- * http://lokta.cn/?p=… 等地址,dev/test 环境点开会被带到线上站点。
+ * http://{主域}/?p=… 等地址,dev/test 环境点开会被带到线上站点。
  * 改写成 /?p=… 后由 middleware 按 route_map 解析到当前环境的对应页面。
  */
 function rehypeLegacyLinks() {

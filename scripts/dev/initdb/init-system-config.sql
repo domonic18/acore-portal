@@ -88,4 +88,4 @@ ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated_at` = NOW();
 -- UPDATE acore_portal.system_config SET `value`='https://dev.17aitech.com'  WHERE `key`='app.url';
 -- UPDATE acore_portal.system_config SET `value`='<真实SMTP账号>'            WHERE `key`='smtp.user';
 -- UPDATE acore_portal.system_config SET `value`='<真实SMTP凭据>'            WHERE `key`='smtp.password';
--- UPDATE acore_portal.system_config SET `value`='noreply@lokta.cn'          WHERE `key`='smtp.from';
+-- UPDATE acore_portal.system_config SET `value`='noreply@{主域}'           WHERE `key`='smtp.from';

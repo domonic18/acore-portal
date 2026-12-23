@@ -8,8 +8,8 @@ import {
 } from "@/constants/wowdb";
 
 /**
- * db.lokta.cn 搜索联想代理(首页搜索条「游戏数据库」分组的唯一数据来源):
- * LoktaDB 的 /api/v1/search/suggest 无 CORS 头,浏览器不能直连 ⇒ 门户服务端
+ * db.{主域} 搜索联想代理(首页搜索条「游戏数据库」分组的唯一数据来源):
+ * 数据库站的 /api/v1/search/suggest 无 CORS 头,浏览器不能直连 ⇒ 门户服务端
  * 代理;fetch 缓存 5 分钟(next revalidate,同词共享,给联想这种高频同词场景
  * 兜底)。上游失败抛错,由路由层降级为空列表(联想缺数据库分组不阻断搜索)。
  */

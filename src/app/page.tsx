@@ -121,7 +121,7 @@ export default async function HomePage() {
   return (
     <main className="container-site flex-1 py-6">
       <HomeSearch />
-      {/* 版心固定 1140px 后栏宽不随视口放大,右栏对齐 lokta.cn 的 ~340px */}
+      {/* 版心固定 1140px 后栏宽不随视口放大,右栏对齐旧版首页的 ~340px */}
       {/* 不设 items-start:栅格行高取两列内容高者,左列(最近成就)随右列拉伸成等高 */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-testid="home-grid">
         {/* 轮播 / 快捷入口为两栏首屏同行(lg:h-[486px]);移动端 DOM 顺序
@@ -130,7 +130,7 @@ export default async function HomePage() {
           <HomeCarousel banners={banners} intervalMs={config.home.carouselIntervalSec * 1000} />
         </div>
 
-        {/* 右栏首屏:快捷入口(对齐 lokta.cn 双行排版:金色组名独占一行,链接行在下) */}
+        {/* 右栏首屏:快捷入口(对齐旧版双行排版:金色组名独占一行,链接行在下) */}
         <section className="w-full rounded-2xl border border-line bg-panel px-5 py-5 lg:col-start-2 lg:row-start-1 lg:h-[486px]">
             <div className="flex h-full flex-col justify-between gap-2.5">
               {QUICK_LINKS.map((row) => (

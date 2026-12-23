@@ -1,6 +1,8 @@
 name: release-image
 
-# 每镜像一 job 的可复用发布流水线:构建 → 推 TCR → 供各环境按 tag 拉取。
+# 每镜像一 job 的可复用发布流水线:构建 → 推 TCR(主链,失败染红)→ 供各环境按 tag 拉取;
+# 另推 GHCR(境外镜像源,web 迁境外后的拉取端)——**尽力而为**:失败不染红 job,
+# 过渡期不让境外 registry 的可用性阻塞国内发布,但失败在 summary 里可见。
 # 语义只有一份(改一处漏两处的风险):调用方(ci.yml)用 needs: 挂质量门禁。
 #
 # tag 口径:分支名-提交短号(develop-xxxxxxx / main-xxxxxxx),main 额外打 latest。
@@ -35,8 +37,15 @@ jobs:
     name: 构建并推送 ${{ inputs.image }} 镜像
     runs-on: [self-hosted]
     timeout-minutes: 60
+    # GITHUB_TOKEN 要推 ghcr.io(packages: write);contents: read 是 checkout 所需。
+    # workflow_call 场景权限由调用方(ci.yml 的 docker-release)授权,called job 只能降不能升。
+    permissions:
+      contents: read
+      packages: write
     env:
       REGISTRY: ccr.ccs.tencentyun.com
+      GHCR_REGISTRY: ghcr.io
+      GHCR_NAMESPACE: ${{ github.repository_owner }}
       TCR_NAMESPACE: ${{ secrets.TCR_NAMESPACE }}
     steps:
       - uses: actions/checkout@v4
@@ -61,14 +70,18 @@ jobs:
       # DOCKER_AUTH_CONFIG 的内联凭据在 docker/cli 里优先于钥匙串,本 job 不再 login/logout;
       # 代价是不再预校验密码,密码错会在推送时才暴露(azerothcore-wotlk PR #8 同款修复)。
       - id: login
-        name: Set TCR auth / 内联凭据(DOCKER_AUTH_CONFIG)
+        name: Set registry auth / 内联凭据(DOCKER_AUTH_CONFIG)
         env:
           TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
           TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ github.token }}
         run: |
           [ -n "$TCR_USERNAME" ] && [ -n "$TCR_PASSWORD" ] || { echo "ERROR: TCR_USERNAME/TCR_PASSWORD 未配置" >&2; exit 1; }
+          [ -n "$GHCR_TOKEN" ] || { echo "ERROR: GITHUB_TOKEN 不可用" >&2; exit 1; }
           auth=$(printf '%s:%s' "$TCR_USERNAME" "$TCR_PASSWORD" | base64 | tr -d '\n')
-          echo "DOCKER_AUTH_CONFIG={\"auths\":{\"${REGISTRY}\":{\"auth\":\"${auth}\"}}}" >> "$GITHUB_ENV"
+          ghcr_auth=$(printf '%s:%s' "$GHCR_USER" "$GHCR_TOKEN" | base64 | tr -d '\n')
+          echo "DOCKER_AUTH_CONFIG={\"auths\":{\"${REGISTRY}\":{\"auth\":\"${auth}\"},\"${GHCR_REGISTRY}\":{\"auth\":\"${ghcr_auth}\"}}}" >> "$GITHUB_ENV"
       # provenance: false——TCR 不认 OCI attestation 附加清单
       # continue-on-error:首推失败不染红 job,成败由结论裁定步骤定
       #
@@ -134,6 +147,39 @@ jobs:
           else
             echo "[FAIL] image push failed in both attempts" >&2
             exit 1
+          fi
+      # ---- 境外镜像源(GHCR):web 迁境外的拉取端。**尽力而为,失败不染红 job**----
+      # 过渡期国内发布链(TCR)不能被境外 registry 的可用性阻塞;但失败必须在
+      # summary 里可见,否则境外部署会拉不到该镜像才暴露。与上一步同 context 同
+      # build-args ⇒ buildx 层缓存全命中,本步只做 GHCR 的 push。
+      - name: Push GHCR / 境外镜像源推送(尽力而为)
+        id: push-ghcr
+        continue-on-error: true
+        uses: docker/build-push-action@v6
+        timeout-minutes: 15
+        env:
+          GITHUB_EVENT_PATH: ""
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          provenance: false
+          platforms: ${{ inputs.platform }}
+          # GHCR 镜像路径必须全小写(仓 owner 与 image 名均已是小写;换 owner/镜像名时须保持)
+          tags: |
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_NAMESPACE }}/${{ inputs.image }}:${{ steps.vars.outputs.branch }}-${{ steps.vars.outputs.sha_short }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}/{1}/{2}:latest', env.GHCR_REGISTRY, env.GHCR_NAMESPACE, inputs.image) || '' }}
+          build-args: |
+            ${{ inputs.build-meta && format('BUILD_TIME={0}', steps.vars.outputs.build_time) || '' }}
+            ${{ inputs.build-meta && format('APP_SHA={0}-{1}', steps.vars.outputs.branch, steps.vars.outputs.sha_short) || '' }}
+      - name: Report GHCR outcome / GHCR 推送结论
+        if: always()
+        run: |
+          if [ "${{ steps.push-ghcr.outcome }}" = "success" ]; then
+            echo "[OK] GHCR push succeeded: ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_NAMESPACE }}/${{ inputs.image }}:${{ steps.vars.outputs.branch }}-${{ steps.vars.outputs.sha_short }}"
+          else
+            echo "> ⚠️ GHCR 推送失败(境外部署将拉不到此镜像;TCR 未受影响,可单独排查)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[WARN] GHCR push failed (TCR unaffected)"
           fi
       - name: Output image info / 输出镜像信息
         run: |

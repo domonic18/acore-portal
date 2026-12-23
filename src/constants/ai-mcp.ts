@@ -34,9 +34,9 @@ export interface AiMcpPreset {
 
 /**
  * 预设(前端下拉,选即预填,落库为自由值可改)。
- * wowdb:本服游戏数据库 db.lokta.cn 的只读 MCP(Streamable HTTP,Bearer 令牌由
+ * wowdb:本服游戏数据库 db.{主域} 的只读 MCP(Streamable HTTP,Bearer 令牌由
  * `wowdb-sync mcp-token create` 签发;令牌侧 --allowed-tools 与后台白名单双重收口)。
- * ranking:本服排行站 rank.lokta.cn 的只读 MCP(Streamable HTTP;服务端只登记令牌的
+ * ranking:本服排行站 rank.{主域} 的只读 MCP(Streamable HTTP;服务端只登记令牌的
  * SHA-256 哈希 MCP_TOKEN_SHA256,明文只在录入后台时使用;工具面不含封禁名单)。
  * 预设 url 指向生产;staging 录入时改为对应环境的域名。
  */
