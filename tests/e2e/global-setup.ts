@@ -1,5 +1,6 @@
 import { PrismaClient } from "../../src/generated/business";
 import { TOOL_PAGES } from "../../src/constants/tools";
+import { USER_GROUP_KEY, USER_GROUP_SOURCE } from "../../src/constants/user-group";
 import { warmUp } from "./warmup";
 
 /**
@@ -8,7 +9,8 @@ import { warmUp } from "./warmup";
  *    (research R8),启动后的外部直写对长驻进程不可见;
  * 2. route_map 工具页六键(M4 US1 T024,page_id:537 等 → /banlist 等);
  * 3. system_config 全键自愈播种——instrumentation 启动预热配置 fail-fast,
- *    新库/清库后 e2e 不因缺配置而无法起服务(upsert 不覆盖既有环境定制值)。
+ *    新库/清库后 e2e 不因缺配置而无法起服务(upsert 不覆盖既有环境定制值);
+ * 4. legacyuser 入赞助者组——积分商店用户组门下商城类 spec 的登录用户须过门。
  */
 const DEV_CONFIG: Record<string, string> = {
   "app.url": "http://localhost:3000",
@@ -125,6 +127,27 @@ export async function seed() {
       // 关态档自愈:清残留行,保证无控件直通基线(config 进程内快照,须启动前落库)
       await prisma.systemConfig.deleteMany({
         where: { key: { in: Object.keys(CAPTCHA_E2E) } },
+      });
+    }
+    // 积分商店用户组门(2026-12-23):商城类 spec 一律以 legacyuser 登录访问,
+    // 须在组内才过门(幂等:已有成员行保持原入组方式)
+    const sponsorGroup = await prisma.userGroup.findUnique({
+      where: { key: USER_GROUP_KEY.SPONSOR },
+      select: { id: true },
+    });
+    const legacyUser = await prisma.user.findUnique({
+      where: { username: "legacyuser" },
+      select: { id: true },
+    });
+    if (sponsorGroup && legacyUser) {
+      await prisma.userGroupMember.upsert({
+        where: { groupId_userId: { groupId: sponsorGroup.id, userId: legacyUser.id } },
+        create: {
+          groupId: sponsorGroup.id,
+          userId: legacyUser.id,
+          source: USER_GROUP_SOURCE.MANUAL,
+        },
+        update: {},
       });
     }
   } finally {

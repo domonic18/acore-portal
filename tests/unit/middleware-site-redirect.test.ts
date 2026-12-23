@@ -32,6 +32,12 @@ async function adminToken(): Promise<string> {
     .sign(new TextEncoder().encode("unit-test-session-secret-0123456789"));
 }
 
+async function userToken(): Promise<string> {
+  return new SignJWT({ role: "user" })
+    .setProtectedHeader({ alg: "HS256" })
+    .sign(new TextEncoder().encode("unit-test-session-secret-0123456789"));
+}
+
 /**
  * 全站顶层跳转闸门(低调模式,2026-12-23)落在 middleware:根布局在 <Link> 软导航时
  * 不重渲,布局闸拦不住站内点击;middleware 对硬导航 / RSC 取数 / 预取一视同仁。
@@ -79,12 +85,15 @@ describe("middleware 全站顶层跳转闸门", () => {
     }
   });
 
-  it("开关关(redirectUrl 空)→ 一律放行,商城 / 首页照常", async () => {
+  it("开关关(redirectUrl 空)→ 普通页面一律放行;商城路径仍由用户组门出站", async () => {
     mocks.loadSiteRedirectConfig.mockResolvedValue(OFF);
-    for (const pathname of ["/", "/shop", "/hd-client"]) {
+    for (const pathname of ["/", "/hd-client", "/forum"]) {
       const res = await middleware(new NextRequest(`http://localhost${pathname}`));
       expect(res.status).toBe(200);
     }
+    const shop = await middleware(new NextRequest("http://localhost/shop"));
+    expect(shop.status).toBe(307);
+    expect(shop.headers.get("location")).toBe(DB);
   });
 
   it("旧地址兼容先于闸门:/wp-login.php 仍 302 到登录页,/my-account 仍 301 到账号中心", async () => {
@@ -119,5 +128,58 @@ describe("middleware 全站顶层跳转闸门", () => {
     );
     expect(res.status).toBe(200);
     expect(stamped(res, "x-portal-surface")).toBeNull();
+  });
+});
+
+/**
+ * 积分商城用户组门的边缘半边(2026-12-23):未登录访问 /shop /cart /checkout 一律出站到
+ * 数据库站(与低调模式同一落点、同两种响应形态);edge 不查库,登录者的成员资格由
+ * Node 侧 requireSponsor 深校验(非成员同样 307 出站)。
+ */
+describe("middleware 积分商城用户组门", () => {
+  beforeEach(() => {
+    mocks.loadSiteRedirectConfig.mockReset();
+    mocks.loadSiteRedirectConfig.mockResolvedValue(OFF);
+  });
+
+  it("未登录访问商城路径 → 307 出站(整段前缀:/shops 不算)", async () => {
+    for (const pathname of ["/shop", "/shop/123", "/cart", "/checkout"]) {
+      const res = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(DB);
+    }
+    const miss = await middleware(new NextRequest("http://localhost/shops"));
+    expect(miss.status).toBe(200);
+  });
+
+  it("fetch 形态(Sec-Fetch-Dest: empty)→ 回非 RSC 空 200", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/shop", {
+        headers: { "sec-fetch-dest": "empty", rsc: "1" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(await res.text()).toBe("");
+  });
+
+  it("带 refresh 的未登录请求 → 先续期再回商城(不直接出站)", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/shop", {
+        headers: { cookie: "ap_refresh=some-refresh-token" },
+      }),
+    );
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toContain("/api/auth/refresh");
+    expect(res.headers.get("location")).toContain("next=%2Fshop");
+  });
+
+  it("已登录(edge 只校验签名)→ 放行,成员资格交 Node 侧深校验", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/shop", {
+        headers: { cookie: `ap_access=${await userToken()}` },
+      }),
+    );
+    expect(res.status).toBe(200);
   });
 });

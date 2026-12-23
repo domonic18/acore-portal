@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
+import { WOWDB_BASE_URL } from "../../src/constants/wowdb";
 import { pickOption } from "./helpers/ui";
 
 /**
  * T026 US2 商城 E2E(quickstart S2 → FR-108~112/120):
- * 列表筛选→详情→选角色→加购→复核→移除全流程;商店完全会员化——游客访问
- * 列表/详情一律登录面板(2026-12-01 用户反馈,原「游客加购引导登录」退役);
+ * 列表筛选→详情→选角色→加购→复核→移除全流程;积分商店有用户组门(2026-12-23)——
+ * 游客一律 307 出站到数据库站,登录用户须在「赞助者」组(global-setup 已把 legacyuser 入组;
+ * 非成员登录态与 API 口径见 shop-gate.spec);
  * 越权直发他人 guid → 403 CHARACTER_NOT_OWNED+审计;售罄可见禁购;
  * 转化埋点:详情浏览+加购落 conversion_event。
  * fixture:业务库直写商品(.Run 隔离),游戏端复用 initdb 种子
@@ -104,20 +106,14 @@ test.afterAll(async () => {
 });
 
 test.describe("US2 商城与购物车(T026)", () => {
-  test("游客访问商店:列表与详情一律登录面板(完全会员化,2026-12-01)", async ({ page }) => {
-    await page.goto("/shop");
-    await expect(page.getByRole("heading", { name: "积分商店" })).toBeVisible();
-    await expect(page.getByText("登录后浏览积分商店。")).toBeVisible();
-    await page.getByRole("link", { name: "去登录" }).click();
-    // loginHref 对 next 值做 encodeURIComponent(79f5f90),query 值为规范百分号编码形态
-    await expect(page).toHaveURL("/login?next=%2Fshop");
-
-    await page.goto(`/shop/${ITEM_SLUG}`);
-    await expect(page.getByRole("heading", { name: "积分商店" })).toBeVisible();
-    await page.getByRole("link", { name: "去登录" }).click();
-    await expect(page).toHaveURL(
-      new RegExp(`/login\\?next=%2Fshop%2F${ITEM_SLUG}$`),
-    );
+  test("游客访问商店:列表与详情一律 307 出站(用户组门,2026-12-23)", async ({ request }) => {
+    // Location 经 URL 规范化(根路径带尾斜杠),两侧同规范化比对
+    const db = new URL(WOWDB_BASE_URL).href;
+    for (const path of ["/shop", `/shop/${ITEM_SLUG}`]) {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect(res.status(), path).toBe(307);
+      expect(new URL(res.headers().location!).href, path).toBe(db);
+    }
   });
 
   test("登录态全流程:列表筛选→详情→选角色→加购→复核→改数→移除", async ({ page }) => {

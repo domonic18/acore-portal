@@ -148,6 +148,7 @@ afterAll(async () => {
     await prisma.pointTransaction.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.pointAccount.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.cartItem.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.userGroupMember.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   }
   await prisma.badge.deleteMany({ where: { name: { startsWith: `M5O徽章-${RUN}` } } });

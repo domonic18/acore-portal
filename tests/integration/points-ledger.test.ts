@@ -47,6 +47,7 @@ afterAll(async () => {
     await prisma.notification.deleteMany({ where: { userId: u.id } });
     await prisma.pointTransaction.deleteMany({ where: { userId: u.id } });
     await prisma.pointAccount.deleteMany({ where: { userId: u.id } });
+    await prisma.userGroupMember.deleteMany({ where: { userId: u.id } });
     await prisma.user.delete({ where: { id: u.id } });
   }
   await prisma.$disconnect();
