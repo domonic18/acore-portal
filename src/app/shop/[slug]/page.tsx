@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPanel } from "@/components/site/content-panel";
-import { getServerSession } from "@/server/session-guard";
 import { getCdnHosts } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
@@ -14,24 +13,23 @@ import { AddToCartForm } from "@/components/shop/add-to-cart-form";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { ProductViewBeacon } from "@/components/shop/product-view-beacon";
 import { ProductCard } from "@/components/shop/product-card";
-import { ShopLoginGate } from "../shop-login-gate";
+import { requireSponsor } from "@/server/session-guard";
 
 /**
  * T021 商品详情(/shop/[slug]):draft/不存在→404;listed=false 直链可达带标记
  * (FR-127);促销划线价(FR-115 服务端判定);
  * 物品资料不再外链 Wowhead(大陆不可达,#153);
  * 图库+说明区 Markdown(WP 对齐:featured image+带图正文;detailMd 空=回退简介)。
- * 登录闸(2026-12-01 用户反馈):积分商店完全会员化,游客直连详情渲染登录面板
- * 不泄露商品数据;加购区角色下拉恒有会话(原游客「登录后选择角色购买」引导随之退役)。
+ * 准入:整棵 /shop 子树由布局的用户组门把守(赞助者 / 管理员),商品数据不外泄;
+ * 加购区角色下拉恒有会话。
  */
 export default async function ProductDetailPage({
   params,
 }: {
   params: { slug: string };
 }) {
-  const session = await getServerSession();
+  const session = await requireSponsor();
   const slug = decodeURIComponent(params.slug);
-  if (!session) return <ShopLoginGate next={`/shop/${slug}`} />;
 
   // 动态 params 不自动解码(post/[slug] 同口径);slug 已在导入层归一为中文明文
   const detail = await getProductDetail(slug);
