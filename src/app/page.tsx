@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { NavAnchor } from "@/components/site/header-nav";
 import { getHomeBlocks } from "@/server/services/home/home";
 import { listActiveBanners } from "@/server/services/home/banners";
@@ -90,12 +91,16 @@ const QUICK_LINKS: {
 ];
 
 export default async function HomePage() {
-  const [session, { announcements, featuredProducts }, activeBanners, config, serverStatus, forumHighlights, sidebar] =
+  // 首页跳转(低调模式,2026-12-23):配置非空即 307 到目标地址(数据库站查询页),
+  // 后台清空即恢复门户首页;getConfig 进程内缓存,先取一次零成本
+  const config = await getConfig();
+  if (config.home.redirectUrl) redirect(config.home.redirectUrl);
+
+  const [session, { announcements, featuredProducts }, activeBanners, serverStatus, forumHighlights, sidebar] =
     await Promise.all([
     getServerSession(),
     getHomeBlocks(),
     listActiveBanners(),
-    getConfig(),
     getServerStatus(),
     listHighlightedForumThreads(5),
     getSidebarView("home"),
