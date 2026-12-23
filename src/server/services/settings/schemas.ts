@@ -57,8 +57,9 @@ export const groupSchemas = {
     secretKey: z.string().optional(),
   }),
   // 登录防滥用域(2026-11-06 撞库加固):阈值全部 optional=缺省保持现值,
-  // 便于只改其中一项(组级全量提交口径见 save.ts)
+  // 便于只改其中一项(组级全量提交口径见 save.ts);registerEnabled 为注册总闸(低调模式)
   security: z.object({
+    registerEnabled: z.boolean().optional(),
     loginMaxFails: z.coerce.number().int().positive().optional(),
     loginWindowSec: z.coerce.number().int().positive().optional(),
     loginLockSec: z.coerce.number().int().positive().optional(),
@@ -149,6 +150,10 @@ export const groupSchemas = {
       .min(1, "轮播间隔须为 1-60 秒")
       .max(60, "轮播间隔须为 1-60 秒")
       .optional(),
+    // 首页跳转地址(低调模式):空串 = 显示门户首页;指回首页自身会无限重定向,拒
+    redirectUrl: dlUrlSchema
+      .refine((v) => v !== "/", "首页跳转地址不能是首页自身")
+      .optional(),
   }),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
@@ -207,6 +212,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretKey: "captcha.secretKey",
   },
   security: {
+    registerEnabled: "security.registerEnabled",
     loginMaxFails: "security.loginMaxFails",
     loginWindowSec: "security.loginWindowSec",
     loginLockSec: "security.loginLockSec",
@@ -270,6 +276,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     achievementUrl: "home.achievementUrl",
     achievementScrolling: "home.achievementScrolling",
     carouselIntervalSec: "home.carouselIntervalSec",
+    redirectUrl: "home.redirectUrl",
   },
   tools: {
     rankBase: "tools.rankBase",

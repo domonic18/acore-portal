@@ -2,12 +2,17 @@ import Link from "next/link";
 import { ARCHIVE_ASIDE_LINKS, ARCHIVE_COMMON_LINKS } from "@/constants/content";
 import { ContentAsideCard } from "@/components/content/aside-card";
 
-/** 归档页右栏(p04):快捷入口 / 常用功能 / 热门资讯 */
+/** 归档页右栏(p04):快捷入口 / 常用功能 / 热门资讯;注册总闸关闭时「常用功能」不出注册入口 */
 export function ArchiveAside({
   hot,
+  registerEnabled,
 }: {
   hot: { slug: string; title: string; views: number }[];
+  registerEnabled: boolean;
 }) {
+  const commonLinks = ARCHIVE_COMMON_LINKS.filter(
+    (l) => registerEnabled || l.href !== "/register",
+  );
   return (
     <aside className="space-y-5 lg:sticky lg:top-24">
       <ContentAsideCard title="快捷入口">
@@ -26,7 +31,7 @@ export function ArchiveAside({
 
       <ContentAsideCard title="常用功能">
         <ul className="divide-y divide-line-soft">
-          {ARCHIVE_COMMON_LINKS.map((l) => (
+          {commonLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}

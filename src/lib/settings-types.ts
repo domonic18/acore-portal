@@ -54,6 +54,8 @@ export type SettingsView = {
     misconfigured: boolean;
   };
   security: {
+    /** 注册总闸(低调模式):false = 注册接口 403 且前台隐藏全部注册入口 */
+    registerEnabled: boolean;
     loginMaxFails: number;
     loginWindowSec: number;
     loginLockSec: number;
