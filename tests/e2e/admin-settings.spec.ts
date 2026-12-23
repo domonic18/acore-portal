@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
+import { THEME_ASSET_KEYS } from "../../src/constants/theme";
 import { reloadServerConfig } from "./helpers/config-reload";
 
 /**
@@ -37,19 +38,7 @@ const APPEARANCE_KEYS = [
   "appearance.headerBackgroundUrl",
   "appearance.pageBackgroundUrl",
 ];
-const THEME_KEYS = [
-  "theme.active",
-  "theme.tbc.logoUrl",
-  "theme.tbc.faviconUrl",
-  "theme.tbc.headerBackgroundUrl",
-  "theme.tbc.pageBackgroundUrl",
-  "theme.tbc.panelBackgroundUrl",
-  "theme.wlk.logoUrl",
-  "theme.wlk.faviconUrl",
-  "theme.wlk.headerBackgroundUrl",
-  "theme.wlk.pageBackgroundUrl",
-  "theme.wlk.panelBackgroundUrl",
-];
+const THEME_KEYS = ["theme.active", ...THEME_ASSET_KEYS.map((key) => `theme.${key}`)];
 const SMTP_SECRET = `e2e-secret-${Date.now().toString(36)}`;
 const TEST_TO = `e2e-testmail-${Date.now().toString(36)}@lokta.local`;
 const MAILPIT_API = "http://127.0.0.1:8025";

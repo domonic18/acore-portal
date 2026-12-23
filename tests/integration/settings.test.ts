@@ -17,6 +17,7 @@ import {
   getConfig,
 } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
+import { THEME_ASSET_KEYS } from "@/constants/theme";
 import { getSettingsView } from "@/server/services/settings/view";
 import { saveSettingsGroup as saveGroup, sendTestMail } from "@/server/services/settings/save";
 import { getActiveTheme } from "@/server/services/site/theme";
@@ -78,19 +79,7 @@ const HOME_KEYS = [
   "home.carouselIntervalSec",
 ];
 const CONTENT_KEYS = ["content.tocEnabled"];
-const THEME_KEYS = [
-  "theme.active",
-  "theme.tbc.logoUrl",
-  "theme.tbc.faviconUrl",
-  "theme.tbc.headerBackgroundUrl",
-  "theme.tbc.pageBackgroundUrl",
-  "theme.tbc.panelBackgroundUrl",
-  "theme.wlk.logoUrl",
-  "theme.wlk.faviconUrl",
-  "theme.wlk.headerBackgroundUrl",
-  "theme.wlk.pageBackgroundUrl",
-  "theme.wlk.panelBackgroundUrl",
-];
+const THEME_KEYS = ["theme.active", ...THEME_ASSET_KEYS.map((key) => `theme.${key}`)];
 const ALL_KEYS = [
   ...SMTP_KEYS,
   ...CAPTCHA_KEYS,

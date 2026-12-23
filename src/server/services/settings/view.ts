@@ -2,7 +2,7 @@ import "server-only";
 import { getConfig } from "@/lib/config";
 import { maskConnectionUrl } from "@/lib/format";
 import type { SettingsView } from "@/lib/settings-types";
-import { THEME_IDS, isThemeId, DEFAULT_THEME } from "@/constants/theme";
+import { THEME_ASSET_SLOTS, THEME_IDS, isThemeId, DEFAULT_THEME } from "@/constants/theme";
 
 /**
  * 设置视图(T030;api-admin-m4 契约):按组返回,敏感字段只回掩码态
@@ -97,13 +97,9 @@ export async function getSettingsView(): Promise<SettingsView> {
       assets: Object.fromEntries(
         THEME_IDS.map((id) => [
           id,
-          {
-            logoUrl: config.theme[`${id}.logoUrl`],
-            faviconUrl: config.theme[`${id}.faviconUrl`],
-            headerBackgroundUrl: config.theme[`${id}.headerBackgroundUrl`],
-            pageBackgroundUrl: config.theme[`${id}.pageBackgroundUrl`],
-            panelBackgroundUrl: config.theme[`${id}.panelBackgroundUrl`],
-          },
+          Object.fromEntries(
+            THEME_ASSET_SLOTS.map((slot) => [slot, config.theme[`${id}.${slot}`]]),
+          ),
         ]),
       ) as SettingsView["theme"]["assets"],
     },
