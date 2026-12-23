@@ -23,6 +23,7 @@ export function SiteHeaderClient({
   isAdmin,
   points,
   logoUrl,
+  registerEnabled,
 }: {
   items: readonly SiteNavItem[];
   avatarName: string;
@@ -30,6 +31,7 @@ export function SiteHeaderClient({
   isAdmin: boolean;
   points: number;
   logoUrl: string;
+  registerEnabled: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -78,10 +80,14 @@ export function SiteHeaderClient({
                 <Link href="/login" className="text-highlight hover:text-highlight-strong">
                   登 录
                 </Link>
-                <span className="text-muted">|</span>
-                <Link href="/register" className="text-highlight hover:text-highlight-strong">
-                  注 册
-                </Link>
+                {registerEnabled && (
+                  <>
+                    <span className="text-muted">|</span>
+                    <Link href="/register" className="text-highlight hover:text-highlight-strong">
+                      注 册
+                    </Link>
+                  </>
+                )}
               </div>
             )}
 

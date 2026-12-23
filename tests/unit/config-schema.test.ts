@@ -24,6 +24,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
   it("新五键全缺省可启动:security/notify 取默认,captcha 组恒存在且为关闭态", () => {
     const c = buildConfigFromRows(rows());
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 5,
       loginWindowSec: 900,
       loginLockSec: 900,
@@ -76,6 +77,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       ),
     );
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 3,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -101,6 +103,19 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       trackUnknownIpMaxPerMin: 600,
     });
     expect(c.notify.pointEmailThreshold).toBe(50);
+  });
+
+  /** 低调模式注册总闸(2026-12-23):缺省 = 关闭(新环境零配置即低调),只有显式 "true" 才开放 */
+  it("registerEnabled 缺省=false;显式 \"true\" 开放、\"false\" 保持关闭", () => {
+    expect(buildConfigFromRows(rows()).security.registerEnabled).toBe(false);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "true"])).security
+        .registerEnabled,
+    ).toBe(true);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "false"])).security
+        .registerEnabled,
+    ).toBe(false);
   });
 
   it("captcha 四件套齐全=配置可用;enabled=false 无密钥不阻塞(关闭直通)", () => {

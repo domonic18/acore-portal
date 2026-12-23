@@ -132,7 +132,10 @@ const configSchema = z.object({
   // 客户端 IP 按 XFF 右起 N 跳解析——代理链不足或头缺失 → 落「未知 IP」桶
   // IP 维(2026-11-06 撞库加固 PR-C):软阈只降速+审计,硬阈只锁攻击源 IP(不锁账号)
   // 哈希背压:并发闸限单进程在飞哈希数,全局预算限每分钟真实哈希次数
+  // registerEnabled:注册总闸(2026-12-23 低调模式)——键缺省=关闭(新环境零配置即低调),
+  // dev / CI / E2E 由种子置回 true;关闭时注册接口 403、入口链接全部隐藏
   security: z.object({
+    registerEnabled: z.boolean(),
     loginMaxFails: z.coerce.number().int().positive().default(5),
     loginWindowSec: z.coerce.number().int().positive().default(900),
     loginLockSec: z.coerce.number().int().positive().default(900),
@@ -322,6 +325,8 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       };
     })(),
     security: {
+      // 默认关(低调模式):只有显式 "true" 才开放注册
+      registerEnabled: flat["security.registerEnabled"] === "true",
       loginMaxFails: flat["security.loginMaxFails"] ?? "5",
       loginWindowSec: flat["security.loginWindowSec"] ?? "900",
       loginLockSec: flat["security.loginLockSec"] ?? "900",

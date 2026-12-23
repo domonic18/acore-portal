@@ -33,6 +33,11 @@ export async function POST(req: NextRequest) {
   const ip = await getClientIp(req);
   const { security } = await getConfig();
 
+  // 注册总闸(低调模式):关闭即 403,排在限速之前——不为已关闭的入口消耗限速计数
+  if (!security.registerEnabled) {
+    return apiError(403, "REGISTRATION_DISABLED", "注册暂未开放。");
+  }
+
   // 按 IP 限速:排在 body 解析与人机校验之前——Redis 计数最便宜,
   // 且畸形请求体同样计入,否则洪水可绕开计数(每次请求都要打 4~5 次 DB 查询)
   const gate = await throttleByClientIp({
