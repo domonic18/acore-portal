@@ -1,10 +1,10 @@
-import { isAdminPath, isAuthPath } from "@/constants/session";
+import { isAdminPath, isAuthPath, isShopPath } from "@/constants/session";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * 全站顶层跳转(2026-12-23 低调模式)判定纯函数:无 IO、edge 可用,
  * middleware 闸门与 sitemap 共用。后台 /admin 与登录相关页硬编码免跳;
- * 其余路径按可配置白名单(整段前缀)放行。
+ * 商城路径硬编码让位用户组门;其余路径按可配置白名单(整段前缀)放行。
  */
 
 /** 白名单缺省(代码默认 = 低调态):论坛 / 资讯 / 文章详情 / 账号中心 */
@@ -57,6 +57,9 @@ export function resolveTopLevelRedirect(
 ): string | null {
   if (!site.redirectUrl) return null;
   if (isAdminPath(pathname) || isAuthPath(pathname)) return null;
+  // 商城面由用户组门全权管辖(边缘会话门出站 + Node 侧成员深校验):
+  // 本闸在会话门前运行、不看登录态,若先拦则组成员也会被出站,门只剩「全都进不去」
+  if (isShopPath(pathname)) return null;
   if (matchesPathPrefix(pathname, site.allow)) return null;
   return site.redirectUrl;
 }
