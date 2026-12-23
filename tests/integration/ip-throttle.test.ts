@@ -23,6 +23,8 @@ import { pinSystemConfig, restoreSystemConfig } from "../helpers/system-config";
 const RUN = Date.now().toString(36);
 const PINNED: Record<string, string> = {
   "security.trustedProxyHops": "1",
+  // 注册总闸(低调模式)缺省关闭会让注册接口 403,限速用例须显式开放
+  "security.registerEnabled": "true",
   "security.registerIpMaxPerHour": "3",
   "security.pwresetIpMaxPerHour": "3",
   "security.emailChangeIpMaxPerHour": "3",

@@ -197,6 +197,9 @@ docker compose --env-file .env.prod -f docker/docker-compose.prod.yml \
 | 商城/游戏通道 | `soap.url` + SOAP 账号 | 真实 worldserver 的 SOAP 端点 |
 | 对象存储 | COS 桶/CDN | 生产桶(COS 未配时媒体落本地 `workspace/uploads` 兜底) |
 | 主题 | `theme.active` + 两套主题的背景图 | `tbc` / `wlk` |
+| 低调模式 | `security.registerEnabled`(后台「安全」→「开放注册」)/ `home.redirectUrl`(后台「首页配置」→「首页跳转地址」) | **代码默认 = 低调态**:注册关闭(接口 403、入口全隐藏)、首页 307 到 `https://db.lokta.cn/`;生产不跑 initdb,新环境零配置即低调。要恢复常态:后台把「开放注册」打开、「首页跳转地址」清空(空串 = 显示门户首页,该键缺省反而是跳转)。开发 / CI / 测试栈靠 `init-system-config.sql` 种子置常态 |
+
+> 低调模式两开关(2026-12-23):发布后核对这两项的**库里现值**而不是看代码默认——生产库由历次后台保存写入,升级镜像不会改它们;换镜像后首页意外跳转或注册意外关闭,先查 `system_config` 这两行。
 
 ### 3.1 COS 对象的可读性
 

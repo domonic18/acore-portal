@@ -99,7 +99,16 @@ test.afterAll(async () => {
   await prisma.homeBanner.deleteMany({ where: { title: { startsWith: `e2ebanner${RUN}` } } });
   await prisma.product.deleteMany({ where: { slug: { startsWith: `${FEAT_PREFIX}-` } } });
   await prisma.productCategory.deleteMany({ where: { slug: `${FEAT_PREFIX}-cat` } });
-  await prisma.systemConfig.deleteMany({ where: { key: { startsWith: "home." } } });
+  // home.* 用后删除(回落 flatten 默认)——但 home.redirectUrl 的默认是「跳数据库站」
+  // (低调模式),删掉会让后续 spec 的 goto("/") 全部 302 出站;显式写回种子态空串
+  await prisma.systemConfig.deleteMany({
+    where: { key: { startsWith: "home.", not: "home.redirectUrl" } },
+  });
+  await prisma.systemConfig.upsert({
+    where: { key: "home.redirectUrl" },
+    create: { key: "home.redirectUrl", value: "" },
+    update: { value: "" },
+  });
   await prisma.$disconnect();
 });
 
@@ -482,7 +491,7 @@ test("轮播间隔:越界 422 呈现;配置 2 秒→首页按新间隔自动切�
   });
 
   await page.goto("/admin/home");
-  const carSection = page.locator("section").filter({ hasText: "轮播设置" });
+  const carSection = page.locator("section").filter({ hasText: "首页设置" });
   const intervalInput = page.getByLabel("轮播间隔(秒)");
   const saveBtn = carSection.getByRole("button", { name: "保存" });
   await expect(intervalInput).toBeEnabled();
@@ -514,6 +523,60 @@ test("轮播间隔:越界 422 呈现;配置 2 秒→首页按新间隔自动切�
     select: { value: true },
   });
   expect(row?.value).toBe("2");
+});
+
+/** 首页跳转(低调模式,2026-12-23):填地址 → / 307 出站且站点地图不列首页;留空 → 首页恢复 */
+test("首页跳转地址:填写 → / 307 到目标;留空 → 门户首页恢复", async ({ page }) => {
+  test.setTimeout(60_000);
+  await login(page, "m1admin", "adminpass123");
+  // 跳转态会让后续所有 spec 的 goto("/") 302 出站:失败兜底走保存接口写回(直写库不会刷新
+  // 服务端进程内配置缓存,afterAll 的 upsert 只管库值)
+  const restore = async () => {
+    await page.request.put("/api/admin/settings", {
+      data: { group: "home", values: { redirectUrl: "" } },
+    });
+  };
+
+  try {
+    await page.goto("/admin/home");
+    const carSection = page.locator("section").filter({ hasText: "首页设置" });
+    const redirectInput = page.getByTestId("settings-field-home-redirectUrl");
+    const saveBtn = carSection.getByRole("button", { name: "保存" });
+    await expect(redirectInput).toBeEnabled();
+    await expect(redirectInput).toHaveValue("");
+
+    // 填地址 → 保存 → GET / 不跟随重定向应得 307 + Location 出站
+    await redirectInput.fill("https://db.lokta.cn/");
+    await saveBtn.click();
+    await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();
+    const redirected = await page.request.get("/", { maxRedirects: 0 });
+    expect(redirected.status()).toBe(307);
+    expect(redirected.headers()["location"]).toBe("https://db.lokta.cn/");
+
+    // 跳转态首页只是 307 跳板,站点地图不再列「首页」(断言 /sitemap 页而非 sitemap.xml:
+    // next dev 会把 metadata 路由的输出缓存到文件变更为止,跳转态下请求一次会把无首页的
+    // 旧正文冻结给后面的 seo.spec;sitemap.xml 的跳转态口径由单测/集成测试守)
+    const siteMap = page.getByTestId("sitemap-groups");
+    await page.goto("/sitemap");
+    await expect(siteMap.locator('a[href="/forum"]')).not.toHaveCount(0);
+    await expect(siteMap.locator('a[href="/"]')).toHaveCount(0);
+
+    // 留空 → 保存 → 首页恢复渲染(用例内务必写回,后续 spec 依赖 goto("/"))
+    await page.goto("/admin/home");
+    await expect(redirectInput).toHaveValue("https://db.lokta.cn/");
+    await redirectInput.fill("");
+    await saveBtn.click();
+    await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();
+    const row = await prisma.systemConfig.findUnique({
+      where: { key: "home.redirectUrl" },
+      select: { value: true },
+    });
+    expect(row?.value).toBe("");
+    await page.goto("/");
+    await expect(page.getByTestId("home-grid")).toBeVisible();
+  } finally {
+    await restore();
+  }
 });
 
 test("纯图 banner:标题留空可保存,首页渲染图片无文字叠层(WP 原站首页顶部特色图形态)", async ({ page }) => {

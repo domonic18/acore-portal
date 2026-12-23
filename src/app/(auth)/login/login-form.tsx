@@ -10,9 +10,11 @@ import { safeNextPath } from "@/lib/safe-redirect";
 export default function LoginForm({
   captchaEnabled,
   captchaAppId,
+  registerEnabled,
 }: {
   captchaEnabled: boolean;
   captchaAppId: string;
+  registerEnabled: boolean;
 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -104,9 +106,11 @@ export default function LoginForm({
         <a href="/forgot-password" className="hover:text-link">
           忘记密码?
         </a>
-        <a href="/register" className="hover:text-link">
-          没有账号?注册
-        </a>
+        {registerEnabled && (
+          <a href="/register" className="hover:text-link">
+            没有账号?注册
+          </a>
+        )}
       </div>
     </form>
   );
