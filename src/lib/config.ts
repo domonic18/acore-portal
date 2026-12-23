@@ -111,6 +111,16 @@ const configSchema = z.object({
       cdnBase: z.string().url(),
     })
     .optional(),
+  // Cloudflare R2(S3 兼容对象存储):bucket 为开关——空=未配置(整组不生效)。
+  // 与 COS 组并存;备份存储分派 R2 优先(R2 未配置回落 COS,见 scripts/cron/backup-storage.ts)
+  r2: z
+    .object({
+      endpoint: z.string().url(),
+      bucket: z.string().min(1),
+      accessKeyId: z.string().min(1),
+      secretAccessKey: z.string().min(1),
+    })
+    .optional(),
   // 服务器状态人工项(M3 US6;p15 字段二分):键缺省按 enabled=true/maintenance=false
   status: z.object({
     enabled: z.boolean(),
@@ -310,6 +320,14 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
           secretId: flat["cos.secretId"],
           secretKey: flat["cos.secretKey"],
           cdnBase: flat["cos.cdnBase"],
+        }
+      : undefined,
+    r2: flat["r2.bucket"]
+      ? {
+          endpoint: flat["r2.endpoint"] ?? "",
+          bucket: flat["r2.bucket"],
+          accessKeyId: flat["r2.accessKeyId"] ?? "",
+          secretAccessKey: flat["r2.secretAccessKey"] ?? "",
         }
       : undefined,
     status: {
