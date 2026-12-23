@@ -54,6 +54,8 @@ const CAPTCHA_E2E: Record<string, string> = {
  */
 const SECURITY_E2E: Record<string, string> = {
   "security.trustedProxyHops": "0",
+  // 注册总闸(低调模式):代码默认关闭,E2E 注册链路与前台「注册」入口断言须显式开放
+  "security.registerEnabled": "true",
   "security.loginGlobalMaxPerMin": "6000",
   "security.loginIpSoftFails": "1000",
   "security.loginIpMaxFails": "5000",
@@ -73,6 +75,9 @@ const SECURITY_E2E: Record<string, string> = {
   "security.artviewArticleWindowSec": "600",
   // 埋点上报限速:E2E 全部请求落「未知 IP」共享桶,须放宽
   "security.trackUnknownIpMaxPerMin": "100000",
+  // 低调模式两开关(2026-12-23):代码默认 = 低调态(首页跳数据库站、注册关闭),
+  // E2E 有 45+ 处 goto("/") 与三条注册链路 ⇒ 强制置回常态,不吃库里残留值
+  "home.redirectUrl": "",
 };
 
 /** 播种路由映射与系统配置(幂等;pre-seed 与 globalSetup 共用) */
