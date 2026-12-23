@@ -18,12 +18,13 @@ import { FeaturedBadge } from "@/components/forum/thread-badge";
 import { SiteSidebar } from "@/components/site/sidebar/site-sidebar";
 import { getSidebarView } from "@/server/services/sidebar/view";
 import { getServerSession } from "@/server/session-guard";
+import { canAccessShop } from "@/server/services/shared/user-group";
 
 import { HomeSearch } from "./home-search";
 
 /**
  * 首页(2026-10 与 ardot 设计稿 p01 对齐):顶部通栏搜索条;左栏=轮播+最近成就嵌入;
- * 右栏=快捷入口/服务器状态(含当前阶段)/最新公告 5/精选商品(登录可见,口径同顶部菜单),
+ * 右栏=快捷入口/服务器状态(含当前阶段)/最新公告 5/精选商品(仅赞助者组/管理员可见,口径同顶部菜单),
  * 尾部接侧栏(home 类型仅 QQ 群卡;积分显示在页头头像下拉,2026-11-05 收敛)。
  * 轮播空物料回落默认 hero 图(区域不留白),成就 iframe url 空=隐藏;/admin 改动即时生效。
  */
@@ -31,12 +32,12 @@ import { HomeSearch } from "./home-search";
 /**
  * 快捷入口(设计稿 qlinks 六行,对齐生产原站链接):下载项走教程页锚点,
  * 高清端/解压/登录问题/补丁生效已升格为静态页(硬核模式同),插件教程仍落文章详情页。
- * authOnly=登录可见(与顶部菜单 SITE_NAV 同口径:积分商店对游客隐藏);
+ * authOnly=登录可见;sponsorOnly=仅赞助者组/管理员可见(积分商店用户组门,与顶部菜单同口径);
  * external=站外链接(游戏数据库,与页头导航同源常量,新标签打开)。
  */
 const QUICK_LINKS: {
   title: string;
-  links: { label: string; href: string; authOnly?: boolean; external?: boolean }[];
+  links: { label: string; href: string; authOnly?: boolean; sponsorOnly?: boolean; external?: boolean }[];
 }[] = [
   {
     title: "项目简介",
@@ -83,7 +84,7 @@ const QUICK_LINKS: {
     links: [
       { label: "游戏数据库", href: WOWDB_BASE_URL, external: true },
       { label: "英雄榜", href: "/hardcore" },
-      { label: "积分商店", href: "/shop", authOnly: true },
+      { label: "积分商店", href: "/shop", authOnly: true, sponsorOnly: true },
       { label: "开发日志", href: "/devlog" },
       { label: "Bug反馈", href: "/forum" },
     ],
@@ -105,6 +106,10 @@ export default async function HomePage() {
     listHighlightedForumThreads(5),
     getSidebarView("home"),
   ]);
+  // 积分商城用户组门:快捷入口与精选商品区只对赞助者组 / 管理员显示(与页头菜单同口径)
+  const shopAccess = session
+    ? await canAccessShop({ userId: BigInt(session.userId), role: session.role })
+    : false;
   const banners = activeBanners.map((b) => ({
     id: b.id.toString(),
     title: b.title,
@@ -133,7 +138,7 @@ export default async function HomePage() {
                   <p className="text-base font-semibold leading-6 text-highlight">{row.title}</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-ui leading-6">
                     {row.links
-                      .filter((l) => session || !l.authOnly)
+                      .filter((l) => (session || !l.authOnly) && (shopAccess || !l.sponsorOnly))
                       .map((l, i) => (
                       <span key={l.label} className="whitespace-nowrap">
                         {i > 0 && <span className="mx-1 text-separator">|</span>}
@@ -208,8 +213,8 @@ export default async function HomePage() {
             )}
           </section>
 
-          {/* 精选商品:登录可见(口径同顶部菜单,游客不显示;2026-11-10 用户反馈) */}
-          {session && (
+          {/* 精选商品:仅赞助者组 / 管理员可见(口径同顶部菜单;2026-11-10 用户反馈) */}
+          {shopAccess && (
             <section className="rounded-2xl border border-line bg-panel p-5">
               <SectionHeader title="精选商品" moreHref="/shop" moreLabel="积分商店 →" />
               {featuredProducts.length === 0 ? (

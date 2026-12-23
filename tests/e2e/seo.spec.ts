@@ -106,6 +106,7 @@ test.describe("US6 SEO(T035/T036,SC-309)", () => {
       "Disallow: /admin",
       "Disallow: /account",
       "Disallow: /api",
+      "Disallow: /shop",
       "Disallow: /cart",
       "Disallow: /checkout",
       `Sitemap: ${base}/sitemap.xml`,
@@ -123,7 +124,6 @@ test.describe("US6 SEO(T035/T036,SC-309)", () => {
       "/",
       "/progression",
       "/forum",
-      "/shop",
       "/online",
       "/online-players",
       "/playermap",
@@ -156,7 +156,9 @@ test.describe("US6 SEO(T035/T036,SC-309)", () => {
 
     expect(body).toContain(`<loc>${base}/post/${POST_OK}</loc>`);
     expect(body, "文章条目带 lastmod").toContain("<lastmod>");
-    expect(body).toContain(`<loc>${base}/shop/${SKU_OK}</loc>`);
+    // 积分商城有用户组门(非赞助者 307 出站),上架商品页同样不列
+    expect(body).not.toContain(`<loc>${base}/shop/`);
+    expect(body).not.toContain(SKU_OK);
     expect(body).toContain(`<loc>${base}/forum/${BOARD_SLUG}</loc>`);
     expect(body).toContain(`<loc>${base}/forum/thread/${threadOkId}</loc>`);
   });
@@ -169,7 +171,7 @@ test.describe("US6 SEO(T035/T036,SC-309)", () => {
     expect(body).not.toContain(SKU_UNLISTED);
     expect(body, "draft 内容页不收录").not.toContain(`/${PAGE_DRAFT}`);
     expect(body).not.toContain(`/forum/thread/${threadClosedId}`);
-    for (const banned of ["/admin", "/account", "/api", "/cart", "/checkout"]) {
+    for (const banned of ["/admin", "/account", "/api", "/shop", "/cart", "/checkout"]) {
       expect(body, banned).not.toContain(`<loc>${base}${banned}`);
     }
   });

@@ -51,6 +51,8 @@ test.afterAll(async () => {
     await prisma.mailOutbox.deleteMany({ where: { relatedUserId: user.id } });
     await prisma.pointTransaction.deleteMany({ where: { userId: user.id } });
     await prisma.pointAccount.deleteMany({ where: { userId: user.id } });
+    // 手调 +50 跨过赞助者阈值 ⇒ 自动入组,成员行先于用户删除(外键 Restrict)
+    await prisma.userGroupMember.deleteMany({ where: { userId: user.id } });
     await prisma.user.delete({ where: { id: user.id } });
   }
   await prisma.$executeRaw`

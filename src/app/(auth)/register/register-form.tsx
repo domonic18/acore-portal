@@ -6,13 +6,15 @@ import { SiteInput } from "@/components/ui/site-input";
 import { errorMessage, requestJson } from "@/lib/api-client";
 import { USERNAME_PATTERN } from "@/constants/session";
 
-/** 注册页无密码输入(FR-005):激活链接设密 */
+/** 注册页无密码输入(FR-005):激活链接设密;关闸期凭临时注册链接 inviteCode 放行 */
 export default function RegisterForm({
   captchaEnabled,
   captchaAppId,
+  inviteCode,
 }: {
   captchaEnabled: boolean;
   captchaAppId: string;
+  inviteCode?: string;
 }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -36,6 +38,7 @@ export default function RegisterForm({
         body: JSON.stringify({
           username,
           email,
+          ...(inviteCode ? { invitation_code: inviteCode } : {}),
           captchaTicket: captcha.ticket,
           captchaRandstr: captcha.randstr,
         }),
@@ -61,6 +64,11 @@ export default function RegisterForm({
           <p className="text-xs text-muted">
             用户名即游戏账号名,仅限 2-32 位字母、数字或下划线(不支持中文),两端同密;下次登录可用用户名或邮箱。
           </p>
+          {inviteCode && (
+            <p className="text-xs text-body" role="status">
+              当前访问来自临时注册链接:15 分钟内提交有效,仅可使用一次;注册后的邮件激活不受时限。
+            </p>
+          )}
           <label className="flex flex-col gap-1 text-sm">
             用户名
             <SiteInput

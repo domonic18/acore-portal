@@ -42,6 +42,13 @@ enum InvitationStatus {
   @@map("invitation_status")
 }
 
+enum UserGroupSource {
+  auto // 手调累计入账满阈值自动入组
+  manual // 后台手动添加
+
+  @@map("user_group_source")
+}
+
 enum PointTxType {
   register_reward // 注册奖励(存量 ref: registration)
   badge_reward // 徽章授予(存量 ref: badge_reward)
@@ -190,6 +197,7 @@ model User {
   forumThreadsAuthored ForumThread[] @relation("ForumThreadAuthor")
   forumPostsAuthored   ForumPost[]   @relation("ForumPostAuthor")
   notifications      Notification[]
+  groupMemberships   UserGroupMember[]
 
   @@index([createdAt])
   @@map("user")
@@ -247,6 +255,37 @@ model InvitationCodeUse {
 
   @@unique([codeId, userId])
   @@map("invitation_code_use")
+}
+
+/// 用户组(目前只有「赞助者」一组 = 积分商城的准入用户组门;成员资格粘性,不随积分消耗自动移出)
+model UserGroup {
+  id        BigInt   @id @default(autoincrement())
+  key       String   @unique @db.VarChar(32) // constants/user-group USER_GROUP_KEY
+  name      String   @db.VarChar(64)
+  remark    String?  @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members UserGroupMember[]
+
+  @@map("user_group")
+}
+
+/// 用户组成员;被手动移除的用户不会再自动入组(自动入组只在累计手调入账「跨过」阈值时触发)
+model UserGroupMember {
+  id        BigInt          @id @default(autoincrement())
+  groupId   BigInt          @map("group_id")
+  userId    BigInt          @map("user_id")
+  source    UserGroupSource
+  joinedAt  DateTime        @default(now()) @map("joined_at")
+  createdBy BigInt?         @map("created_by") // 手动添加时的操作管理员
+
+  group UserGroup @relation(fields: [groupId], references: [id])
+  user  User      @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("user_group_member")
 }
 
 /// 积分余额(缓存,可由流水重算,宪法 III)
