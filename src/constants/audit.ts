@@ -30,6 +30,8 @@ export const AUDIT_ACTION = {
   SOAP_ATTEMPT: "soap_attempt",
   INVITATION_GENERATED: "invitation_codes_generated",
   INVITATION_DISABLED: "invitation_code_disabled",
+  /** 临时注册链接(关闸期放行通道):payload 只记 invitationCodeId+过期时刻,不记码值 */
+  INVITATION_TEMP_LINK_GENERATED: "invitation_temp_link_generated",
   EMAIL_CHANGE_CONFIRMED: "email_change_confirmed",
   /** M2 积分手调(US5 后台;payload 含调整前后余额) */
   POINTS_ADJUST: "points_adjust",
