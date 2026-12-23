@@ -99,7 +99,16 @@ test.afterAll(async () => {
   await prisma.homeBanner.deleteMany({ where: { title: { startsWith: `e2ebanner${RUN}` } } });
   await prisma.product.deleteMany({ where: { slug: { startsWith: `${FEAT_PREFIX}-` } } });
   await prisma.productCategory.deleteMany({ where: { slug: `${FEAT_PREFIX}-cat` } });
-  await prisma.systemConfig.deleteMany({ where: { key: { startsWith: "home." } } });
+  // home.* 用后删除(回落 flatten 默认)——但 home.redirectUrl 的默认是「跳数据库站」
+  // (低调模式),删掉会让后续 spec 的 goto("/") 全部 302 出站;显式写回种子态空串
+  await prisma.systemConfig.deleteMany({
+    where: { key: { startsWith: "home.", not: "home.redirectUrl" } },
+  });
+  await prisma.systemConfig.upsert({
+    where: { key: "home.redirectUrl" },
+    create: { key: "home.redirectUrl", value: "" },
+    update: { value: "" },
+  });
   await prisma.$disconnect();
 });
 
@@ -482,7 +491,7 @@ test("轮播间隔:越界 422 呈现;配置 2 秒→首页按新间隔自动切�
   });
 
   await page.goto("/admin/home");
-  const carSection = page.locator("section").filter({ hasText: "轮播设置" });
+  const carSection = page.locator("section").filter({ hasText: "首页设置" });
   const intervalInput = page.getByLabel("轮播间隔(秒)");
   const saveBtn = carSection.getByRole("button", { name: "保存" });
   await expect(intervalInput).toBeEnabled();
@@ -514,6 +523,45 @@ test("轮播间隔:越界 422 呈现;配置 2 秒→首页按新间隔自动切�
     select: { value: true },
   });
   expect(row?.value).toBe("2");
+});
+
+/** 首页跳转(低调模式,2026-12-23):填地址 → / 307 出站且 sitemap 不列首页;留空 → 首页恢复 */
+test("首页跳转地址:填写 → / 307 到目标;留空 → 门户首页恢复", async ({ page }) => {
+  test.setTimeout(60_000);
+  await login(page, "m1admin", "adminpass123");
+
+  await page.goto("/admin/home");
+  const carSection = page.locator("section").filter({ hasText: "首页设置" });
+  const redirectInput = page.getByTestId("settings-field-home-redirectUrl");
+  const saveBtn = carSection.getByRole("button", { name: "保存" });
+  await expect(redirectInput).toBeEnabled();
+  await expect(redirectInput).toHaveValue("");
+
+  // 填地址 → 保存 → GET / 不跟随重定向应得 307 + Location 出站
+  await redirectInput.fill("https://db.lokta.cn/");
+  await saveBtn.click();
+  await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();
+  const redirected = await page.request.get("/", { maxRedirects: 0 });
+  expect(redirected.status()).toBe(307);
+  expect(redirected.headers()["location"]).toBe("https://db.lokta.cn/");
+  // 跳转态首页只是 307 跳板,sitemap.xml 不再列首页(loc 前缀取 app.url)
+  const appUrl =
+    (await prisma.systemConfig.findUnique({ where: { key: "app.url" } }))?.value ??
+    "http://localhost:3000";
+  const sitemap = await (await page.request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain(`<loc>${appUrl.replace(/\/+$/, "")}/</loc>`);
+
+  // 留空 → 保存 → 首页恢复渲染(用例内务必写回,后续 spec 依赖 goto("/"))
+  await redirectInput.fill("");
+  await saveBtn.click();
+  await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();
+  const row = await prisma.systemConfig.findUnique({
+    where: { key: "home.redirectUrl" },
+    select: { value: true },
+  });
+  expect(row?.value).toBe("");
+  await page.goto("/");
+  await expect(page.getByTestId("home-grid")).toBeVisible();
 });
 
 test("纯图 banner:标题留空可保存,首页渲染图片无文字叠层(WP 原站首页顶部特色图形态)", async ({ page }) => {

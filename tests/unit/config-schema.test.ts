@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildConfigFromRows } from "@/lib/config";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
 const BASE_ROWS: [string, string][] = [
@@ -180,6 +181,21 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
     expect(() => buildConfigFromRows(rows(["appearance.logoUrl", "javascript:alert(1)"]))).toThrow(
       /system_config 配置校验失败/,
     );
+  });
+
+  /** 低调模式首页跳转(2026-12-23):缺省 = 数据库站;空串是显式「显示门户首页」,不能被吞回默认 */
+  it("home.redirectUrl 缺省=WOWDB_BASE_URL;空串保持空串;非法协议校验失败", () => {
+    expect(buildConfigFromRows(rows()).home.redirectUrl).toBe(WOWDB_BASE_URL);
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", ""])).home.redirectUrl,
+    ).toBe("");
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", "https://db.lokta.cn/"])).home
+        .redirectUrl,
+    ).toBe("https://db.lokta.cn/");
+    expect(() =>
+      buildConfigFromRows(rows(["home.redirectUrl", "javascript:alert(1)"])),
+    ).toThrow(/system_config 配置校验失败/);
   });
 
   it("backup 键缺省时整组为 undefined;retentionDays=0 合法", () => {

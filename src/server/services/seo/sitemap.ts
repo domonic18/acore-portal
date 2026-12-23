@@ -17,9 +17,11 @@ export const SITEMAP_THREAD_LIMIT = 5000;
 
 export type SitemapEntry = { path: string; lastModified?: Date };
 
-/** 固定路由(次序即输出次序;均为代码持有的路由段,非 content_page 内容页) */
+/** 低调模式开关:注册总闸 + 首页跳转(配置不可用按低调态降级:注册入口不列、首页不列) */
+export type SitemapFlags = { registerEnabled: boolean; homeRedirect: boolean };
+
+/** 固定路由(次序即输出次序;均为代码持有的路由段,非 content_page 内容页;不含 "/") */
 export const SITEMAP_FIXED_PATHS: readonly string[] = [
-  "/",
   "/announcements",
   "/news",
   "/guides",
@@ -29,8 +31,22 @@ export const SITEMAP_FIXED_PATHS: readonly string[] = [
   ...TOOL_PAGES.map((t) => t.path),
 ];
 
+/** 固定路由含首页:首页跳转态下 "/" 只是 307 跳板,不是可收录的内容页 */
+export function sitemapFixedPaths(flags: SitemapFlags): readonly string[] {
+  return [...(flags.homeRedirect ? [] : ["/"]), ...SITEMAP_FIXED_PATHS];
+}
+
+async function sitemapFlags(): Promise<SitemapFlags> {
+  return getConfig()
+    .then((c) => ({
+      registerEnabled: c.security.registerEnabled,
+      homeRedirect: c.home.redirectUrl !== "",
+    }))
+    .catch(() => ({ registerEnabled: false, homeRedirect: true }));
+}
+
 export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
-  const [articles, products, boards, threads, pages] = await Promise.all([
+  const [articles, products, boards, threads, pages, flags] = await Promise.all([
     prisma.article.findMany({
       where: { status: "published" },
       select: { slug: true, updatedAt: true },
@@ -56,10 +72,11 @@ export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
       select: { slug: true, updatedAt: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     }),
+    sitemapFlags(),
   ]);
 
   return [
-    ...SITEMAP_FIXED_PATHS.map((path) => ({ path })),
+    ...sitemapFixedPaths(flags).map((path) => ({ path })),
     ...pages.map((p) => ({ path: `/${p.slug}`, lastModified: p.updatedAt })),
     ...articles.map((a) => ({ path: `/post/${a.slug}`, lastModified: a.updatedAt })),
     ...products.map((p) => ({ path: `/shop/${p.slug}` })),
@@ -105,18 +122,15 @@ const FIXED_GROUPS: readonly SiteMapGroup[] = [
   },
 ];
 
-/** 低调模式开关(配置不可用按低调态降级:注册入口不列) */
-async function sitemapFlags(): Promise<{ registerEnabled: boolean }> {
-  return getConfig()
-    .then((c) => ({ registerEnabled: c.security.registerEnabled }))
-    .catch(() => ({ registerEnabled: false }));
-}
-
-/** 固定分组按开关过滤(纯函数):注册总闸关闭时「帮助与规则」不出「注册账号」 */
-export function filterFixedGroups(flags: { registerEnabled: boolean }): SiteMapGroup[] {
+/** 固定分组按开关过滤(纯函数):注册总闸关闭时「帮助与规则」不出「注册账号」;
+ *  首页跳转态「主要栏目」不出「首页」 */
+export function filterFixedGroups(flags: SitemapFlags): SiteMapGroup[] {
+  const hidden = new Set<string>();
+  if (!flags.registerEnabled) hidden.add("/register");
+  if (flags.homeRedirect) hidden.add("/");
   return FIXED_GROUPS.map((g) => ({
     ...g,
-    links: g.links.filter((l) => flags.registerEnabled || l.href !== "/register"),
+    links: g.links.filter((l) => !hidden.has(l.href)),
   }));
 }
 
