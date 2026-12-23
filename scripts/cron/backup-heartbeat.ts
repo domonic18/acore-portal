@@ -1,5 +1,6 @@
 /**
- * 备份心跳检查(cron):读 COS 备份清单,判业务库备份是否在预期窗口内完成。
+ * 备份心跳检查(cron):读备份存储里的清单(R2 优先,未配置回落 COS),
+ * 判业务库备份是否在预期窗口内完成。
  *
  * 与备份脚本分离:备份脚本「成功」不等于「按时跑过」——crontab 没挂、容器起不来、
  * 脚本被改坏,都可能让备份静默不跑。本脚本读清单里的最新完成时刻,
@@ -15,7 +16,7 @@ import {
   latestManifestEntry,
   type BackupManifest,
 } from "./backup-lib";
-import { createCosClient, getBuffer, type CosCredentials } from "./backup-cos";
+import { requireBackupStorage } from "./backup-storage";
 import { describeAlert, sendOpsAlert } from "./ops-alert";
 import { BACKUP_MANIFEST_KEY } from "../../src/constants/backup";
 
@@ -31,17 +32,9 @@ async function main() {
     rawTarget === BACKUP_TARGET.wpLegacy ? BACKUP_TARGET.wpLegacy : BACKUP_TARGET.business;
 
   const cfg = await getConfig();
-  const cos = cfg.cos;
-  if (!cos) throw new Error("COS 未配置(system_config 缺 cos.* 键组),心跳检查不可用");
-  const creds: CosCredentials = {
-    bucket: cos.bucket,
-    region: cos.region,
-    secretId: cos.secretId,
-    secretKey: cos.secretKey,
-  };
-  const client = createCosClient(creds);
+  const storage = requireBackupStorage(cfg, "心跳检查");
 
-  const buf = await getBuffer(client, creds, BACKUP_MANIFEST_KEY);
+  const buf = await storage.getBuffer(BACKUP_MANIFEST_KEY);
   let manifest: BackupManifest = emptyManifest();
   if (buf) {
     try {

@@ -195,7 +195,7 @@ docker compose --env-file .env.prod -f docker/docker-compose.prod.yml \
 | 邮件 | `smtp.host/port/user/password/from` | 真实 SMTP 账号 |
 | 游戏库 | `gamedb.auth/characters/world/eluna` | 真实游戏库连接串(只读,勿写 DDL) |
 | 商城/游戏通道 | `soap.url` + SOAP 账号 | 真实 worldserver 的 SOAP 端点 |
-| 对象存储 | COS 桶/CDN | 生产桶(COS 未配时媒体落本地 `workspace/uploads` 兜底) |
+| 对象存储 | COS 桶/CDN(媒体);备份归档可配 R2(`r2.*`,R2 优先承载) | 生产桶(COS 未配时媒体落本地 `workspace/uploads` 兜底;R2/COS 皆未配 ⇒ 备份不可用,心跳报缺) |
 | 主题 | `theme.active` + 两套主题的背景图 | `tbc` / `wlk` |
 | 低调模式 | `security.registerEnabled`(后台「安全」→「开放注册」)/ `home.redirectUrl`(后台「首页配置」→「首页跳转地址」)/ `home.siteRedirect` + `home.siteRedirectAllow`(同卡片「全站跳转」「不跳转的路径」) | **代码默认 = 低调态**:注册关闭(接口 403、入口全隐藏)、首页 307 到 `https://db.lokta.cn/`、**全站顶层跳转开**——除后台 `/admin`、登录相关页(登录 / 注册 / 找回 / 重置密码)与默认白名单(论坛 / 资讯 / 文章详情 / 账号中心)外,所有页面打开即 307 到跳转地址;生产不跑 initdb,新环境零配置即低调。要恢复常态:后台把「开放注册」打开、「首页跳转地址」清空(空串 = 显示门户首页,该键缺省反而是跳转)、或只关「全站跳转」开关(首页跳转地址仍单独生效);「不跳转的路径」按英文逗号分隔的路径前缀填写(含子路径)。开发 / CI / 测试栈靠 `init-system-config.sql` 种子置常态 |
 

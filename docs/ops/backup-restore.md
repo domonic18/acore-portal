@@ -2,17 +2,22 @@
 
 > 备份范围:**门户站点侧**(业务库 + WP 存量存档库)。游戏四库由游戏侧部署工程每日备份,
 > 不在本机制内(本仓不重复备份,也不承担游戏库的恢复责任)。
-> 配置分域(宪法 VI):COS 凭据、保留天数、告警通道全部存业务库 `system_config`,
-> 不入 env、不入文档、不入日志;后台「设置」页可视管理(保存即热生效)。
+> 配置分域(宪法 VI):对象存储凭据(`cos.*` / `r2.*`)、保留天数、告警通道全部存业务库
+> `system_config`,不入 env、不入文档、不入日志;后台「设置」页可视管理(保存即热生效)。
+>
+> **存储通道 R2 优先(2026-12-23 境外化)**:`r2.bucket` 非空即整组生效并承载备份归档
+> (S3 API),未配置回落 COS,两者皆缺则备份不可用(心跳报缺);分派唯一入口
+> `scripts/cron/backup-storage.ts`。不做双写——切换目标后旧目标历史清单不可见,
+> 由心跳超阈值告警暴露。
 
 ## 1. 备份范围与产物
 
-| 对象 | 源 schema | 产物(COS `backups/db/`) | 频率 |
+| 对象 | 源 schema | 产物(对象存储 `backups/db/`) | 频率 |
 |---|---|---|---|
 | 门户业务库 | `DATABASE_URL` 指向的库(生产 `acore_portal`) | `lokta-business-{yyyyMMdd}.sql.gz` | 每日 03:30 |
 | WP 存量存档库 | `wp_legacy` | `lokta-wp-legacy-{yyyyMMdd}.sql.gz` | **一次性**(存量已冻结,不再定期重备) |
 
-- 备份对象默认私有(COS 桶级 ACL 为 private),访问只走 SDK 签名;不与媒体对象混用前缀。
+- 备份对象默认私有(COS 桶级 ACL / R2 桶默认无公开访问),访问只走签名请求;不与媒体对象混用前缀。
 - dump 参数:`mysqldump --single-transaction --routines --triggers --events --no-tablespaces`
   (InnoDB 一致性快照、不锁表;`--no-tablespaces` 规避 MySQL 8 非特权账号的 PROCESS 权限报错),
   外加目标各自的 `--ignore-table` 排除表(见下)。
@@ -33,7 +38,7 @@
 
 ## 2. 执行链路(宿主 → 容器)
 
-宿主既没有 mysql client(不能 dump),也没有 node_modules 与 COS SDK(不能上传),
+宿主既没有 mysql client(不能 dump),也没有 node_modules 与对象存储 SDK(不能上传),
 因此职责必须按容器切开,合并成一个脚本必然缺依赖:
 
 ```
@@ -62,7 +67,7 @@
 2. gzip 可完整解开(CRC 校验过、截断即失败);
 3. dump 尾部有 mysqldump 完成标记(`-- Dump completed on`);
 4. dump 覆盖源库**全部基础表**(逐表比对 information_schema;比对基线已剔除排除表);
-5. COS 对象大小与本地一致(`headObject` 回读),且清单写入成功。
+5. 对象大小与本地一致(HEAD 回读),且清单写入成功。
 
 任一不满足 ⇒ **不写清单**(避免坏备份混进台账)+ 已上传对象删除 + 告警 + 退出码非零。
 
@@ -110,7 +115,7 @@ BACKUP_TARGETS=wp-legacy /home/ubuntu/acore-portal/scripts/cron/backup-run.sh
 - **降级口径**:通道未启用/未配置/故障时,备份流程照常执行,只记日志——
   告警坏掉绝不能连带备份失败(与商城发货通道同一口径)。
 
-## 5. COS 桶生命周期(兜底清理)
+## 5. 桶生命周期(兜底清理)
 
 脚本保留期是策略,桶生命周期是兜底:脚本挂了不跑时,桶自己按规则删旧对象。
 兜底线(365 天)必须 ≥ 后台保留期上限(同样 365 天),否则设置会「说谎」。
@@ -135,15 +140,16 @@ docker exec <web 容器> node_modules/.bin/tsx --conditions=react-server \
 ```
 
 凭据取 `system_config` 的 `cos.*`(与备份脚本同源),不入命令行。
+(R2 模式下兜底生命周期改在 Cloudflare 控制台按同一前缀配置,口径不变:兜底线 ≥ 策略上限。)
 
 ## 6. 恢复演练(非生产机)
 
-演练在**非生产机**跑,不碰生产库:下载 COS 上最新备份 → 恢复进一次性 MySQL 容器 →
+演练在**非生产机**跑,不碰生产库:下载备份存储(R2 优先,回落 COS)上的最新备份 → 恢复进一次性 MySQL 容器 →
 逐表核对行数 → 销毁容器。
 
 ```bash
 DATABASE_URL="mysql://…/acore_portal" npx tsx --conditions=react-server \
-  scripts/cron/backup-drill.ts --target business [--bucket <COS 桶名>]
+  scripts/cron/backup-drill.ts --target business [--bucket <COS 桶名,仅 COS 模式生效>]
 ```
 
 判据:恢复后基础表数 = 清单记录表数,且各锚点表行数与备份清单逐项一致。
@@ -156,7 +162,7 @@ DATABASE_URL="mysql://…/acore_portal" npx tsx --conditions=react-server \
 手工恢复(演练脚本之外的兜底路径):
 
 ```bash
-# 1) 从 COS 下载目标日期的备份(SDK 签名或腾讯云 coscli)
+# 1) 从备份存储下载目标日期的备份(SDK 签名;COS 可用腾讯云 coscli,R2 可用 aws cli)
 #    例:backups/db/lokta-business-20261115.sql.gz
 gunzip lokta-business-20261115.sql.gz
 
@@ -223,7 +229,7 @@ mysql -h <host> -u <user> -p <业务库名> < scripts/ops/rebuild-fulltext-index
 「备份存在」不等于「备份可恢复」,只有行数对得上才算通过。
 
 演练前提(**备份制品桶必须是私有读**):备份对象含用户口令散列等敏感数据,
-落在公开读的桶里等于裸奔。落地前确认 `cos.bucket` 指向的桶 ACL 为 private;
+落在公开读的桶里等于裸奔。落地前确认备份桶为私有(COS 桶 ACL private / R2 桶不开公开访问);
 公开读的桶(测试环境用的那种)只可用于流程自检,不得承载正式备份。
 
 ### 生产侧落地现状(2026-11-15)
