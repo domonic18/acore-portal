@@ -72,7 +72,7 @@ export type RegisterOutcome =
 /** 邀请码不可用(关闸期放行通道):站点事务内抛出回滚,调用方按统一文案 403,不区分原因防探测 */
 class InviteCodeRejected extends Error {}
 
-/** 站点侧整体回收(注册失败补偿/占位过期回收):无外键残留 */
+/** 站点侧整体回收(注册失败补偿/占位过期回收):无外键残留(含邀请码 use 行,FK Restrict) */
 async function purgeSiteUser(userId: bigint): Promise<void> {
   await prisma.$transaction([
     prisma.userToken.deleteMany({ where: { userId } }),
@@ -81,6 +81,8 @@ async function purgeSiteUser(userId: bigint): Promise<void> {
     prisma.mailOutbox.deleteMany({ where: { relatedUserId: userId } }),
     // 注册奖励同事务派生的站内信一并回收(M4 US3 账本挂钩副作用)
     prisma.notification.deleteMany({ where: { userId } }),
+    // 关闸期邀请码核销记录:行随用户回收,码计数由调用方按需释放
+    prisma.invitationCodeUse.deleteMany({ where: { userId } }),
     prisma.user.delete({ where: { id: userId } }),
   ]);
 }
@@ -211,16 +213,13 @@ export async function registerAccount(
       ...srp6MakeRegistrationData(username, randomBytes(32).toString("hex")),
     });
   } catch (err) {
-    // 跨库失败→站点侧整体补偿,0 半成品(SC-004);邀请码核销一并释放回可再用
+    // 跨库失败→站点侧整体补偿,0 半成品(SC-004);use 行随 purge 回收,这里只释放码计数
     await purgeSiteUser(userId);
     if (inviteCodeId !== null) {
-      await prisma.$transaction([
-        prisma.invitationCodeUse.deleteMany({ where: { codeId: inviteCodeId, userId } }),
-        prisma.invitationCode.updateMany({
-          where: { id: inviteCodeId, usedCount: { gt: 0 } },
-          data: { usedCount: { decrement: 1 } },
-        }),
-      ]);
+      await prisma.invitationCode.updateMany({
+        where: { id: inviteCodeId, usedCount: { gt: 0 } },
+        data: { usedCount: { decrement: 1 } },
+      });
     }
     await writeAudit({
       category: AUDIT_CATEGORY.SECURITY,
