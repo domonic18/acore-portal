@@ -1,6 +1,6 @@
 /**
  * 站点主题(2026-11-06 主题系统;2026-12-20 T2 改为「主题 = 数据」):
- * 两套色板 TBC(暖,原观感)/ WLK(冷),由 <html data-theme> 选择,
+ * 三套色板 TBC(暖金)/ WLK 前夕(暮紫,过渡)/ WLK(冰青),由 <html data-theme> 选择,
  * 后台「站点主题」切换,保存即热生效(system_config theme.active)。
  *
  * 色值 / 字号 / 字体 / 文案的单表在 ./themes(THEME_IDS / ThemeId 亦由它导出),

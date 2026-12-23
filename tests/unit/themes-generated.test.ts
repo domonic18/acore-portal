@@ -130,7 +130,7 @@ function contrast(fg: string, bg: string): number {
  * 须 ≥ 3;新主题填表时在此红灯,比上线后靠人眼兜底便宜。
  */
 describe("主题表 → 文字对比度(WCAG AA)", () => {
-  /** 正文级文字 × 底色(两套主题的全部主消费面) */
+  /** 正文级文字 × 底色(各主题的全部主消费面) */
   const TEXT_PAIRS: [fg: ThemeColorRole, bg: ThemeColorRole][] = [
     ["foreground", "page"],
     ["foreground", "panel-strong"],

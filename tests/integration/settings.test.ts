@@ -612,7 +612,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/background.jpg");
   });
 
-  it("切到 wlk + 配两套主题素材 → 落库热生效;视图与 getActiveTheme 同步", async () => {
+  it("切到 wlk + 配各主题素材 → 落库热生效;视图与 getActiveTheme 同步(含连字符 id 的 wlk-eve)", async () => {
     const result = await saveGroup(
       "theme",
       {
@@ -620,6 +620,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
         "tbc.headerBackgroundUrl": "/images/tbc-head.svg",
         "tbc.pageBackgroundUrl": "/images/tbc-page.svg",
         "tbc.panelBackgroundUrl": "/images/tbc-panel.svg",
+        "wlk-eve.logoUrl": "/images/eve-logo.svg",
         "wlk.logoUrl": "/images/wlk-logo.svg",
         "wlk.headerBackgroundUrl": "/images/wlk-head.svg",
         "wlk.pageBackgroundUrl": "/images/wlk-page.svg",
@@ -634,6 +635,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     expect(view.theme.active).toBe("wlk");
     expect(view.theme.assets.tbc.headerBackgroundUrl).toBe("/images/tbc-head.svg");
     expect(view.theme.assets.wlk.logoUrl).toBe("/images/wlk-logo.svg");
+    expect(view.theme.assets["wlk-eve"].logoUrl).toBe("/images/eve-logo.svg");
 
     const active = await getActiveTheme();
     expect(active.id).toBe("wlk");
