@@ -30,6 +30,8 @@ export const AUDIT_ACTION = {
   SOAP_ATTEMPT: "soap_attempt",
   INVITATION_GENERATED: "invitation_codes_generated",
   INVITATION_DISABLED: "invitation_code_disabled",
+  /** 临时注册链接(关闸期放行通道):payload 只记 invitationCodeId+过期时刻,不记码值 */
+  INVITATION_TEMP_LINK_GENERATED: "invitation_temp_link_generated",
   EMAIL_CHANGE_CONFIRMED: "email_change_confirmed",
   /** M2 积分手调(US5 后台;payload 含调整前后余额) */
   POINTS_ADJUST: "points_adjust",
@@ -95,6 +97,9 @@ export const AUDIT_ACTION = {
   SETTINGS_TEST_CONNECTION: "settings_test_connection",
   /** M4 后台角色变更(category=admin;payload 含前后角色;成功即吊销目标全部会话) */
   USER_ROLE_CHANGE: "user_role_change",
+  /** 用户组成员增删(category=admin;payload 只记 userId/入组方式) */
+  USER_GROUP_MEMBER_ADDED: "user_group_member_added",
+  USER_GROUP_MEMBER_REMOVED: "user_group_member_removed",
   /** 后台积分规则变更(category=points;payload 含 event 与前后分值/开关) */
   POINT_RULE_SAVED: "point_rule_saved",
   /** 商品删除(category=shop;仅限零订单商品,payload 含 sku/name;有订单走下架) */

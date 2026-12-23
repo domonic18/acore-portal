@@ -150,10 +150,14 @@ export const groupSchemas = {
       .min(1, "轮播间隔须为 1-60 秒")
       .max(60, "轮播间隔须为 1-60 秒")
       .optional(),
-    // 首页跳转地址(低调模式):空串 = 显示门户首页;指回首页自身会无限重定向,拒
+    // 跳转目标地址(低调模式):空串 = 显示门户首页(全站跳转同时失效);指回首页自身会无限重定向,拒
     redirectUrl: dlUrlSchema
-      .refine((v) => v !== "/", "首页跳转地址不能是首页自身")
+      .refine((v) => v !== "/", "跳转地址不能是首页自身")
       .optional(),
+    // 全站顶层跳转开关(缺省字段=保持现值);真布尔经 String() 落库,同 security.registerEnabled
+    siteRedirect: z.boolean().optional(),
+    // 不跳转的路径前缀:逗号或换行分隔;空串 = 清空白名单(全部跳转)
+    siteRedirectAllow: z.string().max(1000, "白名单过长").optional(),
   }),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
@@ -277,6 +281,8 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     achievementScrolling: "home.achievementScrolling",
     carouselIntervalSec: "home.carouselIntervalSec",
     redirectUrl: "home.redirectUrl",
+    siteRedirect: "home.siteRedirect",
+    siteRedirectAllow: "home.siteRedirectAllow",
   },
   tools: {
     rankBase: "tools.rankBase",

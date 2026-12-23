@@ -33,6 +33,9 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   -- 首页跳转地址(2026-12-23 低调模式):代码默认 = 数据库站(新环境零配置即低调),
   -- 开发 / CI / 测试栈种子显式置空串 = 显示门户首页(E2E 有 45+ 处 goto("/"))
   ('home.redirectUrl', '', NOW()),
+  -- 全站顶层跳转(低调模式):代码默认 = 开(除后台 / 登录相关页 / 白名单外全部 307 出站),
+  -- 开发 / CI / 测试栈种子显式关闭,否则 E2E 任意子页全部出站
+  ('home.siteRedirect', 'false', NOW()),
   ('site.copyrightEn',
   'World of Warcraft® and Blizzard Entertainment® are all trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries.\nThese terms and all related materials, logos, and images are copyright © Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment®.', NOW()),
   ('site.qqGroup',      '184670219', NOW()),

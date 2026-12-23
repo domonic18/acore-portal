@@ -18,6 +18,7 @@ import {
 } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import { getSettingsView } from "@/server/services/settings/view";
 import { saveSettingsGroup as saveGroup, sendTestMail } from "@/server/services/settings/save";
 import { getActiveTheme } from "@/server/services/site/theme";
@@ -79,6 +80,8 @@ const HOME_KEYS = [
   "home.achievementScrolling",
   "home.carouselIntervalSec",
   "home.redirectUrl",
+  "home.siteRedirect",
+  "home.siteRedirectAllow",
 ];
 const CONTENT_KEYS = ["content.tocEnabled"];
 const THEME_KEYS = [
@@ -559,14 +562,18 @@ describe("site 组(CRUD 对齐审计)", () => {
   });
 });
 
-describe("home 组(轮播间隔+成就嵌入+首页跳转)", () => {
-  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开+首页跳数据库站(低调态)", async () => {
+describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
+  const DEFAULT_ALLOW = DEFAULT_SITE_REDIRECT_ALLOW.join("\n");
+
+  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开+跳数据库站+全站跳转开(低调态)", async () => {
     await delKeys(HOME_KEYS);
     expect((await getConfig()).home).toEqual({
       achievementUrl: "",
       achievementScrolling: true,
       carouselIntervalSec: 5,
       redirectUrl: WOWDB_BASE_URL,
+      siteRedirect: true,
+      siteRedirectAllow: DEFAULT_ALLOW,
     });
   });
 
@@ -587,6 +594,8 @@ describe("home 组(轮播间隔+成就嵌入+首页跳转)", () => {
       achievementScrolling: true,
       carouselIntervalSec: 2,
       redirectUrl: WOWDB_BASE_URL,
+      siteRedirect: true,
+      siteRedirectAllow: DEFAULT_ALLOW,
     });
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_CHANGED);
     expect((audit!.payloadJson as { group?: string }).group).toBe("home");
@@ -620,6 +629,60 @@ describe("home 组(轮播间隔+成就嵌入+首页跳转)", () => {
     expect(
       (await prisma.systemConfig.findUnique({ where: { key: "home.redirectUrl" } }))?.value,
     ).toBe("");
+  });
+
+  /** 全站顶层跳转(低调模式):真布尔经 String() 落库;白名单空串 = 清空(全部跳转),不吃默认白名单 */
+  it("siteRedirect:开关落库为 true/false;siteRedirectAllow 原样存取、空串保持空串", async () => {
+    const saved = await saveGroup(
+      "home",
+      { siteRedirect: false, siteRedirectAllow: "/forum, /news" },
+      { id: ADMIN_ID },
+    );
+    expect(saved).toEqual({ ok: true });
+    expect((await getConfig()).home.siteRedirect).toBe(false);
+    expect((await getConfig()).home.siteRedirectAllow).toBe("/forum, /news");
+    expect(
+      (await prisma.systemConfig.findUnique({ where: { key: "home.siteRedirect" } }))?.value,
+    ).toBe("false");
+
+    const cleared = await saveGroup(
+      "home",
+      { siteRedirect: true, siteRedirectAllow: "" },
+      { id: ADMIN_ID },
+    );
+    expect(cleared).toEqual({ ok: true });
+    expect((await getConfig()).home.siteRedirect).toBe(true);
+    expect((await getConfig()).home.siteRedirectAllow).toBe("");
+
+    const tooLong = await saveGroup(
+      "home",
+      { siteRedirectAllow: "/a".repeat(600) },
+      { id: ADMIN_ID },
+    );
+    expect(tooLong).toMatchObject({ ok: false, code: "VALIDATION_FAILED" });
+  });
+
+  /** 边缘闸门配置源:middleware 读不到库,经内部接口回环取折叠后的配置(开关关 / 地址空 ⇒ redirectUrl 空串) */
+  it("内部接口:开关开且地址非空 → 回跳转地址与规范化白名单;开关关或地址空 → redirectUrl 空串", async () => {
+    const internalRoute = await import("@/app/api/internal/site-redirect-config/route");
+    const internalGet = async () => {
+      const res = await internalRoute.GET();
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      return res.json();
+    };
+
+    // 上一用例收尾态:地址空串 + 开关开 + 白名单空 ⇒ 闸门不生效,白名单照常规范化回传
+    await saveGroup("home", { siteRedirectAllow: "/forum, /news/" }, { id: ADMIN_ID });
+    expect(await internalGet()).toEqual({ redirectUrl: "", allow: ["/forum", "/news"] });
+
+    await saveGroup("home", { redirectUrl: "https://db.lokta.cn/" }, { id: ADMIN_ID });
+    expect(await internalGet()).toEqual({
+      redirectUrl: "https://db.lokta.cn/",
+      allow: ["/forum", "/news"],
+    });
+
+    await saveGroup("home", { siteRedirect: false }, { id: ADMIN_ID });
+    expect(await internalGet()).toEqual({ redirectUrl: "", allow: ["/forum", "/news"] });
   });
 });
 

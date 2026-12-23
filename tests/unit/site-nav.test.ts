@@ -40,6 +40,12 @@ describe("SITE_NAV 多级菜单结构(SC-205)", () => {
     ]);
   });
 
+  it("积分商店另带用户组门(sponsorOnly):仅赞助者组 / 管理员可见,且必同时 authOnly", () => {
+    const gated = SITE_NAV.filter((n) => n.sponsorOnly);
+    expect(gated.map((n) => n.label)).toEqual(["积分商店"]);
+    for (const n of gated) expect(n.authOnly).toBe(true);
+  });
+
   it("首页▾/我的账户▾ 子项与生产原站一致", () => {
     const byLabel = Object.fromEntries(SITE_NAV.map((n) => [n.label, n]));
     expect(byLabel["首页"]?.children?.map((c) => c.label)).toEqual([

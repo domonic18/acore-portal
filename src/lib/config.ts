@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/business";
 import { STATUS_CONFIG_KEYS } from "@/constants/status";
 import { DEFAULT_THEME, THEME_IDS, isThemeId } from "@/constants/theme";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import {
   SERVICE_TRAFFIC_SOURCES_KEY,
   SERVICE_TRAFFIC_SOURCE_ID_PATTERN,
@@ -241,13 +242,17 @@ const configSchema = z.object({
   // 高度固定(常量 HOME_ACHIEVEMENT_HEIGHT;桌面端另由栅格拉伸到与右栏等高),
   // scrolling 控制 iframe 滚动条(内容高于框高时须开,否则底部内容既看不见也滚不到);
   // 轮播间隔秒数(1-60,默认 5)供 HomeCarousel 自动轮播;
-  // redirectUrl:首页跳转地址(2026-12-23 低调模式)——非空则打开首页即 307 到该地址
+  // redirectUrl:跳转目标地址(2026-12-23 低调模式)——非空则打开首页即 307 到该地址
   // (缺省 = 数据库站查询页,新环境零配置即低调;dev / CI / E2E 种子置空串 = 显示门户首页)
+  // siteRedirect / siteRedirectAllow:全站顶层跳转开关与「不跳转的路径」白名单——
+  // 开关缺省开、白名单缺省 = 论坛 / 资讯 / 文章详情 / 账号中心;后台 /admin 与登录相关页硬编码免跳
   home: z.object({
     achievementUrl: z.string().default(""),
     achievementScrolling: z.boolean().default(true),
     carouselIntervalSec: z.coerce.number().int().min(1).max(60).default(5),
     redirectUrl: assetUrlSchema.default(WOWDB_BASE_URL),
+    siteRedirect: z.boolean(),
+    siteRedirectAllow: z.string(),
   }),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
@@ -410,6 +415,12 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       carouselIntervalSec: flat["home.carouselIntervalSec"] ?? "5",
       // 空串是显式「显示门户首页」,不能用 ||(会把空串吞回默认跳转)
       redirectUrl: flat["home.redirectUrl"] ?? WOWDB_BASE_URL,
+      // 默认开(低调模式):只有显式 "false" 才关闭全站跳转
+      siteRedirect: flat["home.siteRedirect"] !== "false",
+      // 空串是显式「全部跳转」(白名单清空),缺省才回落默认白名单
+      siteRedirectAllow:
+        flat["home.siteRedirectAllow"] ??
+        DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
     },
     tools: {
       rankBase: flat["tools.rankBase"] ?? "https://rank.lokta.cn",
