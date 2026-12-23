@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSession } from "@/server/session-guard";
 import { listOrders } from "@/server/services/orders/queries";
+import { canAccessShop } from "@/server/services/shared/user-group";
 import { ORDER_STATUS_LABEL } from "@/constants/shop";
 import { PaginationNav } from "@/components/ui/pagination";
 import { buildPageHref } from "@/lib/pagination";
@@ -27,7 +28,11 @@ export default async function OrdersPage({
 }) {
   const session = await requireSession();
   const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
-  const { orders, totalPages } = await listOrders(BigInt(session.userId), page);
+  // 空态的商城入口只对能进商城的人显示(用户组门:非赞助者点了也是 307 出站)
+  const [shopAccess, { orders, totalPages }] = await Promise.all([
+    canAccessShop({ userId: BigInt(session.userId), role: session.role }),
+    listOrders(BigInt(session.userId), page),
+  ]);
 
   return (
     <main className="flex flex-col gap-4">
@@ -36,9 +41,11 @@ export default async function OrdersPage({
       {orders.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-line px-6 py-12 text-center">
           <p className="text-foreground">暂无订单</p>
-          <p className="text-sm text-muted">
-            去<Link href="/shop" className="mx-1 underline">商城</Link>逛逛吧。
-          </p>
+          {shopAccess && (
+            <p className="text-sm text-muted">
+              去<Link href="/shop" className="mx-1 underline">商城</Link>逛逛吧。
+            </p>
+          )}
         </div>
       ) : (
         <>

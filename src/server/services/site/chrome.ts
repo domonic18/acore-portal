@@ -2,6 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { SITE_NAV, type SiteNavItem } from "@/constants/navigation";
 import { SESSION } from "@/constants/session";
+import { ADMIN_ROLE } from "@/constants/roles";
+import { USER_GROUP_KEY } from "@/constants/user-group";
 import { getSessionFromToken } from "@/lib/auth/session";
 import { getConfig } from "@/lib/config";
 import { prisma } from "@/lib/db";
@@ -45,6 +47,7 @@ export async function getSiteFooterView(): Promise<SiteFooterView> {
 
 /**
  * 全站页头取数(FR-201/203/312 相关):按登录态过滤 authOnly 菜单、
+ * 按赞助者成员资格过滤 sponsorOnly 菜单(用户组门;管理员免门控)、
  * 用户头像名(昵称优先)、积分 chip 与页头 logo。交互在 header-client。
  */
 export async function getSiteHeaderView(): Promise<SiteHeaderView> {
@@ -55,7 +58,15 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
       ? prisma.user
           .findUnique({
             where: { id: BigInt(session.userId) },
-            select: { nickname: true, username: true },
+            // 成员资格随同一次用户查询取回(顺带过滤页头「积分商店」),不另发一轮回环
+            select: {
+              nickname: true,
+              username: true,
+              groupMemberships: {
+                where: { group: { key: USER_GROUP_KEY.SPONSOR } },
+                select: { id: true },
+              },
+            },
           })
           .catch(() => null)
       : null,
@@ -65,8 +76,11 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
       .then((c) => c.security.registerEnabled)
       .catch(() => false),
   ]);
+  const shopAccess = session?.role === ADMIN_ROLE || (user?.groupMemberships.length ?? 0) > 0;
   return {
-    items: session ? SITE_NAV : SITE_NAV.filter((n) => !n.authOnly),
+    items: SITE_NAV.filter(
+      (n) => (!n.authOnly || session) && (!n.sponsorOnly || shopAccess),
+    ),
     // 头像口径:名字缩略图(与账号总览一致),不做随机角色图(60s 一换且两处不一致)
     avatarName: user?.nickname || user?.username || "",
     authed: !!session,

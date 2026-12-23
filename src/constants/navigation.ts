@@ -1,6 +1,7 @@
 /**
  * 全站主导航(2026-10-29 对齐生产原站菜单结构,ardot p01-s3 为视觉基线):
- * 游客=首页▾/公告▾/数据库▾/资讯/论坛;登录态追加 积分商店▾(购物车/结账)+我的账户▾(用户中心各页)。
+ * 游客=首页▾/公告▾/数据库▾/资讯/论坛;登录态追加 积分商店▾(购物车/结账,仅赞助者组/管理员可见,
+ * 用户组门见 session-guard)+我的账户▾(用户中心各页)。
  * 搜索不进主导航(2026-11-18 用户反馈):入口收敛为页头右侧搜索 ICON(铃铛左侧,header-client)。
  * 首页▾ 复刻原站二级菜单(项目简介/使用教程/客户端下载/登录器下载/补丁下载;
  * 后三项沿用旧站锚点直达教程页对应下载区,见 TUTORIAL_ANCHORS)。
@@ -22,7 +23,10 @@ export type SiteNavChild = {
 export type SiteNavItem = {
   label: string;
   href?: string;
+  /** 仅登录态可见 */
   authOnly?: boolean;
+  /** 积分商城用户组门:仅登录且在赞助者组(或管理员)可见 */
+  sponsorOnly?: boolean;
   external?: boolean;
   children?: readonly SiteNavChild[];
 };
@@ -77,6 +81,7 @@ export const SITE_NAV: readonly SiteNavItem[] = [
     label: "积分商店",
     href: "/shop",
     authOnly: true,
+    sponsorOnly: true,
     children: [
       { label: "购物车", href: "/cart" },
       { label: "结账", href: "/checkout" },
@@ -114,6 +119,7 @@ export const ADMIN_NAV_GROUPS = [
       { href: "/admin/orders", label: "订单", icon: "receipt" },
       { href: "/admin/invitation-codes", label: "邀请码", icon: "ticket" },
       { href: "/admin/users", label: "用户", icon: "users" },
+      { href: "/admin/user-groups", label: "用户组", icon: "users-round" },
     ],
   },
   {

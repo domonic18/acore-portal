@@ -2,22 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findManyArticle: vi.fn(),
-  findManyProduct: vi.fn(),
   findManyForumBoard: vi.fn(),
   findManyForumThread: vi.fn(),
   findManyContentPage: vi.fn(),
-  findManyProductCategory: vi.fn(),
   getConfig: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
   prisma: {
     article: { findMany: mocks.findManyArticle },
-    product: { findMany: mocks.findManyProduct },
     forumBoard: { findMany: mocks.findManyForumBoard },
     forumThread: { findMany: mocks.findManyForumThread },
     contentPage: { findMany: mocks.findManyContentPage },
-    productCategory: { findMany: mocks.findManyProductCategory },
   },
 }));
 
@@ -71,11 +67,9 @@ const FLAGS_SITE_ON = {
 describe("buildSitemapEntries 单元回归(T035/#101)", () => {
   beforeEach(() => {
     mocks.findManyArticle.mockResolvedValue([]);
-    mocks.findManyProduct.mockResolvedValue([]);
     mocks.findManyForumBoard.mockResolvedValue([]);
     mocks.findManyForumThread.mockResolvedValue([]);
     mocks.findManyContentPage.mockResolvedValue([]);
-    mocks.findManyProductCategory.mockResolvedValue([]);
     mocks.getConfig.mockResolvedValue(configWith());
   });
 
@@ -87,6 +81,14 @@ describe("buildSitemapEntries 单元回归(T035/#101)", () => {
     for (const fixed of expectedFixed) {
       expect(entries.filter((e) => e.path === fixed)).toHaveLength(1);
     }
+  });
+
+  it("积分商城有用户组门(非赞助者 307 出站):任何状态都不列 /shop 与商品页", async () => {
+    expect(SITEMAP_FIXED_PATHS).not.toContain("/shop");
+    const paths = (await buildSitemapEntries()).map((e) => e.path);
+    expect(paths.some((p) => p === "/shop" || p.startsWith("/shop/"))).toBe(false);
+    const hrefs = filterFixedGroups(FLAGS_OFF).flatMap((g) => g.links.map((l) => l.href));
+    expect(hrefs).not.toContain("/shop");
   });
 
   it("内容页:已发布收录、draft 排除、数量一致、带 lastModified", async () => {
@@ -108,7 +110,6 @@ describe("buildSitemapEntries 单元回归(T035/#101)", () => {
     const pageEntries = entries.filter(
       (e) =>
         !e.path.startsWith("/post/") &&
-        !e.path.startsWith("/shop/") &&
         !e.path.startsWith("/forum/") &&
         !SITEMAP_FIXED_PATHS.includes(e.path) &&
         e.path !== "/",
@@ -170,7 +171,6 @@ describe("filterFixedGroups 低调模式过滤", () => {
 describe("buildSitemapEntries 首页跳转态", () => {
   beforeEach(() => {
     mocks.findManyArticle.mockResolvedValue([]);
-    mocks.findManyProduct.mockResolvedValue([]);
     mocks.findManyForumBoard.mockResolvedValue([]);
     mocks.findManyForumThread.mockResolvedValue([]);
     mocks.findManyContentPage.mockResolvedValue([]);
@@ -181,7 +181,7 @@ describe("buildSitemapEntries 首页跳转态", () => {
     const paths = (await buildSitemapEntries()).map((e) => e.path);
     expect(paths).not.toContain("/");
     expect(paths).toContain("/forum");
-    expect(paths).toContain("/shop");
+    expect(paths).not.toContain("/shop");
   });
 
   it("配置不可用 → 按低调态降级:无 \"/\"", async () => {
@@ -195,31 +195,29 @@ describe("buildSitemapEntries 首页跳转态", () => {
 describe("全站跳转态 sitemap 过滤", () => {
   beforeEach(() => {
     mocks.findManyArticle.mockResolvedValue([{ slug: "hello", updatedAt: new Date() }]);
-    mocks.findManyProduct.mockResolvedValue([{ slug: "mount-x" }]);
     mocks.findManyForumBoard.mockResolvedValue([{ name: "综合讨论", slug: "general" }]);
     mocks.findManyForumThread.mockResolvedValue([{ id: 12 }]);
     mocks.findManyContentPage.mockResolvedValue([{ slug: "about", updatedAt: new Date() }]);
-    mocks.findManyProductCategory.mockResolvedValue([{ name: "坐骑", slug: "mount" }]);
   });
 
   const DB = "https://db.lokta.cn/";
   const ALLOW = DEFAULT_SITE_REDIRECT_ALLOW.join("\n");
 
-  it("开关开 → 条目只留白名单前缀;首页 / 归档列表 / 渐进 / 商城 / 工具页 / 内容页全不列", async () => {
+  it("开关开 → 条目只留白名单前缀;首页 / 归档列表 / 渐进 / 工具页 / 内容页全不列", async () => {
     mocks.getConfig.mockResolvedValue(configWith({ redirectUrl: DB, siteRedirect: true, siteRedirectAllow: ALLOW }));
     const paths = (await buildSitemapEntries()).map((e) => e.path);
     expect(paths).toEqual(["/news", "/forum", "/post/hello", "/forum/general", "/forum/thread/12"]);
-    for (const hidden of ["/", "/announcements", "/guides", "/progression", "/shop", "/shop/mount-x", "/online", "/about"]) {
+    for (const hidden of ["/", "/announcements", "/guides", "/progression", "/online", "/about"]) {
       expect(paths).not.toContain(hidden);
     }
   });
 
-  it("开关开但跳转地址留空 → 闸门不生效,条目照常全列(含首页)", async () => {
+  it("开关开但跳转地址留空 → 闸门不生效,条目照常全列(含首页;商城因用户组门仍不列)", async () => {
     mocks.getConfig.mockResolvedValue(configWith({ redirectUrl: "", siteRedirect: true }));
     const paths = (await buildSitemapEntries()).map((e) => e.path);
     expect(paths[0]).toBe("/");
-    expect(paths).toContain("/shop");
     expect(paths).toContain("/about");
+    expect(paths).not.toContain("/shop");
   });
 
   it("自定义白名单按前缀生效:/announcements 进列,/news 与 /forum 出列", async () => {
@@ -251,7 +249,7 @@ describe("全站跳转态 sitemap 过滤", () => {
     expect(closed[1]?.links.map((l) => l.href)).toEqual(["/login"]);
   });
 
-  it("getSiteMapPageView:论坛版块保留,商城分类整组不列", async () => {
+  it("getSiteMapPageView:论坛版块保留(积分商城有用户组门,整站不列)", async () => {
     mocks.getConfig.mockResolvedValue(configWith({ redirectUrl: DB, siteRedirect: true, siteRedirectAllow: ALLOW }));
     const groups = await getSiteMapPageView();
     expect(groups.map((g) => g.name)).toEqual(["主要栏目", "帮助与规则", "论坛版块"]);

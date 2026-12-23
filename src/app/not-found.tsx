@@ -26,10 +26,10 @@ export default function NotFound() {
               返回首页
             </Link>
             <Link
-              href="/shop"
+              href="/forum"
               className="rounded bg-highlight-deep px-4 py-2 font-medium text-ink-warm hover:bg-highlight-deep-hover"
             >
-              前往积分商店
+              前往论坛
             </Link>
           </div>
         </ContentPanel>

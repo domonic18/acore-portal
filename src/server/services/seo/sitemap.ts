@@ -12,9 +12,10 @@ import { prisma } from "@/lib/db";
 
 /**
  * sitemap 条目构建(T035,契约 tools-and-seo §sitemap 口径):
- * 固定路由(首页/归档 3/渐进/论坛/商城/六工具页)+
- * 动态(已发布内容页/文章 publish/商品 published 且 listed/版块/未关闭主题上限 5000);
- * draft、软删主题、listed=0 与 /admin/*、/account/*、/api/* 一律不含。
+ * 固定路由(首页/归档 3/渐进/论坛/六工具页)+
+ * 动态(已发布内容页/文章 publish/版块/未关闭主题上限 5000);
+ * draft、软删主题、/admin/*、/account/*、/api/* 一律不含;
+ * 积分商城(/shop 与商品页)有用户组门——非赞助者一律 307 出站,不是可收录页面,不列。
  * 内容页(about/tutorial/agreement/convention/sitemap/devlog/升格指南页)统一由
  * content_page 表已发布行推导(issue #101:固定路由只列了 4 个静态页,
  * 其余公开内容页首页可达却漏收录)。
@@ -40,7 +41,6 @@ export const SITEMAP_FIXED_PATHS: readonly string[] = [
   "/guides",
   "/progression",
   "/forum",
-  "/shop",
   ...TOOL_PAGES.map((t) => t.path),
 ];
 
@@ -72,16 +72,11 @@ function sitemapPathVisible(path: string, flags: SitemapFlags): boolean {
 }
 
 export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
-  const [articles, products, boards, threads, pages, flags] = await Promise.all([
+  const [articles, boards, threads, pages, flags] = await Promise.all([
     prisma.article.findMany({
       where: { status: "published" },
       select: { slug: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
-    }),
-    prisma.product.findMany({
-      where: { status: "published", listed: true },
-      select: { slug: true },
-      orderBy: { id: "asc" },
     }),
     prisma.forumBoard.findMany({
       select: { slug: true },
@@ -105,7 +100,6 @@ export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
     ...sitemapFixedPaths(flags).map((path) => ({ path })),
     ...pages.map((p) => ({ path: `/${p.slug}`, lastModified: p.updatedAt })),
     ...articles.map((a) => ({ path: `/post/${a.slug}`, lastModified: a.updatedAt })),
-    ...products.map((p) => ({ path: `/shop/${p.slug}` })),
     ...boards.map((b) => ({ path: `/forum/${b.slug}` })),
     ...threads.map((t) => ({ path: `/forum/thread/${t.id}` })),
   ];
@@ -114,8 +108,8 @@ export async function buildSitemapEntries(): Promise<SitemapEntry[]> {
 
 /**
  * /sitemap 网站地图页视图(2026-11-05 用户反馈:种子 content_page 正文为空,
- * 打开只有一个标题不像网站地图):主要栏目/玩家工具固定分组 + 论坛版块、
- * 商城分类动态分组。文章/商品/主题海量不做逐条罗列,归档入口可达即可。
+ * 打开只有一个标题不像网站地图):主要栏目/玩家工具固定分组 + 论坛版块动态分组。
+ * 文章/主题海量不做逐条罗列,归档入口可达即可;积分商城有用户组门,整站不列入口。
  */
 const FIXED_GROUPS: readonly SiteMapGroup[] = [
   {
@@ -128,7 +122,6 @@ const FIXED_GROUPS: readonly SiteMapGroup[] = [
       { label: "开发日志", href: "/devlog" },
       { label: "渐进计划", href: "/progression" },
       { label: "论坛", href: "/forum" },
-      { label: "积分商店", href: "/shop" },
     ],
   },
   {
@@ -179,12 +172,8 @@ function hideRedirected(groups: SiteMapGroup[], flags: SitemapFlags): SiteMapGro
 }
 
 export async function getSiteMapPageView(): Promise<SiteMapGroup[]> {
-  const [boards, categories, flags] = await Promise.all([
+  const [boards, flags] = await Promise.all([
     prisma.forumBoard.findMany({
-      select: { name: true, slug: true },
-      orderBy: [{ sort: "asc" }, { id: "asc" }],
-    }),
-    prisma.productCategory.findMany({
       select: { name: true, slug: true },
       orderBy: [{ sort: "asc" }, { id: "asc" }],
     }),
@@ -197,16 +186,6 @@ export async function getSiteMapPageView(): Promise<SiteMapGroup[]> {
         {
           name: "论坛版块",
           links: boards.map((b) => ({ label: b.name, href: `/forum/${b.slug}` })),
-        },
-        {
-          name: "商城分类",
-          links: [
-            ...categories.map((c) => ({
-              label: c.name,
-              href: `/shop?category=${encodeURIComponent(c.slug)}`,
-            })),
-            { label: "全部商品", href: "/shop" },
-          ],
         },
       ],
       flags,
