@@ -173,6 +173,15 @@ export const groupSchemas = {
     secretKey: z.string().optional(),
     cdnBase: z.string().trim().optional(),
   }),
+  // Cloudflare R2(S3 兼容对象存储):bucket 为开关——空=未配置(整组不生效);
+  // secretAccessKey 只写不读(留空=保持现值),accessKeyId 可回显。
+  // 备份存储分派 R2 优先:R2 配置生效后 COS 只剩图片托管职责
+  r2: z.object({
+    endpoint: z.string().trim().optional(),
+    bucket: z.string().trim().optional(),
+    accessKeyId: z.string().trim().optional(),
+    secretAccessKey: z.string().optional(),
+  }),
   // 备份脚本参数(cron 读 system_config):备份保留天数
   backup: z.object({
     retentionDays: z.coerce
@@ -295,6 +304,12 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretKey: "cos.secretKey",
     cdnBase: "cos.cdnBase",
   },
+  r2: {
+    endpoint: "r2.endpoint",
+    bucket: "r2.bucket",
+    accessKeyId: "r2.accessKeyId",
+    secretAccessKey: "r2.secretAccessKey",
+  },
   backup: {
     retentionDays: "backup.retentionDays",
   },
@@ -323,6 +338,7 @@ export const sensitiveFields: Partial<
     eluna: "masked-clearable",
   },
   cos: { secretKey: "secret" },
+  r2: { secretAccessKey: "secret" },
   // 飞书 webhook 地址本身含 bot key,密钥同理 → 两者都只写不读
   notify: { feishuWebhookUrl: "secret", feishuWebhookSecret: "secret" },
 };

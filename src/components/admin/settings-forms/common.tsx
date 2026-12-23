@@ -21,6 +21,7 @@ export type GroupName =
   | "theme"
   | "tools"
   | "cos"
+  | "r2"
   | "backup";
 
 export function SecretInput({

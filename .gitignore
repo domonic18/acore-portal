@@ -13,8 +13,19 @@ workspace/*
 current-sha
 
 # 里程碑特性规格(specs/):SDD 过程产物,仅本地工作区,不入库
-# 交付形态与验收锚点以 docs/plan/development-plan.md(状态)为准
+# 交付形态与验收锚点以 docs/plan/development-plan.md(状态,同仅本地)为准
 specs/
+
+# 计划 / 运维手册 / 需求与调研文档(2026-12-23 口径):公开仓只保留架构设计与
+# 文档索引(docs/arch/** · docs/README.md),其余(docs/plan · docs/ops ·
+# docs/requirement · docs/research · scripts/migrate/README.md)仅本地工作区
+docs/plan/
+docs/ops/
+docs/requirement/
+docs/research/
+scripts/migrate/README.md
+# 评审过程稿(样式管理评审记录)与上列同理,仅本地
+docs/arch/01-前端样式管理评审.md
 
 # 依赖
 node_modules/
