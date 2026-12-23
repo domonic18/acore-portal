@@ -38,6 +38,7 @@ const CAPTCHA_KEYS = [
   "captcha.secretKey",
 ];
 const SECURITY_KEYS = [
+  "security.registerEnabled",
   "security.loginMaxFails",
   "security.loginWindowSec",
   "security.loginLockSec",
@@ -323,10 +324,11 @@ describe("saveSettingsGroup(T029)", () => {
   });
 
   it("security/notify 组保存 → reloadSystemConfig 热生效(getConfig 反映新值)", async () => {
-    // 全量提交:16 键显式落库,断言不依赖库里既有值(E2E 预置会改写这些行)
+    // 全量提交:24 键显式落库,断言不依赖库里既有值(E2E 预置会改写这些行)
     await saveGroup(
       "security",
       {
+        registerEnabled: true,
         loginMaxFails: 7,
         loginWindowSec: 600,
         loginLockSec: 300,
@@ -356,6 +358,7 @@ describe("saveSettingsGroup(T029)", () => {
     await saveGroup("notify", { pointEmailThreshold: 120 }, { id: ADMIN_ID });
     const config = await getConfig();
     expect(config.security).toEqual({
+      registerEnabled: true,
       loginMaxFails: 7,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -388,6 +391,17 @@ describe("saveSettingsGroup(T029)", () => {
     const config = await getConfig();
     expect(config.security.loginIpMaxFails).toBe(80);
     expect(config.security.loginMaxFails).toBe(7);
+  });
+
+  /** 注册总闸(低调模式):后台 CheckRow 提交真布尔,落库 "true"/"false",视图回读同形 */
+  it("registerEnabled 保存 true / false 回读一致(注册总闸)", async () => {
+    await saveGroup("security", { registerEnabled: false }, { id: ADMIN_ID });
+    expect((await getConfig()).security.registerEnabled).toBe(false);
+    expect((await getSettingsView()).security.registerEnabled).toBe(false);
+
+    await saveGroup("security", { registerEnabled: true }, { id: ADMIN_ID });
+    expect((await getConfig()).security.registerEnabled).toBe(true);
+    expect((await getSettingsView()).security.registerEnabled).toBe(true);
   });
 });
 

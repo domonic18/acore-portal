@@ -46,6 +46,7 @@ export async function getSettingsView(): Promise<SettingsView> {
       misconfigured: config.captcha.misconfigured,
     },
     security: {
+      registerEnabled: config.security.registerEnabled,
       loginMaxFails: config.security.loginMaxFails,
       loginWindowSec: config.security.loginWindowSec,
       loginLockSec: config.security.loginLockSec,

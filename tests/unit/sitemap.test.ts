@@ -21,6 +21,7 @@ vi.mock("@/lib/db", () => ({
 import {
   SITEMAP_FIXED_PATHS,
   buildSitemapEntries,
+  filterFixedGroups,
 } from "@/server/services/seo/sitemap";
 
 /**
@@ -96,5 +97,23 @@ describe("buildSitemapEntries 单元回归(T035/#101)", () => {
     const paths = entries.map((e) => e.path);
 
     expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
+/** 低调模式注册总闸(2026-12-23):站点地图页「帮助与规则」不出「注册账号」,其余分组零变化 */
+describe("filterFixedGroups 注册总闸过滤", () => {
+  it("registerEnabled=false 时剔除 /register 条目,其余链接原样保留", () => {
+    const groups = filterFixedGroups({ registerEnabled: false });
+    const hrefs = groups.flatMap((g) => g.links.map((l) => l.href));
+    expect(hrefs).not.toContain("/register");
+    expect(hrefs).toContain("/login");
+    expect(hrefs).toContain("/tutorial");
+  });
+
+  it("registerEnabled=true 时「注册账号」照常列出", () => {
+    const groups = filterFixedGroups({ registerEnabled: true });
+    expect(groups.flatMap((g) => g.links.map((l) => l.href))).toContain(
+      "/register",
+    );
   });
 });

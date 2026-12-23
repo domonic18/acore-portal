@@ -57,8 +57,9 @@ export const groupSchemas = {
     secretKey: z.string().optional(),
   }),
   // 登录防滥用域(2026-11-06 撞库加固):阈值全部 optional=缺省保持现值,
-  // 便于只改其中一项(组级全量提交口径见 save.ts)
+  // 便于只改其中一项(组级全量提交口径见 save.ts);registerEnabled 为注册总闸(低调模式)
   security: z.object({
+    registerEnabled: z.boolean().optional(),
     loginMaxFails: z.coerce.number().int().positive().optional(),
     loginWindowSec: z.coerce.number().int().positive().optional(),
     loginLockSec: z.coerce.number().int().positive().optional(),
@@ -207,6 +208,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretKey: "captcha.secretKey",
   },
   security: {
+    registerEnabled: "security.registerEnabled",
     loginMaxFails: "security.loginMaxFails",
     loginWindowSec: "security.loginWindowSec",
     loginLockSec: "security.loginLockSec",

@@ -1,6 +1,7 @@
 import "server-only";
 import { TOOL_PAGES } from "@/constants/tools";
 import type { SiteMapGroup } from "@/constants/content";
+import { getConfig } from "@/lib/config";
 import { prisma } from "@/lib/db";
 
 /**
@@ -104,8 +105,23 @@ const FIXED_GROUPS: readonly SiteMapGroup[] = [
   },
 ];
 
+/** 低调模式开关(配置不可用按低调态降级:注册入口不列) */
+async function sitemapFlags(): Promise<{ registerEnabled: boolean }> {
+  return getConfig()
+    .then((c) => ({ registerEnabled: c.security.registerEnabled }))
+    .catch(() => ({ registerEnabled: false }));
+}
+
+/** 固定分组按开关过滤(纯函数):注册总闸关闭时「帮助与规则」不出「注册账号」 */
+export function filterFixedGroups(flags: { registerEnabled: boolean }): SiteMapGroup[] {
+  return FIXED_GROUPS.map((g) => ({
+    ...g,
+    links: g.links.filter((l) => flags.registerEnabled || l.href !== "/register"),
+  }));
+}
+
 export async function getSiteMapPageView(): Promise<SiteMapGroup[]> {
-  const [boards, categories] = await Promise.all([
+  const [boards, categories, flags] = await Promise.all([
     prisma.forumBoard.findMany({
       select: { name: true, slug: true },
       orderBy: [{ sort: "asc" }, { id: "asc" }],
@@ -114,9 +130,10 @@ export async function getSiteMapPageView(): Promise<SiteMapGroup[]> {
       select: { name: true, slug: true },
       orderBy: [{ sort: "asc" }, { id: "asc" }],
     }),
+    sitemapFlags(),
   ]);
   return [
-    ...FIXED_GROUPS,
+    ...filterFixedGroups(flags),
     {
       name: "论坛版块",
       links: boards.map((b) => ({ label: b.name, href: `/forum/${b.slug}` })),

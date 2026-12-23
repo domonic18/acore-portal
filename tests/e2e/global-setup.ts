@@ -54,6 +54,8 @@ const CAPTCHA_E2E: Record<string, string> = {
  */
 const SECURITY_E2E: Record<string, string> = {
   "security.trustedProxyHops": "0",
+  // 注册总闸(低调模式):代码默认关闭,E2E 注册链路与前台「注册」入口断言须显式开放
+  "security.registerEnabled": "true",
   "security.loginGlobalMaxPerMin": "6000",
   "security.loginIpSoftFails": "1000",
   "security.loginIpMaxFails": "5000",

@@ -17,6 +17,8 @@ export type SiteHeaderView = {
   isAdmin: boolean;
   points: number;
   logoUrl: string;
+  /** 注册总闸(低调模式):false = 页头不出「注册」入口;配置不可用时按关闭降级 */
+  registerEnabled: boolean;
 };
 
 export type SiteFooterView = {
@@ -48,7 +50,7 @@ export async function getSiteFooterView(): Promise<SiteFooterView> {
 export async function getSiteHeaderView(): Promise<SiteHeaderView> {
   const token = cookies().get(SESSION.ACCESS_COOKIE)?.value;
   const session = await getSessionFromToken(token).catch(() => null);
-  const [user, points, theme] = await Promise.all([
+  const [user, points, theme, registerEnabled] = await Promise.all([
     session
       ? prisma.user
           .findUnique({
@@ -59,6 +61,9 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
       : null,
     session ? getBalance(BigInt(session.userId)).catch(() => 0) : 0,
     getActiveTheme(),
+    getConfig()
+      .then((c) => c.security.registerEnabled)
+      .catch(() => false),
   ]);
   return {
     items: session ? SITE_NAV : SITE_NAV.filter((n) => !n.authOnly),
@@ -71,5 +76,6 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
     // logo 走主题槽(主题槽 → appearance 通用 logo → 内置),整页预览随之切换;
     // 页面背景与页头背景同由主题变量驱动
     logoUrl: theme.assets.logoUrl || "/logo.png",
+    registerEnabled,
   };
 }

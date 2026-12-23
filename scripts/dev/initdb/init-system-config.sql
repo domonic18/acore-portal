@@ -38,6 +38,9 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('site.qqGroupJoinUrl', 'https://qm.qq.com/q/hz9TWpqU2A', NOW()),
   -- 登录防滥用阈值(2026-11-06 撞库加固):与 src/lib/config.ts 默认值一致,
   -- 显式落库便于运维在后台设置页核对;生产不挂 initdb,先吃代码默认值
+  -- 注册总闸(2026-12-23 低调模式):代码默认=关闭(新环境零配置即低调),
+  -- 开发 / CI / 测试栈种子显式置回「开放」,E2E 注册链路与前台入口断言照常
+  ('security.registerEnabled', 'true', NOW()),
   ('security.trustedProxyHops', '1', NOW()),
   ('security.loginMaxFails', '5', NOW()),
   ('security.loginWindowSec', '900', NOW()),
