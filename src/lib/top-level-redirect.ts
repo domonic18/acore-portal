@@ -1,9 +1,9 @@
-import { isAdminPath, isAuthPath, isShopPath } from "@/constants/session";
+import { isAdminPath, isAuthPath, isShopPath, isSsoPath } from "@/constants/session";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * 全站顶层跳转(2026-12-23 低调模式)判定纯函数:无 IO、edge 可用,
- * middleware 闸门与 sitemap 共用。后台 /admin 与登录相关页硬编码免跳;
+ * middleware 闸门与 sitemap 共用。后台 /admin、登录相关页与跨站 SSO 授权入口硬编码免跳;
  * 商城路径硬编码让位用户组门;其余路径按可配置白名单(整段前缀)放行。
  */
 
@@ -57,6 +57,9 @@ export function resolveTopLevelRedirect(
 ): string | null {
   if (!site.redirectUrl) return null;
   if (isAdminPath(pathname) || isAuthPath(pathname)) return null;
+  // 跨站 SSO 授权入口是对端站点的登录第一跳,与本站登录页同等免跳:
+  // 本闸在会话门前运行,若拦它,对端发起的登录会被出站到数据库站,等于对端全员无法登录
+  if (isSsoPath(pathname)) return null;
   // 商城面由用户组门全权管辖(边缘会话门出站 + Node 侧成员深校验):
   // 本闸在会话门前运行、不看登录态,若先拦则组成员也会被出站,门只剩「全都进不去」
   if (isShopPath(pathname)) return null;

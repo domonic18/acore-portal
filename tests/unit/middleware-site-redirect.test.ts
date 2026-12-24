@@ -85,6 +85,27 @@ describe("middleware 全站顶层跳转闸门", () => {
     }
   });
 
+  it("跨站 SSO 授权入口 /sso/authorize 免跳:未登录与已登录都放行到路由处理器(登录引导由它自己 302)", async () => {
+    mocks.loadSiteRedirectConfig.mockResolvedValue({ redirectUrl: DB, allow: [] });
+    const url =
+      "http://localhost/sso/authorize?redirect_uri=https%3A%2F%2Fresources.example%2Fapi%2Fauth%2Fsso%2Fcallback&state=st";
+    const anonymous = await middleware(new NextRequest(url));
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.headers.get("location")).toBeNull();
+
+    const logged = await middleware(
+      new NextRequest(url, {
+        headers: { cookie: `ap_access=${await userToken()}` },
+      }),
+    );
+    expect(logged.status).toBe(200);
+    expect(logged.headers.get("location")).toBeNull();
+
+    const miss = await middleware(new NextRequest("http://localhost/ssos"));
+    expect(miss.status).toBe(307);
+    expect(miss.headers.get("location")).toBe(DB);
+  });
+
   it("开关关(redirectUrl 空)→ 普通页面一律放行;商城路径仍由用户组门出站", async () => {
     mocks.loadSiteRedirectConfig.mockResolvedValue(OFF);
     for (const pathname of ["/", "/hd-client", "/forum"]) {
