@@ -34,6 +34,18 @@ export function isShopPath(pathname: string): boolean {
   return hasPathPrefix(pathname, SHOP_PATH_PREFIXES);
 }
 
+/**
+ * 跨站 SSO 授权入口(app/sso/authorize):对端站点发起登录的第一跳。
+ * 全站顶层跳转闸门(middleware)对它硬编码免跳——它不是本站登录页,但拦它等于
+ * 对端站点全员无法登录(出站到数据库站后流程断裂、对端收不到任何回跳);
+ * 登录态由路由处理器自行引导到登录页。
+ */
+export const SSO_PATH_PREFIXES = ["/sso"] as const;
+
+export function isSsoPath(pathname: string): boolean {
+  return hasPathPrefix(pathname, SSO_PATH_PREFIXES);
+}
+
 /** 后台路径(角色校验用) */
 export function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
