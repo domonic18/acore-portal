@@ -49,8 +49,10 @@ export const DEFAULT_SITE_TAGLINE = "怀旧公益项目(非营利)";
  * config / settings / 后台主题卡的槽键由 THEME_ASSET_KEYS 自动派生。
  */
 export const THEME_ASSET_DEFAULTS: Partial<Record<ThemeAssetKey, string>> = {
+  "wlk-eve.headerBackgroundUrl": "/images/banner-wlk-eve.jpg",
+  "wlk-eve.pageBackgroundUrl": "/images/background-wlk-eve.jpg",
   "wlk.headerBackgroundUrl": "/images/banner-wotlk.svg",
-  "wlk.pageBackgroundUrl": "/background.jpg",
+  "wlk.pageBackgroundUrl": "/images/background-wlk.jpg",
 };
 
 /**

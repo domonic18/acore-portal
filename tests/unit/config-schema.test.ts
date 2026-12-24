@@ -287,7 +287,9 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
       expect(THEME_ASSET_KEYS, key).toContain(key);
     }
     expect(THEME_ASSET_DEFAULTS["wlk.headerBackgroundUrl"]).toBe("/images/banner-wotlk.svg");
-    expect(THEME_ASSET_DEFAULTS["wlk.pageBackgroundUrl"]).toBe("/background.jpg");
+    expect(THEME_ASSET_DEFAULTS["wlk.pageBackgroundUrl"]).toBe("/images/background-wlk.jpg");
+    expect(THEME_ASSET_DEFAULTS["wlk-eve.headerBackgroundUrl"]).toBe("/images/banner-wlk-eve.jpg");
+    expect(THEME_ASSET_DEFAULTS["wlk-eve.pageBackgroundUrl"]).toBe("/images/background-wlk-eve.jpg");
   });
 
   it("显式配置生效:active=wlk + 各主题素材槽逐键落位", () => {
