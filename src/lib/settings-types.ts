@@ -1,18 +1,12 @@
-import type { ThemeId } from "@/constants/theme";
+import type { ThemeAssetSlot, ThemeId } from "@/constants/theme";
 
 /**
  * 设置视图类型(api-admin-m4 契约;lib 层供 client 组件与服务层共享,
  * 照 status-types 先例——敏感字段只回掩码态布尔,类型本身零凭据)
  */
 
-/** 主题素材槽位:logo/favicon/页头/页面/面板,留空=回落 appearance 组(面板位无回落项,留空=纯色底) */
-export type ThemeAssets = {
-  logoUrl: string;
-  faviconUrl: string;
-  headerBackgroundUrl: string;
-  pageBackgroundUrl: string;
-  panelBackgroundUrl: string;
-};
+/** 主题素材槽位(THEME_ASSET_SLOTS):留空=回落 appearance 组(面板位无回落项,留空=纯色底) */
+export type ThemeAssets = Record<ThemeAssetSlot, string>;
 
 export type SettingsView = {
   app: {

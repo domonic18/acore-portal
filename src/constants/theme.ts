@@ -1,6 +1,6 @@
 /**
  * 站点主题(2026-11-06 主题系统;2026-12-20 T2 改为「主题 = 数据」):
- * 两套色板 TBC(暖,原观感)/ WLK(冷),由 <html data-theme> 选择,
+ * 三套色板 TBC(暖金)/ WLK 前夕(暮紫,过渡)/ WLK(冰青),由 <html data-theme> 选择,
  * 后台「站点主题」切换,保存即热生效(system_config theme.active)。
  *
  * 色值 / 字号 / 字体 / 文案的单表在 ./themes(THEME_IDS / ThemeId 亦由它导出),
@@ -53,4 +53,29 @@ export const THEME_PREVIEW_COOKIE = "theme_preview";
 
 export function isThemeId(value: string): value is ThemeId {
   return (THEME_IDS as readonly string[]).includes(value);
+}
+
+/** 主题素材槽位:config.theme 字段名 = `<id>.<slot>`,system_config 行键 = `theme.<id>.<slot>` */
+export const THEME_ASSET_SLOTS = [
+  "logoUrl",
+  "faviconUrl",
+  "headerBackgroundUrl",
+  "pageBackgroundUrl",
+  "panelBackgroundUrl",
+] as const;
+
+export type ThemeAssetSlot = (typeof THEME_ASSET_SLOTS)[number];
+
+export type ThemeAssetKey = `${ThemeId}.${ThemeAssetSlot}`;
+
+export const THEME_ASSET_KEYS = THEME_IDS.flatMap((id) =>
+  THEME_ASSET_SLOTS.map((slot): ThemeAssetKey => `${id}.${slot}`),
+);
+
+/** 按 THEME_ASSET_KEYS 派生 Record(config schema / 保存 schema / 行键映射共用,新增主题零改动) */
+export function perAssetKey<T>(pick: (key: ThemeAssetKey) => T): Record<ThemeAssetKey, T> {
+  return Object.fromEntries(THEME_ASSET_KEYS.map((key) => [key, pick(key)])) as Record<
+    ThemeAssetKey,
+    T
+  >;
 }

@@ -17,6 +17,7 @@ import {
   getConfig,
 } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
+import { THEME_ASSET_KEYS } from "@/constants/theme";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import { getSettingsView } from "@/server/services/settings/view";
@@ -84,19 +85,7 @@ const HOME_KEYS = [
   "home.siteRedirectAllow",
 ];
 const CONTENT_KEYS = ["content.tocEnabled"];
-const THEME_KEYS = [
-  "theme.active",
-  "theme.tbc.logoUrl",
-  "theme.tbc.faviconUrl",
-  "theme.tbc.headerBackgroundUrl",
-  "theme.tbc.pageBackgroundUrl",
-  "theme.tbc.panelBackgroundUrl",
-  "theme.wlk.logoUrl",
-  "theme.wlk.faviconUrl",
-  "theme.wlk.headerBackgroundUrl",
-  "theme.wlk.pageBackgroundUrl",
-  "theme.wlk.panelBackgroundUrl",
-];
+const THEME_KEYS = ["theme.active", ...THEME_ASSET_KEYS.map((key) => `theme.${key}`)];
 const ALL_KEYS = [
   ...SMTP_KEYS,
   ...CAPTCHA_KEYS,
@@ -718,10 +707,12 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     const view = await getSettingsView();
     expect(view.theme.active).toBe("tbc");
     expect(view.theme.assets.wlk.headerBackgroundUrl).toBe("/images/banner-wotlk.svg");
-    expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/background.jpg");
+    expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/images/background-wlk.jpg");
+    expect(view.theme.assets["wlk-eve"].headerBackgroundUrl).toBe("/images/banner-wlk-eve.jpg");
+    expect(view.theme.assets["wlk-eve"].pageBackgroundUrl).toBe("/images/background-wlk-eve.jpg");
   });
 
-  it("切到 wlk + 配两套主题素材 → 落库热生效;视图与 getActiveTheme 同步", async () => {
+  it("切到 wlk + 配各主题素材 → 落库热生效;视图与 getActiveTheme 同步(含连字符 id 的 wlk-eve)", async () => {
     const result = await saveGroup(
       "theme",
       {
@@ -729,6 +720,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
         "tbc.headerBackgroundUrl": "/images/tbc-head.svg",
         "tbc.pageBackgroundUrl": "/images/tbc-page.svg",
         "tbc.panelBackgroundUrl": "/images/tbc-panel.svg",
+        "wlk-eve.logoUrl": "/images/eve-logo.svg",
         "wlk.logoUrl": "/images/wlk-logo.svg",
         "wlk.headerBackgroundUrl": "/images/wlk-head.svg",
         "wlk.pageBackgroundUrl": "/images/wlk-page.svg",
@@ -743,6 +735,7 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     expect(view.theme.active).toBe("wlk");
     expect(view.theme.assets.tbc.headerBackgroundUrl).toBe("/images/tbc-head.svg");
     expect(view.theme.assets.wlk.logoUrl).toBe("/images/wlk-logo.svg");
+    expect(view.theme.assets["wlk-eve"].logoUrl).toBe("/images/eve-logo.svg");
 
     const active = await getActiveTheme();
     expect(active.id).toBe("wlk");

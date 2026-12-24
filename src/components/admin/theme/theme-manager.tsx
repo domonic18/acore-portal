@@ -8,12 +8,14 @@ import { MediaPickerField } from "@/components/admin/media-picker-field";
 import { errorMessage, requestJson } from "@/lib/api-client";
 import type { SettingsView } from "@/lib/settings-types";
 import {
+  THEME_ASSET_SLOTS,
   THEME_DESCRIPTIONS,
   THEME_IDS,
   THEME_LABELS,
   THEME_PREVIEW_COOKIE,
   THEME_SWATCHES,
   THEME_THUMBNAIL,
+  type ThemeAssetSlot,
   type ThemeId,
 } from "@/constants/theme";
 
@@ -24,6 +26,7 @@ import {
  * 启用 = PUT theme 组 {active},保存即热生效(刷新前台即换肤);
  * 素材(logo / favicon / 页头 / 页面 / 面板背景)按主题分别配置,留空=回落 appearance 组
  * 通用项(面板位无回落项,留空=纯色底;见 services/site/theme.ts 的取数口径)。
+ * 槽位 = THEME_ASSET_SLOTS(新增主题 / 槽位只需改 constants,本页零改动)。
  *
  * 整页预览:写一枚短期 cookie 后新开前台页——只影响当前浏览器,
  * 不改库里的当前主题(预览完刷新即回落)。
@@ -33,6 +36,15 @@ type ThemeView = SettingsView["theme"];
 type ThemeAssets = ThemeView["assets"][ThemeId];
 
 const PREVIEW_COOKIE_MAX_AGE = 1800;
+
+/** 素材槽位的后台文案与 testid 后缀(E2E 以 theme-asset-<id>-<后缀> 定位) */
+const ASSET_SLOT_META = {
+  logoUrl: { label: "站点 logo(页头)", testid: "logo" },
+  faviconUrl: { label: "favicon 图标(浏览器标签)", testid: "favicon" },
+  headerBackgroundUrl: { label: "页头背景图", testid: "header" },
+  pageBackgroundUrl: { label: "页面背景图", testid: "page" },
+  panelBackgroundUrl: { label: "内容面板背景图", testid: "panel" },
+} as const satisfies Record<ThemeAssetSlot, { label: string; testid: string }>;
 
 function Thumbnail({ id }: { id: ThemeId }) {
   const c = THEME_THUMBNAIL[id];
@@ -79,7 +91,7 @@ function AssetEditor({
 }: {
   id: ThemeId;
   assets: ThemeAssets;
-  onChange: (slot: keyof ThemeAssets, url: string) => void;
+  onChange: (slot: ThemeAssetSlot, url: string) => void;
   onSave: () => void;
   busy: boolean;
   saved: boolean;
@@ -91,51 +103,17 @@ function AssetEditor({
         {THEME_LABELS[id]} 的素材:留空 = 回落「设置 → 常规 → 站点外观」的通用项(面板位无回落项,留空 = 纯色底)。
       </p>
       <div className="flex flex-col gap-2">
-        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-          站点 logo(页头)
-          <span data-testid={`theme-asset-${id}-logo`}>
-            <MediaPickerField
-              value={assets.logoUrl}
-              onChange={(url) => onChange("logoUrl", url)}
-            />
+        {THEME_ASSET_SLOTS.map((slot) => (
+          <span key={slot} className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {ASSET_SLOT_META[slot].label}
+            <span data-testid={`theme-asset-${id}-${ASSET_SLOT_META[slot].testid}`}>
+              <MediaPickerField
+                value={assets[slot]}
+                onChange={(url) => onChange(slot, url)}
+              />
+            </span>
           </span>
-        </span>
-        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-          favicon 图标(浏览器标签)
-          <span data-testid={`theme-asset-${id}-favicon`}>
-            <MediaPickerField
-              value={assets.faviconUrl}
-              onChange={(url) => onChange("faviconUrl", url)}
-            />
-          </span>
-        </span>
-        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-          页头背景图
-          <span data-testid={`theme-asset-${id}-header`}>
-            <MediaPickerField
-              value={assets.headerBackgroundUrl}
-              onChange={(url) => onChange("headerBackgroundUrl", url)}
-            />
-          </span>
-        </span>
-        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-          页面背景图
-          <span data-testid={`theme-asset-${id}-page`}>
-            <MediaPickerField
-              value={assets.pageBackgroundUrl}
-              onChange={(url) => onChange("pageBackgroundUrl", url)}
-            />
-          </span>
-        </span>
-        <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-          内容面板背景图
-          <span data-testid={`theme-asset-${id}-panel`}>
-            <MediaPickerField
-              value={assets.panelBackgroundUrl}
-              onChange={(url) => onChange("panelBackgroundUrl", url)}
-            />
-          </span>
-        </span>
+        ))}
       </div>
       <div className="flex items-center gap-3">
         <Button
@@ -199,13 +177,11 @@ export function ThemeManager({ view }: { view: ThemeView }) {
     setError(null);
     const current = assets[id];
     try {
-      await put({
-        [`${id}.logoUrl`]: current.logoUrl,
-        [`${id}.faviconUrl`]: current.faviconUrl,
-        [`${id}.headerBackgroundUrl`]: current.headerBackgroundUrl,
-        [`${id}.pageBackgroundUrl`]: current.pageBackgroundUrl,
-        [`${id}.panelBackgroundUrl`]: current.panelBackgroundUrl,
-      });
+      await put(
+        Object.fromEntries(
+          THEME_ASSET_SLOTS.map((slot) => [`${id}.${slot}`, current[slot]]),
+        ),
+      );
       setSaved(true);
       router.refresh();
     } catch (err) {
@@ -215,7 +191,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
     }
   }
 
-  function setSlot(id: ThemeId, slot: keyof ThemeAssets, url: string) {
+  function setSlot(id: ThemeId, slot: ThemeAssetSlot, url: string) {
     setAssets((prev) => ({ ...prev, [id]: { ...prev[id], [slot]: url } }));
   }
 
@@ -339,7 +315,7 @@ export function ThemeManager({ view }: { view: ThemeView }) {
           <div className="flex flex-col gap-2 px-4 py-3">
             <h2 className="text-sm font-semibold text-muted-foreground">CTM / Vanilla 系列候选</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              后续按需扩充;新增主题 = 主题表填一条(色板 / 文案,constants/themes.ts)+ 此处上传素材,缩略图与色板自动派生。
+              后续按需扩充;新增主题 = 主题表填一条(色板 / 文案,constants/themes.ts)+ 此处上传素材,缩略图 / 色板 / 素材槽自动派生。
             </p>
           </div>
         </section>
