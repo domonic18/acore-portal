@@ -17,7 +17,8 @@ import { resolveTopLevelRedirect } from "@/lib/top-level-redirect";
  * ④ 会话浅校验:access 有效 ⇒ 放行;access 失效但带 refresh ⇒ 307 去续期路由续期后回原路径;
  * ⑤ /admin/* 角色校验(吊销态由 RSC/API 深校验兜底);
  * ⑥ 旧论坛地址 /bbs 与 /bbs/* 路径级折叠 301 到 /forum,带 topic=/forum= 键时走 route_map(M3 FR-219);
- * ⑦ 全站顶层跳转闸门(低调模式):除后台、登录相关页与白名单外,页面请求一律 307 出站——
+ * ⑦ 全站顶层跳转闸门(低调模式):除后台、登录相关页、跨站 SSO 授权入口(/sso,对端站点的
+ *    登录第一跳)与白名单外,页面请求一律 307 出站——
  *    配置经本机回环向 Node 内部接口取(带 TTL 缓存),置于旧地址兼容之后、会话门之前;
  * ⑧ 积分商城用户组门(边缘半边):未登录访问 /shop /cart /checkout 一律 307 到数据库站
  *    (与 ⑦ 同落点、同两种响应形态);成员资格在 Node 侧 requireSponsor 深校验。
