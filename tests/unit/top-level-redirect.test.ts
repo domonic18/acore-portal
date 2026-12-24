@@ -9,7 +9,7 @@ import {
 
 /**
  * 全站顶层跳转(低调模式,2026-12-23)判定纯函数:
- * 后台 /admin 与登录相关页硬编码免跳;其余按可配置白名单(整段前缀)放行。
+ * 后台 /admin、登录相关页与跨站 SSO 授权入口硬编码免跳;其余按可配置白名单(整段前缀)放行。
  */
 const DB = "https://db.lokta.cn/";
 const ON = { redirectUrl: DB, allow: parsePathPrefixes(DEFAULT_SITE_REDIRECT_ALLOW.join("\n")) };
@@ -82,6 +82,13 @@ describe("resolveTopLevelRedirect", () => {
       expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
     }
     expect(resolveTopLevelRedirect("/shops", ON)).toBe(DB);
+  });
+
+  it("跨站 SSO 授权入口硬编码免跳(整段前缀:/ssos 不豁免)——拦它等于对端站点全员无法登录", () => {
+    for (const pathname of ["/sso", "/sso/authorize"]) {
+      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
+    }
+    expect(resolveTopLevelRedirect("/ssos", ON)).toBe(DB);
   });
 
   it("其余路径 → 跳转目标(首页 / 静态页 / 公告资料列表 / 搜索 / 不存在路径)", () => {
