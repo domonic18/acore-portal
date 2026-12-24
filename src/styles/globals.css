@@ -6,9 +6,9 @@
 
 /*
  * 站点主题令牌(2026-11-06 主题系统;2026-12-20 T2「主题 = 数据」):
- * 两套色板 TBC(暖,原观感)/ WLK(冷),由 <html data-theme="tbc|wlk"> 选择。
- * 颜色一律按**角色**命名而非色相:同一角色在两套主题里可换色相
- * (如 --theme-highlight:TBC 金 / WLK 冰蓝),故不得引入 --theme-gold 这类色相名。
+ * 三套色板 TBC(暖金)/ WLK 前夕(暮紫,过渡)/ WLK(冰青),由 <html data-theme="tbc|wlk-eve|wlk"> 选择。
+ * 颜色一律按**角色**命名而非色相:同一角色在不同主题里可换色相
+ * (如 --theme-highlight:TBC 金 / 前夕霜白 / WLK 冰青),故不得引入 --theme-gold 这类色相名。
  *
  * 三层结构:
  *  1) 令牌值在 themes.generated.css——由 scripts/build/gen-themes-css.ts 从
@@ -27,9 +27,9 @@
 /* ---------- shadcn/ui 语义层(Radix 组件桥接,2026-11-26 设计稿批准口径) ---------- */
 /*
  * 语义变量只在此处声明一次:值引用 var(--theme-*),而 var() 在**声明元素**上按
- * 该元素的主题解析(html 带 data-theme=wlk 时 --theme-* 已翻转),故双主题自动
- * 跟随,勿在 wlk 块重复声明。后台控制台同一层、同一取值(2026-12-22 用户裁决:
- * 后台随站点主题,TBC 暖金 / WLK 冰蓝;推翻 12-20 评审的 [data-admin-scope] 控制台
+ * 该元素的主题解析(html 带 data-theme=wlk 时 --theme-* 已翻转),故各主题自动
+ * 跟随,勿在主题块重复声明。后台控制台同一层、同一取值(2026-12-22 用户裁决:
+ * 后台随站点主题,TBC 暖金 / 前夕暮紫 / WLK 冰青;推翻 12-20 评审的 [data-admin-scope] 控制台
  * 钉色——用户反馈「选了暖金后台仍是蓝的」),故后台**不再有独立作用域覆写**,
  * Portal 弹层挂在 body 也天然继承同款令牌。
  * 后台代码与 ui/ 基件**只消费这一层**(text-foreground / text-muted-foreground /
@@ -48,8 +48,8 @@
   --border: var(--theme-line);
   --ring: var(--theme-accent);
   /* 扩展语义变量:前台与后台同取主题等价物;
-   * 状态三色(--success* / --warning / --destructive*)两套主题取值相同,暂留字面量——
-   * 第三套主题要换状态色相时再入主题表(前台 ok-* / warn / danger 角色已在,补 solid / bright 档即可) */
+   * 状态三色(--success* / --warning / --destructive*)三套主题取值相同,暂留字面量——
+   * 要分主题换状态色相时再入主题表(前台 ok-* / warn / danger 角色已在,补 solid / bright 档即可) */
   --foreground: var(--theme-foreground);
   --muted-foreground: var(--theme-muted);
   --faint-foreground: var(--theme-faint);
@@ -209,7 +209,7 @@
 
 /* ---------- 基础背景与文字 ---------- */
 html {
-  /* 现有两套主题皆深色:原生控件(select 下拉 / 日期 / 滚动条)按深色渲染,
+  /* 现有三套主题皆深色:原生控件(select 下拉 / 日期 / 滚动条)按深色渲染,
    * 否则白底控件在深色页面里突兀;浅色主题落地时把该项移入主题表按主题切换 */
   color-scheme: dark;
   background-color: var(--theme-page);

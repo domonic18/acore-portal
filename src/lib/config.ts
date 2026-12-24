@@ -2,7 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/db/business";
 import { STATUS_CONFIG_KEYS } from "@/constants/status";
-import { DEFAULT_THEME, THEME_IDS, isThemeId } from "@/constants/theme";
+import {
+  DEFAULT_THEME,
+  THEME_IDS,
+  isThemeId,
+  perAssetKey,
+  type ThemeAssetKey,
+} from "@/constants/theme";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import {
@@ -36,6 +42,18 @@ export const DEFAULT_SITE_COPYRIGHT_EN = [
 /** 页脚站点名与副标题默认值(后台可改,存 site.name / site.tagline) */
 export const DEFAULT_SITE_NAME = "老克塔 LoktaCN";
 export const DEFAULT_SITE_TAGLINE = "怀旧公益项目(非营利)";
+
+/**
+ * 主题素材缺省值(行 `theme.<id>.<slot>` 缺省时取用;未登记的键 = 空串,
+ * 即回落 appearance 组通用项 / 面板纯色底)。新增主题的内置素材只在此登记,
+ * config / settings / 后台主题卡的槽键由 THEME_ASSET_KEYS 自动派生。
+ */
+export const THEME_ASSET_DEFAULTS: Partial<Record<ThemeAssetKey, string>> = {
+  "wlk-eve.headerBackgroundUrl": "/images/banner-wlk-eve.jpg",
+  "wlk-eve.pageBackgroundUrl": "/images/background-wlk-eve.jpg",
+  "wlk.headerBackgroundUrl": "/images/banner-wotlk.svg",
+  "wlk.pageBackgroundUrl": "/images/background-wlk.jpg",
+};
 
 /**
  * 外部服务流量导出源(服务流量导出契约 v1,消费侧):id 即契约 service 标识
@@ -234,19 +252,10 @@ const configSchema = z.object({
   // 站点主题(2026-11-06 主题系统):active=当前主题 id(色板见 constants/themes.ts,生成
   // styles/themes.generated.css;id 登记同在 themes.ts);每套主题可各自覆盖 logo / favicon /
   // 页头 / 页面 / 面板素材(品牌素材主题槽,2026-12-20 样式评审 T1c),留空=回落 appearance
-  // 组的通用配置(面板无对应项,留空=纯色底)
+  // 组的通用配置(面板无对应项,留空=纯色底);槽键由 THEME_ASSET_KEYS 派生,新增主题零改动
   theme: z.object({
     active: z.enum(THEME_IDS).default(DEFAULT_THEME),
-    "tbc.logoUrl": assetUrlSchema.default(""),
-    "tbc.faviconUrl": assetUrlSchema.default(""),
-    "tbc.headerBackgroundUrl": assetUrlSchema.default(""),
-    "tbc.pageBackgroundUrl": assetUrlSchema.default(""),
-    "tbc.panelBackgroundUrl": assetUrlSchema.default(""),
-    "wlk.logoUrl": assetUrlSchema.default(""),
-    "wlk.faviconUrl": assetUrlSchema.default(""),
-    "wlk.headerBackgroundUrl": assetUrlSchema.default("/images/banner-wotlk.svg"),
-    "wlk.pageBackgroundUrl": assetUrlSchema.default("/background.jpg"),
-    "wlk.panelBackgroundUrl": assetUrlSchema.default(""),
+    ...perAssetKey((key) => assetUrlSchema.default(THEME_ASSET_DEFAULTS[key] ?? "")),
   }),
   // 首页配置(US 首页配置):最近成就 iframe 嵌入两参数;url 空=整块隐藏,
   // 高度固定(常量 HOME_ACHIEVEMENT_HEIGHT;桌面端另由栅格拉伸到与右栏等高),
@@ -414,17 +423,8 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
     theme: {
       // 非法 id 回落默认主题:单行脏数据不应让整站配置校验失败(500)
       active: isThemeId(flat["theme.active"] ?? "") ? flat["theme.active"]! : DEFAULT_THEME,
-      "tbc.logoUrl": flat["theme.tbc.logoUrl"] ?? "",
-      "tbc.faviconUrl": flat["theme.tbc.faviconUrl"] ?? "",
-      "tbc.headerBackgroundUrl": flat["theme.tbc.headerBackgroundUrl"] ?? "",
-      "tbc.pageBackgroundUrl": flat["theme.tbc.pageBackgroundUrl"] ?? "",
-      "tbc.panelBackgroundUrl": flat["theme.tbc.panelBackgroundUrl"] ?? "",
-      "wlk.logoUrl": flat["theme.wlk.logoUrl"] ?? "",
-      "wlk.faviconUrl": flat["theme.wlk.faviconUrl"] ?? "",
-      "wlk.headerBackgroundUrl":
-        flat["theme.wlk.headerBackgroundUrl"] ?? "/images/banner-wotlk.svg",
-      "wlk.pageBackgroundUrl": flat["theme.wlk.pageBackgroundUrl"] ?? "/background.jpg",
-      "wlk.panelBackgroundUrl": flat["theme.wlk.panelBackgroundUrl"] ?? "",
+      // `??` 而非 `||`:落库的空串是显式「清空」,不得被缺省素材顶回
+      ...perAssetKey((key) => flat[`theme.${key}`] ?? THEME_ASSET_DEFAULTS[key] ?? ""),
     },
     home: {
       achievementUrl: flat["home.achievementUrl"] ?? "",

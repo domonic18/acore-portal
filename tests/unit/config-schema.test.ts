@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildConfigFromRows } from "@/lib/config";
+import { buildConfigFromRows, THEME_ASSET_DEFAULTS } from "@/lib/config";
+import {
+  THEME_ASSET_KEYS,
+  THEME_ASSET_SLOTS,
+  THEME_IDS,
+} from "@/constants/theme";
 import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
+import { groupKeys, groupSchemas } from "@/server/services/settings/schemas";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
 const BASE_ROWS: [string, string][] = [
@@ -267,46 +273,52 @@ describe("buildConfigFromRows eluna 可选依赖", () => {
   });
 });
 
-/** 主题系统(2026-11-06):theme 组 flat-dotted 形状 + 默认值 + 脏 active 回落 */
+/** 主题系统(2026-11-06):theme 组 flat-dotted 形状 + 默认值 + 脏 active 回落;
+ * 素材槽键由 THEME_ASSET_KEYS 派生(2026-12-23 循环化),本组同时守住三处派生同源 */
 describe("buildConfigFromRows theme 组(主题系统)", () => {
-  it("全键缺省取默认:active=tbc,TBC 素材留空回落 appearance,WLK 取内置冷色资源", () => {
+  it("全键缺省取默认:active=tbc,每个槽键取 THEME_ASSET_DEFAULTS(未登记 = 空串)", () => {
     const c = buildConfigFromRows(rows());
     expect(c.theme).toEqual({
       active: "tbc",
-      "tbc.logoUrl": "",
-      "tbc.faviconUrl": "",
-      "tbc.headerBackgroundUrl": "",
-      "tbc.pageBackgroundUrl": "",
-      "tbc.panelBackgroundUrl": "",
-      "wlk.logoUrl": "",
-      "wlk.faviconUrl": "",
-      "wlk.headerBackgroundUrl": "/images/banner-wotlk.svg",
-      "wlk.pageBackgroundUrl": "/background.jpg",
-      "wlk.panelBackgroundUrl": "",
+      ...Object.fromEntries(THEME_ASSET_KEYS.map((key) => [key, THEME_ASSET_DEFAULTS[key] ?? ""])),
+    });
+    // 缺省登记表里出现未登记的键 = 拼错 id / 槽名,TS 该拦但此处兜底
+    for (const key of Object.keys(THEME_ASSET_DEFAULTS)) {
+      expect(THEME_ASSET_KEYS, key).toContain(key);
+    }
+    expect(THEME_ASSET_DEFAULTS["wlk.headerBackgroundUrl"]).toBe("/images/banner-wotlk.svg");
+    expect(THEME_ASSET_DEFAULTS["wlk.pageBackgroundUrl"]).toBe("/images/background-wlk.jpg");
+    expect(THEME_ASSET_DEFAULTS["wlk-eve.headerBackgroundUrl"]).toBe("/images/banner-wlk-eve.jpg");
+    expect(THEME_ASSET_DEFAULTS["wlk-eve.pageBackgroundUrl"]).toBe("/images/background-wlk-eve.jpg");
+  });
+
+  it("显式配置生效:active=wlk + 各主题素材槽逐键落位", () => {
+    const overrides = THEME_ASSET_KEYS.map((key, i): [string, string] => [`theme.${key}`, `/images/x-${i}.svg`]);
+    const c = buildConfigFromRows(rows(["theme.active", "wlk"], ...overrides));
+    expect(c.theme.active).toBe("wlk");
+    THEME_ASSET_KEYS.forEach((key, i) => {
+      expect(c.theme[key], key).toBe(`/images/x-${i}.svg`);
     });
   });
 
-  it("显式配置生效:active=wlk + 两套主题各自的 logo / favicon / 背景", () => {
+  it("落库空串是显式清空:不被 THEME_ASSET_DEFAULTS 的缺省素材顶回", () => {
     const c = buildConfigFromRows(
-      rows(
-        ["theme.active", "wlk"],
-        ["theme.tbc.logoUrl", "/images/tbc-logo.svg"],
-        ["theme.tbc.faviconUrl", "/images/tbc-favicon.png"],
-        ["theme.tbc.headerBackgroundUrl", "/images/tbc-head.svg"],
-        ["theme.tbc.pageBackgroundUrl", "/images/tbc-page.svg"],
-        ["theme.tbc.panelBackgroundUrl", "/images/tbc-panel.svg"],
-        ["theme.wlk.logoUrl", "/images/wlk-logo.svg"],
-        ["theme.wlk.faviconUrl", "/images/wlk-favicon.png"],
-        ["theme.wlk.headerBackgroundUrl", "/images/wlk-head.svg"],
-        ["theme.wlk.pageBackgroundUrl", "/images/wlk-page.svg"],
-        ["theme.wlk.panelBackgroundUrl", "/images/wlk-panel.svg"],
-      ),
+      rows(["theme.wlk.headerBackgroundUrl", ""], ["theme.wlk.pageBackgroundUrl", ""]),
     );
-    expect(c.theme.active).toBe("wlk");
-    expect(c.theme["tbc.logoUrl"]).toBe("/images/tbc-logo.svg");
-    expect(c.theme["wlk.faviconUrl"]).toBe("/images/wlk-favicon.png");
-    expect(c.theme["tbc.headerBackgroundUrl"]).toBe("/images/tbc-head.svg");
-    expect(c.theme["wlk.panelBackgroundUrl"]).toBe("/images/wlk-panel.svg");
+    expect(c.theme["wlk.headerBackgroundUrl"]).toBe("");
+    expect(c.theme["wlk.pageBackgroundUrl"]).toBe("");
+  });
+
+  it("槽键三处同源:config schema / 保存 schema / 行键映射 = THEME_ASSET_KEYS(save.ts 按 groupKeys 过滤,漏键即静默丢弃)", () => {
+    const expectedFields = ["active", ...THEME_ASSET_KEYS].sort();
+    expect(Object.keys(groupSchemas.theme.shape).sort()).toEqual(expectedFields);
+    expect(Object.keys(groupKeys.theme).sort()).toEqual(expectedFields);
+    expect(Object.values(groupKeys.theme).sort()).toEqual(
+      ["active", ...THEME_ASSET_KEYS].map((f) => `theme.${f}`).sort(),
+    );
+    expect(Object.keys(buildConfigFromRows(rows()).theme).sort()).toEqual(expectedFields);
+    // 槽位登记 = 全排列:每套主题 × 每个槽位各一键
+    expect(THEME_ASSET_KEYS).toHaveLength(THEME_IDS.length * THEME_ASSET_SLOTS.length);
   });
 
   it("active 为非法 id 回落默认主题(单行脏数据不应让整站配置校验失败)", () => {
