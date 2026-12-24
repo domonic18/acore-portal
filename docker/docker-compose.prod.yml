@@ -26,7 +26,12 @@ services:
   mysql:
     image: mysql:8.4
     # 生产开 binlog:备份/时间点恢复的前提(dev/test 特意 --skip-log-bin 防数据目录膨胀)
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # 内存收敛(6K 用户规模):P_S 关闭省 ~200MB(慢查询诊断走 EXPLAIN+慢日志,不依赖 P_S);
+    # 连接 50 现网峰值远低于;buffer pool 128M 覆盖业务库当前体量;table cache 400 配 ~50 张表
+    command: >-
+      --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+      --performance-schema=OFF --max-connections=50
+      --innodb-buffer-pool-size=128M --innodb-log-buffer-size=8M --table-open-cache=400
     # 不发布端口:只在 compose 网络内可达,应用走 mysql:3306。
     # 双重理由——①最小暴露面;②上线切换期旧 WP 栈的 MySQL 占着宿主机 3306,发布必然端口冲突。
     # 备份与运维改走容器内执行: docker compose -f docker/docker-compose.prod.yml exec -T mysql mysqldump ...
@@ -42,12 +47,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    # 单容器内存上限:防某一容器失控吃穿宿主拖垮整机(OOM 只杀越界者,容器自动重启)
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
     logging: *logging
 
   redis:
     image: redis:7-alpine
     # 同 mysql:不发布端口,仅容器网络内可达(避开旧 WP 栈占用的 6379)
+    # session+热点缓存数据量极小(千级会话 ≈ 数 MB);128mb 是防失控兜底而非常态,
+    # 真逼近上限时逐出旧键(极少数会话重登)好过 noeviction 写失败全站报错
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
     volumes:
       - ../workspace/redis-prod:/data
     healthcheck:
@@ -55,6 +68,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     restart: unless-stopped
     logging: *logging
 
@@ -69,6 +86,8 @@ services:
       - ../.env.prod
     environment:
       TZ: Asia/Shanghai # 404 日键/邮件模板按北京日期切;DB 时间戳走驱动会话转换不受影响
+      # 堆封顶防缓慢增长吃穿宿主;RSS 含堆外(代码/缓冲)上限约 600M,768M 容器限额留余量
+      NODE_OPTIONS: --max-old-space-size=512
     ports:
       - "127.0.0.1:3000:3000" # 运维直连排查口(不经 TLS);公网入口只有 caddy
     volumes:
@@ -93,6 +112,10 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
     restart: unless-stopped
     logging: *logging
 
@@ -119,9 +142,14 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    # 一次性进程,跑完即退;512M 覆盖 prisma migrate deploy 的引擎峰值
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: "no"
 
-  # 游戏通道 TCP 代理(stream 层)。玩家客户端直连 lokta.cn:3724(登录认证)与
+  # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
   # :8086(角色数据),由这里转发到游戏机——这段能力原在老 WordPress 栈的 nginx 里,
   # 2026-11-14 换栈时随老栈下线,导致玩家登录全部失败。
   # Caddy 只管 HTTP(S)(80/443),TCP 通道需要独立的 nginx stream 容器。
@@ -147,6 +175,10 @@ services:
         envsubst '$$GAME_AUTH_UPSTREAM $$GAME_WORLD_UPSTREAM'
         < /etc/nginx/stream.conf.template > /etc/nginx/nginx.conf &&
         exec nginx -g 'daemon off;'
+    deploy:
+      resources:
+        limits:
+          memory: 64M
     logging: *logging
 
   caddy:
@@ -156,7 +188,7 @@ services:
       - "443:443"
       - "443:443/udp" # HTTP/3
     environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,如 lokta.cn}
+      SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,主域名如 example.com}
       ACME_EMAIL: ${ACME_EMAIL:-admin@lokta.cn} # Let's Encrypt 到期提醒邮箱
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -167,5 +199,9 @@ services:
       - ../workspace/caddy-logs:/logs
     depends_on:
       - web
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     restart: unless-stopped
     logging: *logging

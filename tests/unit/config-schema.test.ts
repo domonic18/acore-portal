@@ -5,6 +5,8 @@ import {
   THEME_ASSET_SLOTS,
   THEME_IDS,
 } from "@/constants/theme";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import { groupKeys, groupSchemas } from "@/server/services/settings/schemas";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
@@ -30,6 +32,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
   it("新五键全缺省可启动:security/notify 取默认,captcha 组恒存在且为关闭态", () => {
     const c = buildConfigFromRows(rows());
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 5,
       loginWindowSec: 900,
       loginLockSec: 900,
@@ -82,6 +85,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       ),
     );
     expect(c.security).toEqual({
+      registerEnabled: false,
       loginMaxFails: 3,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -107,6 +111,19 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
       trackUnknownIpMaxPerMin: 600,
     });
     expect(c.notify.pointEmailThreshold).toBe(50);
+  });
+
+  /** 低调模式注册总闸(2026-12-23):缺省 = 关闭(新环境零配置即低调),只有显式 "true" 才开放 */
+  it("registerEnabled 缺省=false;显式 \"true\" 开放、\"false\" 保持关闭", () => {
+    expect(buildConfigFromRows(rows()).security.registerEnabled).toBe(false);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "true"])).security
+        .registerEnabled,
+    ).toBe(true);
+    expect(
+      buildConfigFromRows(rows(["security.registerEnabled", "false"])).security
+        .registerEnabled,
+    ).toBe(false);
   });
 
   it("captcha 四件套齐全=配置可用;enabled=false 无密钥不阻塞(关闭直通)", () => {
@@ -171,6 +188,39 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
     expect(() => buildConfigFromRows(rows(["appearance.logoUrl", "javascript:alert(1)"]))).toThrow(
       /system_config 配置校验失败/,
     );
+  });
+
+  /** 低调模式首页跳转(2026-12-23):缺省 = 数据库站;空串是显式「显示门户首页」,不能被吞回默认 */
+  it("home.redirectUrl 缺省=WOWDB_BASE_URL;空串保持空串;非法协议校验失败", () => {
+    expect(buildConfigFromRows(rows()).home.redirectUrl).toBe(WOWDB_BASE_URL);
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", ""])).home.redirectUrl,
+    ).toBe("");
+    expect(
+      buildConfigFromRows(rows(["home.redirectUrl", "https://db.lokta.cn/"])).home
+        .redirectUrl,
+    ).toBe("https://db.lokta.cn/");
+    expect(() =>
+      buildConfigFromRows(rows(["home.redirectUrl", "javascript:alert(1)"])),
+    ).toThrow(/system_config 配置校验失败/);
+  });
+
+  /** 全站顶层跳转(低调模式,2026-12-23):开关缺省 = 开(只有显式 "false" 关);
+   *  白名单缺省 = 代码默认四段,显式空串保持空串(清空 = 除硬编码免跳外全部跳转) */
+  it("home.siteRedirect 缺省=true、显式「false」才关;siteRedirectAllow 缺省=默认白名单、空串保持空串", () => {
+    expect(buildConfigFromRows(rows()).home.siteRedirect).toBe(true);
+    expect(buildConfigFromRows(rows(["home.siteRedirect", "true"])).home.siteRedirect).toBe(true);
+    expect(buildConfigFromRows(rows(["home.siteRedirect", "false"])).home.siteRedirect).toBe(false);
+    expect(buildConfigFromRows(rows()).home.siteRedirectAllow).toBe(
+      DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
+    );
+    expect(
+      buildConfigFromRows(rows(["home.siteRedirectAllow", ""])).home.siteRedirectAllow,
+    ).toBe("");
+    expect(
+      buildConfigFromRows(rows(["home.siteRedirectAllow", "/forum, /news"])).home
+        .siteRedirectAllow,
+    ).toBe("/forum, /news");
   });
 
   it("backup 键缺省时整组为 undefined;retentionDays=0 合法", () => {

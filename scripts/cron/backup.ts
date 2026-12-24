@@ -1,7 +1,7 @@
 /**
  * 门户业务库 / WP 存量存档库备份:上传 + 校验 + 清单 + 保留期 + 告警(cron)。
  *
- * 运行位置:web 容器内。宿主既无 node_modules/COS SDK(上传要用),也无 mysql client
+ * 运行位置:web 容器内。宿主既无 node_modules/对象存储 SDK(上传要用),也无 mysql client
  * (dump 要用)⇒ 职责按容器切开:宿主编排见 scripts/cron/backup-run.sh,
  * 本脚本只负责「拿到 dump → 校验 → 上传 → 记账 → 告警」。
  *
@@ -9,7 +9,7 @@
  *   tsx --conditions=react-server scripts/cron/backup.ts --target business --file /tmp/x.sql.gz
  *
  * 判据(五项全过才算成功;任一不过 = 不写清单 + 告警 + 非零退出):
- *   ① 压缩包体积达下限 ② gzip 可完整解开 ③ COS 对象大小与本地一致
+ *   ① 压缩包体积达下限 ② gzip 可完整解开 ③ 对象大小与本地一致
  *   ④ dump 覆盖源库全部基础表 ⑤ 清单写入成功
  */
 import { createReadStream } from "node:fs";
@@ -41,16 +41,7 @@ import {
   type BackupManifest,
   type BackupManifestEntry,
 } from "./backup-lib";
-import {
-  createCosClient,
-  deleteKeys,
-  getBuffer,
-  headSize,
-  listKeys,
-  putBuffer,
-  putFile,
-  type CosCredentials,
-} from "./backup-cos";
+import { requireBackupStorage, type BackupStorage } from "./backup-storage";
 import { describeAlert, sendOpsAlert } from "./ops-alert";
 
 const IDENT_RE = /^[A-Za-z0-9_]+$/;
@@ -139,11 +130,8 @@ async function scanDump(
   };
 }
 
-async function readManifest(
-  client: ReturnType<typeof createCosClient>,
-  creds: CosCredentials,
-): Promise<BackupManifest> {
-  const buf = await getBuffer(client, creds, BACKUP_MANIFEST_KEY);
+async function readManifest(storage: BackupStorage): Promise<BackupManifest> {
+  const buf = await storage.getBuffer(BACKUP_MANIFEST_KEY);
   if (!buf) return emptyManifest();
   try {
     const parsed = JSON.parse(buf.toString("utf8")) as BackupManifest;
@@ -183,15 +171,7 @@ async function main() {
   if (!file) throw new Error("--file 必填(dump 压缩包的容器内路径)");
 
   const cfg = await getConfig();
-  const cos = cfg.cos;
-  if (!cos) throw new Error("COS 未配置(system_config 缺 cos.* 键组),备份不可用");
-  const creds: CosCredentials = {
-    bucket: cos.bucket,
-    region: cos.region,
-    secretId: cos.secretId,
-    secretKey: cos.secretKey,
-  };
-  const client = createCosClient(creds);
+  const storage = requireBackupStorage(cfg, "备份");
   const pool = createPool({ uri: process.env.DATABASE_URL ?? "", connectionLimit: 1 });
   const meta = BACKUP_TARGET_META[target];
   let uploadedKey: string | null = null;
@@ -224,10 +204,10 @@ async function main() {
     }
 
     const key = backupObjectKey(target, backupStamp());
-    await putFile(client, creds, key, file, bytes);
+    await storage.putFile(key, file, bytes);
     uploadedKey = key;
 
-    const cosSize = await headSize(client, creds, key);
+    const cosSize = await storage.headSize(key);
     const sizeJudgement = judgeBackup({
       bytes,
       rawBytes: scan.rawBytes,
@@ -238,8 +218,8 @@ async function main() {
       footerOk: scan.footerOk,
     });
     if (!sizeJudgement.ok) {
-      // 对象已落 COS 但校验不过 ⇒ 删掉,别留一个「看着像备份」的坏对象
-      await deleteKeys(client, creds, [key]);
+      // 对象已落存储但校验不过 ⇒ 删掉,别留一个「看着像备份」的坏对象
+      await storage.deleteKeys([key]);
       uploadedKey = null;
       throw new Error(`校验不通过:${sizeJudgement.reasons.join(";")}`);
     }
@@ -255,10 +235,8 @@ async function main() {
       anchors,
       createdAt: new Date().toISOString(),
     };
-    const manifest = mergeManifestEntry(await readManifest(client, creds), entry);
-    await putBuffer(
-      client,
-      creds,
+    const manifest = mergeManifestEntry(await readManifest(storage), entry);
+    await storage.putBuffer(
       BACKUP_MANIFEST_KEY,
       Buffer.from(JSON.stringify(manifest, null, 2), "utf8"),
     );
@@ -270,15 +248,15 @@ async function main() {
       retentionDays === null
         ? []
         : expiredBackupKeys(
-            await listKeys(client, creds, BACKUP_COS_PREFIX),
+            await storage.listKeys(BACKUP_COS_PREFIX),
             retentionDays,
             new Date(),
             target,
           );
-    const removed = await deleteKeys(client, creds, expired);
+    const removed = await storage.deleteKeys(expired);
 
     console.log(
-      `[backup] ${meta.label} 完成: cos://${creds.bucket}/${key} ` +
+      `[backup] ${meta.label} 完成: ${storage.kind}://${storage.bucket}/${key} ` +
         `压缩 ${bytes}B / 解压 ${scan.rawBytes}B / 表 ${scan.tables.length} 张 / 清理过期 ${removed} 个`,
     );
     const outcome = await sendOpsAlert(
@@ -290,7 +268,7 @@ async function main() {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[backup] ${meta.label} 失败: ${message}`);
     if (uploadedKey) {
-      await deleteKeys(client, creds, [uploadedKey]).catch(() => undefined);
+      await storage.deleteKeys([uploadedKey]).catch(() => undefined);
     }
     await sendOpsAlert(cfg, buildBackupFailureCard({ target, reasons: [message] })).catch(
       () => undefined,

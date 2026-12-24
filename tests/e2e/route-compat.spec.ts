@@ -1,9 +1,11 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
+import { WOWDB_BASE_URL } from "../../src/constants/wowdb";
 
 /**
  * T055 US7 旧路由兼容 E2E(quickstart S7 → FR-025/026/027 + SC-005;T064 M2 扩充):
- * /wp-login.php 三变体 302;route_map 命中 301/未命中 404;/shop 类路径不被兼容层触碰;
+ * /wp-login.php 三变体 302;route_map 命中 301/未命中 404;/shop 类路径不被兼容层触碰
+ * (未登录访问由积分商城用户组门 307 出站到数据库站);
  * /my-account 301 到 /account(子路径同构透传,FR-109 四件套路径不变收口)。
  * p:999 条目由 globalSetup 在 webServer 启动前落库(服务端 route 缓存是进程内快照,
  * 长驻 dev server 若在播种前已加载缓存则不可见,此时该用例显式跳过并提示重启)。
@@ -61,10 +63,13 @@ test.describe("US7 旧路由兼容", () => {
     }
   });
 
-  test("shop 类路径归商城域,兼容层不触碰(FR-027;M2 起 /shop /cart /checkout 已实现)", async ({ request }) => {
+  test("shop 类路径归商城域,兼容层不触碰(FR-027;未登录由用户组门 307 出站,不落旧地址跳转)", async ({ request }) => {
+    // NextResponse.redirect 按 URL 规范化补根斜杠(https://db.lokta.cn/),两侧同规范化比对
+    const db = new URL(WOWDB_BASE_URL).href;
     for (const path of ["/shop", "/cart", "/checkout"]) {
       const res = await request.get(path, { maxRedirects: 0 });
-      expect(res.status(), path).toBe(200);
+      expect(res.status(), path).toBe(307);
+      expect(new URL(res.headers().location!).href, path).toBe(db);
     }
   });
 

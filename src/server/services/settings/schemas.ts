@@ -57,8 +57,9 @@ export const groupSchemas = {
     secretKey: z.string().optional(),
   }),
   // 登录防滥用域(2026-11-06 撞库加固):阈值全部 optional=缺省保持现值,
-  // 便于只改其中一项(组级全量提交口径见 save.ts)
+  // 便于只改其中一项(组级全量提交口径见 save.ts);registerEnabled 为注册总闸(低调模式)
   security: z.object({
+    registerEnabled: z.boolean().optional(),
     loginMaxFails: z.coerce.number().int().positive().optional(),
     loginWindowSec: z.coerce.number().int().positive().optional(),
     loginLockSec: z.coerce.number().int().positive().optional(),
@@ -141,6 +142,14 @@ export const groupSchemas = {
       .min(1, "轮播间隔须为 1-60 秒")
       .max(60, "轮播间隔须为 1-60 秒")
       .optional(),
+    // 跳转目标地址(低调模式):空串 = 显示门户首页(全站跳转同时失效);指回首页自身会无限重定向,拒
+    redirectUrl: dlUrlSchema
+      .refine((v) => v !== "/", "跳转地址不能是首页自身")
+      .optional(),
+    // 全站顶层跳转开关(缺省字段=保持现值);真布尔经 String() 落库,同 security.registerEnabled
+    siteRedirect: z.boolean().optional(),
+    // 不跳转的路径前缀:逗号或换行分隔;空串 = 清空白名单(全部跳转)
+    siteRedirectAllow: z.string().max(1000, "白名单过长").optional(),
   }),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
@@ -155,6 +164,15 @@ export const groupSchemas = {
     secretId: z.string().trim().optional(),
     secretKey: z.string().optional(),
     cdnBase: z.string().trim().optional(),
+  }),
+  // Cloudflare R2(S3 兼容对象存储):bucket 为开关——空=未配置(整组不生效);
+  // secretAccessKey 只写不读(留空=保持现值),accessKeyId 可回显。
+  // 备份存储分派 R2 优先:R2 配置生效后 COS 只剩图片托管职责
+  r2: z.object({
+    endpoint: z.string().trim().optional(),
+    bucket: z.string().trim().optional(),
+    accessKeyId: z.string().trim().optional(),
+    secretAccessKey: z.string().optional(),
   }),
   // 备份脚本参数(cron 读 system_config):备份保留天数
   backup: z.object({
@@ -199,6 +217,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretKey: "captcha.secretKey",
   },
   security: {
+    registerEnabled: "security.registerEnabled",
     loginMaxFails: "security.loginMaxFails",
     loginWindowSec: "security.loginWindowSec",
     loginLockSec: "security.loginLockSec",
@@ -253,6 +272,9 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     achievementUrl: "home.achievementUrl",
     achievementScrolling: "home.achievementScrolling",
     carouselIntervalSec: "home.carouselIntervalSec",
+    redirectUrl: "home.redirectUrl",
+    siteRedirect: "home.siteRedirect",
+    siteRedirectAllow: "home.siteRedirectAllow",
   },
   tools: {
     rankBase: "tools.rankBase",
@@ -264,6 +286,12 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretId: "cos.secretId",
     secretKey: "cos.secretKey",
     cdnBase: "cos.cdnBase",
+  },
+  r2: {
+    endpoint: "r2.endpoint",
+    bucket: "r2.bucket",
+    accessKeyId: "r2.accessKeyId",
+    secretAccessKey: "r2.secretAccessKey",
   },
   backup: {
     retentionDays: "backup.retentionDays",
@@ -293,6 +321,7 @@ export const sensitiveFields: Partial<
     eluna: "masked-clearable",
   },
   cos: { secretKey: "secret" },
+  r2: { secretAccessKey: "secret" },
   // 飞书 webhook 地址本身含 bot key,密钥同理 → 两者都只写不读
   notify: { feishuWebhookUrl: "secret", feishuWebhookSecret: "secret" },
 };

@@ -6,10 +6,11 @@ import { verifyWpBcrypt } from "@/lib/auth/wp-bcrypt";
 import { srp6Verifier } from "@/lib/auth/game-hash";
 import { PASSWORD_ALGO, PENDING_HASH_PREFIX } from "@/constants/password";
 import { AUDIT_ACTION } from "@/constants/audit";
+import { INVITATION_STATUS } from "@/constants/invitation";
 import { POINT_RULE_EVENT, POINT_TX_TYPE } from "@/constants/points";
 import { redis } from "@/lib/redis";
 import { getSessionFromToken } from "@/lib/auth/session";
-import { registerAccount, activateAccount, resendActivation } from "@/server/services/auth/register";
+import { registerAccount, activateAccount, resendActivation, findUsableInvitationCode } from "@/server/services/auth/register";
 import * as passwordShared from "@/server/services/auth/password/shared";
 import { recalculateLedger } from "@/server/services/shared/ledger";
 import { getEarnAmount } from "@/server/services/points/rules";
@@ -23,6 +24,7 @@ import { loginWithPassword } from "@/server/services/auth/login";
  */
 const RUN = Date.now().toString(36);
 const createdUsers: string[] = [];
+const createdCodeIds: bigint[] = [];
 
 async function makeRegisterInput(suffix: number) {
   const username = `t_${RUN}_rg_${suffix}`;
@@ -45,7 +47,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const upper = createdUsers.map((u) => u.toUpperCase());
-  // FK 顺序:token/积分/邮件 → user;游戏端走业务库跨库 DELETE(writer 无 DELETE,R5)
+  // FK 顺序:token/积分/邮件/邀请码 use → user;游戏端走业务库跨库 DELETE(writer 无 DELETE,R5)
+  await prisma.invitationCodeUse.deleteMany({
+    where: { user: { username: { in: createdUsers } } },
+  });
   for (const username of createdUsers) {
     const u = await prisma.user.findUnique({ where: { username }, select: { id: true } });
     if (!u) continue;
@@ -60,6 +65,10 @@ afterAll(async () => {
     await prisma.$executeRaw`
       DELETE FROM acore_auth.account WHERE username IN (${Prisma.join(upper)})
     `;
+  }
+  if (createdCodeIds.length > 0) {
+    await prisma.invitationCodeUse.deleteMany({ where: { codeId: { in: createdCodeIds } } });
+    await prisma.invitationCode.deleteMany({ where: { id: { in: createdCodeIds } } });
   }
   await prisma.$disconnect();
   await redis.quit();
@@ -359,5 +368,127 @@ describe("US2 激活邮件重发(T030)", () => {
     const ghost = `nobody_${RUN}_rg@test.local`;
     expect(await resendActivation(ghost)).toEqual({ known: false });
     expect(await prisma.mailOutbox.count({ where: { toEmail: ghost } })).toBe(0);
+  });
+});
+
+/**
+ * 关闸期邀请码放行(临时注册链接,2026-12-23):
+ * 核销在注册站点事务内(可用性判定+updateMany 条件占用,并发双消费仅一方成功);
+ * 游戏端失败随站点补偿一并释放;无效码一律 invite_invalid(路由层统一 403 文案)。
+ */
+describe("关闸期邀请码放行(临时注册链接)", () => {
+  async function createUsableCode(
+    overrides: Partial<{
+      maxUses: number;
+      usedCount: number;
+      expiresAt: Date | null;
+      status: (typeof INVITATION_STATUS)[keyof typeof INVITATION_STATUS];
+    }> = {},
+  ) {
+    const operator = await prisma.user.findFirstOrThrow({ select: { id: true } });
+    const code = `TIT${RUN}${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
+    const row = await prisma.invitationCode.create({
+      data: {
+        code,
+        prefix: "TIT",
+        length: code.length,
+        maxUses: overrides.maxUses ?? 1,
+        usedCount: overrides.usedCount ?? 0,
+        expiresAt:
+          overrides.expiresAt !== undefined ? overrides.expiresAt : new Date(Date.now() + 15 * 60_000),
+        status: overrides.status ?? INVITATION_STATUS.AVAILABLE,
+        createdBy: operator.id,
+      },
+      select: { id: true, code: true },
+    });
+    createdCodeIds.push(row.id);
+    return row;
+  }
+
+  it("有效码:受理成功,use 行落库,usedCount=1;findUsableInvitationCode 用后判否", async () => {
+    const input = await makeRegisterInput(10);
+    createdUsers.push(input.username);
+    const row = await createUsableCode();
+    expect(await findUsableInvitationCode(row.code)).toBe(true);
+
+    const outcome = await registerAccount({ ...input, inviteCode: row.code });
+    expect(outcome).toEqual({ ok: true });
+
+    const codeRow = await prisma.invitationCode.findUniqueOrThrow({ where: { id: row.id } });
+    expect(codeRow.usedCount).toBe(1);
+    const use = await prisma.invitationCodeUse.findFirstOrThrow({
+      where: { codeId: row.id, user: { username: input.username } },
+    });
+    expect(use.userId).not.toBeNull();
+    expect(await findUsableInvitationCode(row.code)).toBe(false);
+  });
+
+  const unusableCases: [
+    string,
+    {
+      maxUses?: number;
+      usedCount?: number;
+      expiresAt?: Date | null;
+      status?: (typeof INVITATION_STATUS)[keyof typeof INVITATION_STATUS];
+    },
+  ][] = [
+    ["过期", { expiresAt: new Date(Date.now() - 1000) }],
+    ["停用", { status: INVITATION_STATUS.DISABLED }],
+    ["用尽", { usedCount: 1, maxUses: 1 }],
+  ];
+  for (const [label, overrides] of unusableCases) {
+    it(`不可用码(${label})→ invite_invalid 且零写入`, async () => {
+      const input = await makeRegisterInput(11);
+      const row = await createUsableCode({ ...overrides });
+      expect(await findUsableInvitationCode(row.code)).toBe(false);
+
+      const outcome = await registerAccount({ ...input, inviteCode: row.code });
+      expect(outcome).toEqual({ ok: false, reason: "invite_invalid" });
+      expect(await prisma.user.count({ where: { username: input.username } })).toBe(0);
+      expect(await prisma.mailOutbox.count({ where: { toEmail: input.email } })).toBe(0);
+      expect(await authDb.findByUsername(input.username)).toBeNull();
+      expect((await prisma.invitationCode.findUniqueOrThrow({ where: { id: row.id } })).usedCount).toBe(
+        overrides.usedCount ?? 0,
+      );
+      expect(await prisma.invitationCodeUse.count({ where: { codeId: row.id } })).toBe(0);
+    });
+  }
+
+  it("游戏端失败→站点补偿并释放核销(usedCount 复原、use 行删除)", async () => {
+    const input = await makeRegisterInput(12);
+    const row = await createUsableCode();
+    vi.spyOn(authDb, "createAccount").mockRejectedValueOnce(new Error("mock: game db down"));
+
+    const outcome = await registerAccount({ ...input, inviteCode: row.code });
+    expect(outcome).toEqual({ ok: false, reason: "game_db_unavailable" });
+
+    expect(await prisma.user.count({ where: { username: input.username } })).toBe(0);
+    const codeRow = await prisma.invitationCode.findUniqueOrThrow({ where: { id: row.id } });
+    expect(codeRow.usedCount).toBe(0);
+    expect(await prisma.invitationCodeUse.count({ where: { codeId: row.id } })).toBe(0);
+    // 释放后同码可再消费
+    expect(await findUsableInvitationCode(row.code)).toBe(true);
+  });
+
+  it("并发同一码(max_uses=1)仅一方成功,另一方 invite_invalid", async () => {
+    const row = await createUsableCode({ maxUses: 1 });
+    const a = await makeRegisterInput(13);
+    const b = await makeRegisterInput(14);
+    createdUsers.push(a.username, b.username);
+
+    const results = await Promise.allSettled([
+      registerAccount({ username: a.username, email: a.email, inviteCode: row.code }),
+      registerAccount({ username: b.username, email: b.email, inviteCode: row.code }),
+    ]);
+    const outcomes = results
+      .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof registerAccount>>> => r.status === "fulfilled")
+      .map((r) => r.value);
+    const okOnes = outcomes.filter((o) => o.ok);
+    const rejected = outcomes.filter((o) => !o.ok && o.reason === "invite_invalid");
+    expect(okOnes).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+
+    expect((await prisma.invitationCode.findUniqueOrThrow({ where: { id: row.id } })).usedCount).toBe(1);
+    expect(await prisma.invitationCodeUse.count({ where: { codeId: row.id } })).toBe(1);
   });
 });

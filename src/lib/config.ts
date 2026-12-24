@@ -9,6 +9,8 @@ import {
   perAssetKey,
   type ThemeAssetKey,
 } from "@/constants/theme";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import {
   SERVICE_TRAFFIC_SOURCES_KEY,
   SERVICE_TRAFFIC_SOURCE_ID_PATTERN,
@@ -31,7 +33,7 @@ const assetUrlSchema = z
     "须为站内路径或 http(s) 地址",
   );
 
-/** 页脚英文版权声明默认值(WP 原版 lokta.cn 页脚逐字迁移,两行以 \n 分隔) */
+/** 页脚英文版权声明默认值(WP 原版页脚逐字迁移,两行以 \n 分隔) */
 export const DEFAULT_SITE_COPYRIGHT_EN = [
   "World of Warcraft® and Blizzard Entertainment® are all trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries.",
   "These terms and all related materials, logos, and images are copyright © Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment®.",
@@ -125,6 +127,16 @@ const configSchema = z.object({
       cdnBase: z.string().url(),
     })
     .optional(),
+  // Cloudflare R2(S3 兼容对象存储):bucket 为开关——空=未配置(整组不生效)。
+  // 与 COS 组并存;备份存储分派 R2 优先(R2 未配置回落 COS,见 scripts/cron/backup-storage.ts)
+  r2: z
+    .object({
+      endpoint: z.string().url(),
+      bucket: z.string().min(1),
+      accessKeyId: z.string().min(1),
+      secretAccessKey: z.string().min(1),
+    })
+    .optional(),
   // 服务器状态人工项(M3 US6;p15 字段二分):键缺省按 enabled=true/maintenance=false
   status: z.object({
     enabled: z.boolean(),
@@ -148,7 +160,10 @@ const configSchema = z.object({
   // 客户端 IP 按 XFF 右起 N 跳解析——代理链不足或头缺失 → 落「未知 IP」桶
   // IP 维(2026-11-06 撞库加固 PR-C):软阈只降速+审计,硬阈只锁攻击源 IP(不锁账号)
   // 哈希背压:并发闸限单进程在飞哈希数,全局预算限每分钟真实哈希次数
+  // registerEnabled:注册总闸(2026-12-23 低调模式)——键缺省=关闭(新环境零配置即低调),
+  // dev / CI / E2E 由种子置回 true;关闭时注册接口 403、入口链接全部隐藏
   security: z.object({
+    registerEnabled: z.boolean(),
     loginMaxFails: z.coerce.number().int().positive().default(5),
     loginWindowSec: z.coerce.number().int().positive().default(900),
     loginLockSec: z.coerce.number().int().positive().default(900),
@@ -243,11 +258,18 @@ const configSchema = z.object({
   // 首页配置(US 首页配置):最近成就 iframe 嵌入两参数;url 空=整块隐藏,
   // 高度固定(常量 HOME_ACHIEVEMENT_HEIGHT;桌面端另由栅格拉伸到与右栏等高),
   // scrolling 控制 iframe 滚动条(内容高于框高时须开,否则底部内容既看不见也滚不到);
-  // 轮播间隔秒数(1-60,默认 5)供 HomeCarousel 自动轮播
+  // 轮播间隔秒数(1-60,默认 5)供 HomeCarousel 自动轮播;
+  // redirectUrl:跳转目标地址(2026-12-23 低调模式)——非空则打开首页即 307 到该地址
+  // (缺省 = 数据库站查询页,新环境零配置即低调;dev / CI / E2E 种子置空串 = 显示门户首页)
+  // siteRedirect / siteRedirectAllow:全站顶层跳转开关与「不跳转的路径」白名单——
+  // 开关缺省开、白名单缺省 = 论坛 / 资讯 / 文章详情 / 账号中心;后台 /admin 与登录相关页硬编码免跳
   home: z.object({
     achievementUrl: z.string().default(""),
     achievementScrolling: z.boolean().default(true),
     carouselIntervalSec: z.coerce.number().int().min(1).max(60).default(5),
+    redirectUrl: assetUrlSchema.default(WOWDB_BASE_URL),
+    siteRedirect: z.boolean(),
+    siteRedirectAllow: z.string(),
   }),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
@@ -307,6 +329,14 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
           cdnBase: flat["cos.cdnBase"],
         }
       : undefined,
+    r2: flat["r2.bucket"]
+      ? {
+          endpoint: flat["r2.endpoint"] ?? "",
+          bucket: flat["r2.bucket"],
+          accessKeyId: flat["r2.accessKeyId"] ?? "",
+          secretAccessKey: flat["r2.secretAccessKey"] ?? "",
+        }
+      : undefined,
     status: {
       enabled: flat[STATUS_CONFIG_KEYS.enabled] !== "false",
       maintenanceMode: flat[STATUS_CONFIG_KEYS.maintenanceMode] === "true",
@@ -329,6 +359,8 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       };
     })(),
     security: {
+      // 默认关(低调模式):只有显式 "true" 才开放注册
+      registerEnabled: flat["security.registerEnabled"] === "true",
       loginMaxFails: flat["security.loginMaxFails"] ?? "5",
       loginWindowSec: flat["security.loginWindowSec"] ?? "900",
       loginLockSec: flat["security.loginLockSec"] ?? "900",
@@ -397,6 +429,14 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       // 默认开滚动条:嵌入页内容常高于框高,关掉则底部内容既看不见也滚不到
       achievementScrolling: flat["home.achievementScrolling"] !== "false",
       carouselIntervalSec: flat["home.carouselIntervalSec"] ?? "5",
+      // 空串是显式「显示门户首页」,不能用 ||(会把空串吞回默认跳转)
+      redirectUrl: flat["home.redirectUrl"] ?? WOWDB_BASE_URL,
+      // 默认开(低调模式):只有显式 "false" 才关闭全站跳转
+      siteRedirect: flat["home.siteRedirect"] !== "false",
+      // 空串是显式「全部跳转」(白名单清空),缺省才回落默认白名单
+      siteRedirectAllow:
+        flat["home.siteRedirectAllow"] ??
+        DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
     },
     tools: {
       rankBase: flat["tools.rankBase"] ?? "https://rank.lokta.cn",

@@ -30,6 +30,12 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('gamedb.eluna',      'mysql://acore_reader:reader_pass@localhost:3307/eluna', NOW()),
   ('tools.rankBase',    'https://rank.lokta.cn', NOW()),
   ('tools.dkpUrl',      'https://webdkp.nfuwow.com', NOW()),
+  -- 首页跳转地址(2026-12-23 低调模式):代码默认 = 数据库站(新环境零配置即低调),
+  -- 开发 / CI / 测试栈种子显式置空串 = 显示门户首页(E2E 有 45+ 处 goto("/"))
+  ('home.redirectUrl', '', NOW()),
+  -- 全站顶层跳转(低调模式):代码默认 = 开(除后台 / 登录相关页 / 白名单外全部 307 出站),
+  -- 开发 / CI / 测试栈种子显式关闭,否则 E2E 任意子页全部出站
+  ('home.siteRedirect', 'false', NOW()),
   ('site.copyrightEn',
   'World of Warcraft® and Blizzard Entertainment® are all trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries.\nThese terms and all related materials, logos, and images are copyright © Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment®.', NOW()),
   ('site.qqGroup',      '184670219', NOW()),
@@ -38,6 +44,9 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('site.qqGroupJoinUrl', 'https://qm.qq.com/q/hz9TWpqU2A', NOW()),
   -- 登录防滥用阈值(2026-11-06 撞库加固):与 src/lib/config.ts 默认值一致,
   -- 显式落库便于运维在后台设置页核对;生产不挂 initdb,先吃代码默认值
+  -- 注册总闸(2026-12-23 低调模式):代码默认=关闭(新环境零配置即低调),
+  -- 开发 / CI / 测试栈种子显式置回「开放」,E2E 注册链路与前台入口断言照常
+  ('security.registerEnabled', 'true', NOW()),
   ('security.trustedProxyHops', '1', NOW()),
   ('security.loginMaxFails', '5', NOW()),
   ('security.loginWindowSec', '900', NOW()),
@@ -79,4 +88,4 @@ ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated_at` = NOW();
 -- UPDATE acore_portal.system_config SET `value`='https://dev.17aitech.com'  WHERE `key`='app.url';
 -- UPDATE acore_portal.system_config SET `value`='<真实SMTP账号>'            WHERE `key`='smtp.user';
 -- UPDATE acore_portal.system_config SET `value`='<真实SMTP凭据>'            WHERE `key`='smtp.password';
--- UPDATE acore_portal.system_config SET `value`='noreply@lokta.cn'          WHERE `key`='smtp.from';
+-- UPDATE acore_portal.system_config SET `value`='noreply@{主域}'           WHERE `key`='smtp.from';

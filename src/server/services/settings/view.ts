@@ -46,6 +46,7 @@ export async function getSettingsView(): Promise<SettingsView> {
       misconfigured: config.captcha.misconfigured,
     },
     security: {
+      registerEnabled: config.security.registerEnabled,
       loginMaxFails: config.security.loginMaxFails,
       loginWindowSec: config.security.loginWindowSec,
       loginLockSec: config.security.loginLockSec,
@@ -114,6 +115,13 @@ export async function getSettingsView(): Promise<SettingsView> {
       secretId: config.cos?.secretId ?? "",
       cdnBase: config.cos?.cdnBase ?? "",
       secretKeyConfigured: (config.cos?.secretKey ?? "") !== "",
+    },
+    r2: {
+      configured: config.r2 !== undefined,
+      endpoint: config.r2?.endpoint ?? "",
+      bucket: config.r2?.bucket ?? "",
+      accessKeyId: config.r2?.accessKeyId ?? "",
+      secretAccessKeyConfigured: (config.r2?.secretAccessKey ?? "") !== "",
     },
     backup: {
       retentionDays: config.backup?.retentionDays ?? 30,

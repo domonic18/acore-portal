@@ -8,8 +8,8 @@ import {
 
 /**
  * T035 US6 sitemap 条目构建集成(契约 tools-and-seo §sitemap 口径,SC-309 增量半):
- * 条目数与库 count 对账(post/shop/board/thread/page 五域);draft 文章、draft 商品、
- * listed=0 商品、关闭主题、软删主题排除断言;固定路由 13 条恰好各一次。
+ * 条目数与库 count 对账(post/board/thread/page 四域);draft 文章、关闭主题、软删主题排除断言;
+ * 积分商城有用户组门(非赞助者 307 出站)⇒ 上架/隐藏/草稿商品一律不列;固定路由 11 条恰好各一次。
  */
 const RUN = Date.now().toString(36);
 const CAT_SLUG = `t35-acat-${RUN}`;
@@ -89,11 +89,10 @@ afterAll(async () => {
 });
 
 describe("sitemap 条目构建(T035)", () => {
-  it("条目数与库 count 对账:post/shop/board/thread 四域一致", async () => {
+  it("条目数与库 count 对账:post/board/thread 三域一致;商城整站不列(用户组门)", async () => {
     const entries = await buildSitemapEntries();
-    const [articleTotal, productTotal, boardTotal] = await Promise.all([
+    const [articleTotal, boardTotal] = await Promise.all([
       prisma.article.count({ where: { status: "published" } }),
-      prisma.product.count({ where: { status: "published", listed: true } }),
       prisma.forumBoard.count(),
     ]);
     const threadTotal = await prisma.forumThread.count({
@@ -101,7 +100,8 @@ describe("sitemap 条目构建(T035)", () => {
     });
 
     expect(entries.filter((e) => e.path.startsWith("/post/"))).toHaveLength(articleTotal);
-    expect(entries.filter((e) => e.path.startsWith("/shop/"))).toHaveLength(productTotal);
+    // 积分商店有用户组门(非赞助者 307 出站),上架商品页同样不进 sitemap
+    expect(entries.some((e) => e.path.startsWith("/shop"))).toBe(false);
     expect(entries.filter((e) => e.path.startsWith("/forum/thread/"))).toHaveLength(
       Math.min(threadTotal, SITEMAP_THREAD_LIMIT),
     );
@@ -116,11 +116,11 @@ describe("sitemap 条目构建(T035)", () => {
     const paths = entries.map((e) => e.path);
 
     expect(paths).toContain(`/post/${POST_OK}`);
-    expect(paths).toContain(`/shop/${SKU_OK}`);
     expect(paths).toContain(`/forum/${BOARD_SLUG}`);
     expect(paths).toContain(`/forum/thread/${threadOkId}`);
 
     expect(paths).not.toContain(`/post/${POST_DRAFT}`);
+    expect(paths).not.toContain(`/shop/${SKU_OK}`);
     expect(paths).not.toContain(`/shop/${SKU_UNLISTED}`);
     expect(paths).not.toContain(`/shop/${SKU_DRAFT}`);
     expect(paths).not.toContain(`/forum/thread/${threadClosedId}`);
@@ -130,16 +130,18 @@ describe("sitemap 条目构建(T035)", () => {
     expect(post?.lastModified).toBeInstanceOf(Date);
   });
 
-  it("固定路由 13 条恰好各一次;禁扫路径不存在;主题上限常量=5000", async () => {
+  it("固定路由 11 条 + 首页恰好各一次;禁扫路径不存在;主题上限常量=5000", async () => {
     const entries = await buildSitemapEntries();
     for (const fixed of SITEMAP_FIXED_PATHS) {
       expect(entries.filter((e) => e.path === fixed), `${fixed}`).toHaveLength(1);
     }
-    expect(SITEMAP_FIXED_PATHS).toHaveLength(13);
+    expect(SITEMAP_FIXED_PATHS).toHaveLength(11);
+    // 首页跳转态(低调模式)下 "/" 不输出;dev 库种子置空串 = 常态,首页照常收录
+    expect(entries.filter((e) => e.path === "/")).toHaveLength(1);
     expect(SITEMAP_THREAD_LIMIT).toBe(5000);
-    expect(entries.some((e) => e.path.startsWith("/admin"))).toBe(false);
-    expect(entries.some((e) => e.path.startsWith("/account"))).toBe(false);
-    expect(entries.some((e) => e.path.startsWith("/api"))).toBe(false);
+    for (const banned of ["/admin", "/account", "/api", "/shop", "/cart", "/checkout"]) {
+      expect(entries.some((e) => e.path === banned || e.path.startsWith(`${banned}/`)), banned).toBe(false);
+    }
   });
 
   /**
@@ -152,6 +154,7 @@ describe("sitemap 条目构建(T035)", () => {
     const publishedPages = await prisma.contentPage.count({ where: { status: "published" } });
     const pageEntries = paths.filter(
       (p) =>
+        p !== "/" &&
         !p.startsWith("/post/") &&
         !p.startsWith("/shop/") &&
         !p.startsWith("/forum/") &&

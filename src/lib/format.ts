@@ -152,8 +152,8 @@ export function displayUserName(u: { username: string | null; nickname?: string 
 
 /**
  * 分段拼接(页脚版权行):空段(未配置/留空隐藏)不参与,分隔符统一 " · "。
- * 例:["© 2026", "老克塔 LoktaCN", "怀旧公益项目(非营利)"]
- *   → "© 2026 · 老克塔 LoktaCN · 怀旧公益项目(非营利)"
+ * 例:["© 2026", "示例站名", "怀旧公益项目(非营利)"]
+ *   → "© 2026 · 示例站名 · 怀旧公益项目(非营利)"
  */
 export function joinSegments(segments: readonly (string | null | undefined)[]): string {
   return segments

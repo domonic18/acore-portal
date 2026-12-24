@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPanel } from "@/components/site/content-panel";
 import { ThreadComposerForm } from "@/components/forum/thread-composer-form";
+import { getConfig } from "@/lib/config";
 import { getServerSession } from "@/server/session-guard";
 import { getForumBoardBySlug } from "@/server/services/forum/browse";
 
@@ -15,6 +16,8 @@ export default async function NewThreadPage({
 }) {
   const session = await getServerSession();
   if (!session) {
+    // 注册总闸关闭(低调模式)时提示里不再给注册入口
+    const { security } = await getConfig();
     return (
       <main className="container-site flex-1 py-5 lg:py-6">
         <ContentPanel className="mx-auto flex max-w-xl flex-col gap-3 p-6 text-sm">
@@ -27,10 +30,14 @@ export default async function NewThreadPage({
             >
               登录
             </Link>
-            或
-            <Link href="/register" className="mx-1 text-link hover:underline">
-              注册
-            </Link>
+            {security.registerEnabled && (
+              <>
+                或
+                <Link href="/register" className="mx-1 text-link hover:underline">
+                  注册
+                </Link>
+              </>
+            )}
             账号。
           </p>
         </ContentPanel>

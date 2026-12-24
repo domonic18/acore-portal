@@ -26,7 +26,7 @@ export function createConverter(resolveImage) {
   return (html) => td.turndown(html ?? "");
 }
 
-/** wp 图片 src → image_asset_map 查找;正文里绝对 URL(http://lokta.cn/…)与
+/** wp 图片 src → image_asset_map 查找;正文里绝对 URL(http://旧主域/…)与
  *  相对路径两种形态都出现,而映射表键一律是相对路径 ⇒ 查找前剥掉绝对 host
  *  (缺失时返回 undefined,由调用方决定回落;映射不完整时静默丢图的事故即漏了归一)。 */
 export function resolveMappedImage(imageMap, src) {

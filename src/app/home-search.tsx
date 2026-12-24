@@ -2,7 +2,7 @@
 /**
  * 首页通栏搜索条(2026-12-21 用户定稿 B 版:连体搜索钮 + 示例问题 chips 直发);回车 / 点「搜索」
  * = 原生 GET /search?q=(AI 态即问小塔、降级态为关键词列表);联想下拉双分组并行:游戏数据库
- * (/api/wowdb/suggest 代理,新标签开 db.lokta.cn 详情)+ 站内(/api/search/suggest),任一路
+ * (/api/wowdb/suggest 代理,新标签开 db.{主域} 详情)+ 站内(/api/search/suggest),任一路
  * 空/失败只隐藏该组;底部双行动 = 去数据库搜索 ↗ / 问小塔:「q」直发(openAssistant 桥);
  * 条目链接 data-wowdb=off 退出 embed SDK(自绘图标);debounce 300ms、最小 2 字符、AbortController
  * 取消过期请求、IME 合成期不打针;键盘 ↑↓ 选择 + Enter 选中(无选中即提交表单)+ Esc / 外点关闭;combobox aria
@@ -220,7 +220,7 @@ export function HomeSearch(): React.ReactElement {
                         data-testid="home-search-wowdb-item"
                       >
                         {s.icon ? (
-                          // 图标走 assets.lokta.cn 固定域名(前台封面同口径:原生 img)
+                          // 图标走 assets.{主域} 固定域名(前台封面同口径:原生 img)
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={`${WOWDB_ICON_BASE_URL}/${s.icon}.webp`}

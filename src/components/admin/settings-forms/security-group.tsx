@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SettingsView } from "@/lib/settings-types";
-import { GroupSection, SaveBar, TextRow, useGroupSave } from "./common";
+import { CheckRow, GroupSection, SaveBar, TextRow, useGroupSave } from "./common";
 
 /**
  * 安全与防滥用阈值(2026-11-06 撞库加固):
@@ -11,6 +11,7 @@ import { GroupSection, SaveBar, TextRow, useGroupSave } from "./common";
  * 未鉴权端点(注册/找回/换邮箱确认)另有按 IP 的小时级限速;
  * 「未知 IP 兜底桶」在 IP 不可判定(代理未配置/直连)时生效——
  * 此时所有请求并成一个共享桶,阈值必须留足余量,否则会误伤全站。
+ * 「开放注册」总闸(2026-12-23 低调模式):布尔与阈值同组保存,缺省=关。
  */
 const FIELDS = [
   ["loginMaxFails", "连续失败锁定阈值(次)"],
@@ -39,6 +40,7 @@ const FIELDS = [
 ] as const;
 
 export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
+  const [registerEnabled, setRegisterEnabled] = useState(view.registerEnabled);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(FIELDS.map(([key]) => [key, String(view[key])])),
   );
@@ -51,6 +53,13 @@ export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
       title="安全与防滥用"
       description="账号维连错达阈锁定账号;IP 维达阈只锁攻击源 IP(不牵连账号),越软阈先降速;注册/找回/换邮箱确认另有按 IP 的小时级限速"
     >
+      <CheckRow
+        label="开放注册"
+        hint="关闭后注册接口返回 403、注册页显示「暂未开放」,页头 / 登录页 / 论坛发帖页 / 侧栏不再出现注册入口;已注册用户的登录、激活、改密不受影响"
+        testid="settings-field-security-registerEnabled"
+        checked={registerEnabled}
+        onChange={setRegisterEnabled}
+      />
       {FIELDS.map(([key, label]) => (
         <TextRow
           key={key}
@@ -65,7 +74,7 @@ export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
         busy={busy}
         saved={saved}
         error={error}
-        onSave={() => save("security", values)}
+        onSave={() => save("security", { ...values, registerEnabled })}
       />
     </GroupSection>
   );
