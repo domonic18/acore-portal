@@ -707,7 +707,9 @@ describe("theme 组(主题切换,2026-11-06 主题系统)", () => {
     const view = await getSettingsView();
     expect(view.theme.active).toBe("tbc");
     expect(view.theme.assets.wlk.headerBackgroundUrl).toBe("/images/banner-wotlk.svg");
-    expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/background.jpg");
+    expect(view.theme.assets.wlk.pageBackgroundUrl).toBe("/images/background-wlk.jpg");
+    expect(view.theme.assets["wlk-eve"].headerBackgroundUrl).toBe("/images/banner-wlk-eve.jpg");
+    expect(view.theme.assets["wlk-eve"].pageBackgroundUrl).toBe("/images/background-wlk-eve.jpg");
   });
 
   it("切到 wlk + 配各主题素材 → 落库热生效;视图与 getActiveTheme 同步(含连字符 id 的 wlk-eve)", async () => {
