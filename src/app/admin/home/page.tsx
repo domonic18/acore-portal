@@ -6,7 +6,7 @@ import { CarouselSettingsForm } from "@/components/admin/carousel-settings-form"
 import { AchievementEmbedForm } from "@/components/admin/achievement-embed-form";
 import { FeaturedManager } from "@/components/admin/featured-manager";
 
-/** 首页配置:轮播物料管理+轮播间隔 + 精选商品管理 + 最近成就 iframe 嵌入(地址/滚动条) */
+/** 首页配置:轮播物料管理+轮播间隔/首页跳转 + 精选商品管理 + 最近成就 iframe 嵌入(地址/滚动条) */
 export default async function AdminHomePage() {
   const [banners, config, featured, candidates] = await Promise.all([
     listAllBanners(),
@@ -22,7 +22,14 @@ export default async function AdminHomePage() {
       <hr className="border-border" />
       <FeaturedManager products={featured} candidates={candidates} />
       <hr className="border-border" />
-      <CarouselSettingsForm initial={{ carouselIntervalSec: config.home.carouselIntervalSec }} />
+      <CarouselSettingsForm
+        initial={{
+          carouselIntervalSec: config.home.carouselIntervalSec,
+          redirectUrl: config.home.redirectUrl,
+          siteRedirect: config.home.siteRedirect,
+          siteRedirectAllow: config.home.siteRedirectAllow,
+        }}
+      />
       <hr className="border-border" />
       <AchievementEmbedForm
         rankBase={config.tools.rankBase}

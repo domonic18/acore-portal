@@ -35,3 +35,14 @@ export const INVITATION_PREFIX_PATTERN = /^[A-Z0-9]+$/;
 
 /** 码值随机串字符集:去混淆(去 0O1lI) */
 export const INVITATION_ALPHABET = "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/**
+ * 临时注册链接(2026-12-23,注册总闸关闭期的放行通道):复用 invitation_code 表,
+ * TMP 前缀 + 一次性(max_uses=1)+ 15 分钟有效期;链接形如 /register?invite=<code>。
+ * 15 分钟只约束「提交注册」这一刻;注册后的邮件激活不受时限。
+ */
+export const INVITATION_TEMP_LINK = {
+  PREFIX: "TMP",
+  BODY_LENGTH: 16,
+  TTL_MINUTES: 15,
+} as const;

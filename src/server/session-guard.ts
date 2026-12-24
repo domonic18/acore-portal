@@ -8,6 +8,8 @@ import { AUDIT_ACTION, AUDIT_CATEGORY } from "@/constants/audit";
 import { MODERATOR_ROLE_VALUES } from "@/constants/roles";
 import { writeAudit } from "@/server/services/shared/audit";
 import { getClientIp } from "@/server/services/shared/client-ip";
+import { canAccessShop } from "@/server/services/shared/user-group";
+import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * RSC 深校验守卫(middleware 浅校验之外的吊销态兜底,FR-014):
@@ -119,4 +121,39 @@ export async function requireApiAdmin(req: NextRequest): Promise<ApiAdminGuard> 
     return { ok: false, status: 403, code: "FORBIDDEN", message: "需要管理员权限。" };
   }
   return { ok: true, session: admin };
+}
+
+/**
+ * 积分商城 RSC 守卫(用户组门):登录且在「赞助者」组,或管理员;其余一律 307 到数据库站。
+ * middleware 只能在边缘判「有没有会话」(未登录已在那里出站),成员资格在这里深校验。
+ * 不做请求内记忆化:React.cache 只在 Next 的 RSC 打包层可用,Node 测试进程导入即炸;
+ * 布局与页面各判一次只是一次索引查询,不值得为它引第三方缓存。
+ */
+async function resolveSponsorSession(): Promise<SessionPayload | null> {
+  const session = await getServerSession();
+  if (!session) return null;
+  const allowed = await canAccessShop({ userId: BigInt(session.userId), role: session.role });
+  return allowed ? session : null;
+}
+
+export async function requireSponsor(): Promise<SessionPayload> {
+  const session = await resolveSponsorSession();
+  if (!session) redirect(WOWDB_BASE_URL);
+  return session;
+}
+
+export type ApiSponsorGuard =
+  | { ok: true; session: SessionPayload }
+  | { ok: false; status: 401 | 403; code: string; message: string };
+
+/** 积分商城 API 守卫:未登录 401;登录但非赞助者且非管理员 403 SHOP_FORBIDDEN */
+export async function requireApiSponsor(req: NextRequest): Promise<ApiSponsorGuard> {
+  const session = await getApiSession(req);
+  if (!session) {
+    return { ok: false, status: 401, code: "UNAUTHORIZED", message: "请先登录。" };
+  }
+  if (!(await canAccessShop({ userId: BigInt(session.userId), role: session.role }))) {
+    return { ok: false, status: 403, code: "SHOP_FORBIDDEN", message: "积分商店仅对赞助者开放。" };
+  }
+  return { ok: true, session };
 }

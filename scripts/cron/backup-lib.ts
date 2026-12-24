@@ -49,7 +49,7 @@ export function backupStamp(now: Date = new Date()): string {
   return beijingDayKeyCompact(now);
 }
 
-/** COS 对象键:backups/db/portal-{target}-{yyyyMMdd}.sql.gz */
+/** 备份对象键:backups/db/{site}-{target}-{yyyyMMdd}.sql.gz(站点前缀沿用既有归档命名) */
 export function backupObjectKey(target: BackupTarget, stamp: string): string {
   return `${BACKUP_COS_PREFIX}portal-${target}-${stamp}.sql.gz`;
 }

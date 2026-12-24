@@ -2,11 +2,12 @@ import "server-only";
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { apiError, apiOk, parseBody } from "@/server/http";
-import { getApiSession } from "@/server/session-guard";
+import { requireApiSponsor } from "@/server/session-guard";
 import { removeCartItem, updateCartItem } from "@/server/services/shop/cart";
 
 /**
  * 契约 contracts/api-shop PATCH/DELETE /api/cart/[id]:
+ * 准入=积分商城用户组门(未登录 401;登录非赞助者 403 SHOP_FORBIDDEN;管理员免门控);
  * 仅本人行;404 不区分他人行与不存在行(防枚举);PATCH 售罄增数 409。
  */
 
@@ -18,8 +19,9 @@ function parseId(raw: string): bigint | null {
 }
 
 export async function PATCH(req: NextRequest, ctx: { params: { id: string } }) {
-  const session = await getApiSession(req);
-  if (!session) return apiError(401, "UNAUTHORIZED", "请先登录。");
+  const guard = await requireApiSponsor(req);
+  if (!guard.ok) return apiError(guard.status, guard.code, guard.message);
+  const session = guard.session;
   const id = parseId(ctx.params.id);
   if (id === null) return apiError(404, "CART_ITEM_NOT_FOUND", "购物车项不存在。");
 
@@ -47,8 +49,9 @@ export async function PATCH(req: NextRequest, ctx: { params: { id: string } }) {
 }
 
 export async function DELETE(req: NextRequest, ctx: { params: { id: string } }) {
-  const session = await getApiSession(req);
-  if (!session) return apiError(401, "UNAUTHORIZED", "请先登录。");
+  const guard = await requireApiSponsor(req);
+  if (!guard.ok) return apiError(guard.status, guard.code, guard.message);
+  const session = guard.session;
   const id = parseId(ctx.params.id);
   if (id === null) return apiError(404, "CART_ITEM_NOT_FOUND", "购物车项不存在。");
 

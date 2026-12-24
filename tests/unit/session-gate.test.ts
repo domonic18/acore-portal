@@ -5,7 +5,8 @@ import { resolveSessionGate } from "@/lib/auth/session-gate";
  * 会话门判定表(edge 侧纯函数):
  * ① access 有效 ⇒ 放行;后台路径另需 admin 角色;
  * ② access 失效但带 refresh 且是导航请求 ⇒ 续期;
- * ③ 其余 ⇒ 受保护路径去登录页,公开路径按未登录放行。
+ * ③ 商城路径(/shop /cart /checkout)无会话 ⇒ 出站到数据库站(成员资格在 Node 侧深校验);
+ * ④ 其余 ⇒ 受保护路径去登录页,公开路径按未登录放行。
  */
 describe("resolveSessionGate", () => {
   it("access 有效 ⇒ 放行(公开页不带 admin 标记)", () => {
@@ -90,13 +91,39 @@ describe("resolveSessionGate", () => {
     ).toEqual({ kind: "login" });
   });
 
+  it("商城路径无会话 ⇒ 出站(积分商城用户组门的边缘半边)", () => {
+    for (const pathname of ["/shop", "/shop/123", "/cart", "/checkout"]) {
+      expect(
+        resolveSessionGate({
+          role: null,
+          hasRefresh: false,
+          method: "GET",
+          pathname,
+        }),
+      ).toEqual({ kind: "shop" });
+    }
+  });
+
+  it("商城路径整段前缀匹配:/shops 与 /cartoon 不是商城路径", () => {
+    for (const pathname of ["/shops", "/cartoon", "/checkout-guide"]) {
+      expect(
+        resolveSessionGate({
+          role: null,
+          hasRefresh: false,
+          method: "GET",
+          pathname,
+        }),
+      ).toEqual({ kind: "anonymous" });
+    }
+  });
+
   it("公开路径无会话 ⇒ 按未登录放行", () => {
     expect(
       resolveSessionGate({
         role: null,
         hasRefresh: false,
         method: "GET",
-        pathname: "/shop",
+        pathname: "/forum",
       }),
     ).toEqual({ kind: "anonymous" });
   });

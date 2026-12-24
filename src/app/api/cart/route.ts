@@ -2,12 +2,13 @@ import "server-only";
 import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { apiError, apiOk, parseBody } from "@/server/http";
-import { getApiSession } from "@/server/session-guard";
+import { requireApiSponsor } from "@/server/session-guard";
 import { GameDbError } from "@/server/services/shared/game-identity";
 import { addToCart } from "@/server/services/shop/cart";
 
 /**
  * 契约 contracts/api-shop POST /api/cart:
+ * 准入=积分商城用户组门(未登录 401;登录非赞助者 403 SHOP_FORBIDDEN;管理员免门控);
  * 校验链 published→参数矩阵(422)→角色归属(403+审计)→售罄(409)→同参数合并行。
  * 不存在与未发布同响应 404(不泄露 draft 存在性)。
  */
@@ -19,8 +20,9 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const session = await getApiSession(req);
-  if (!session) return apiError(401, "UNAUTHORIZED", "请先登录。");
+  const guard = await requireApiSponsor(req);
+  if (!guard.ok) return apiError(guard.status, guard.code, guard.message);
+  const session = guard.session;
 
   const parsed = await parseBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;

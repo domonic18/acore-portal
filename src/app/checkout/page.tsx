@@ -1,7 +1,5 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { getSessionFromToken } from "@/lib/auth/session";
-import { SESSION } from "@/constants/session";
+import { requireSponsor } from "@/server/session-guard";
 import { getPointBalance } from "@/server/services/points/view";
 import { getCartLines } from "@/server/services/shop/cart";
 import { listAccountCharacters } from "@/server/services/account/characters";
@@ -10,31 +8,14 @@ import { LineItemsTable } from "@/components/shop/line-items-table";
 import { CheckoutButton } from "@/components/shop/checkout-button";
 
 /**
- * T034 结算页(FR-111 游客引导登录):购物车行参数复核+余额展示(不足即禁付);
+ * T034 结算页:准入走积分商城用户组门(赞助者 / 管理员,其余 307 到数据库站);
+ * 购物车行参数复核+余额展示(不足即禁付);
  * 支付经 POST /api/checkout(服务端事务复检),页面仅呈现不做权威校验。
  * 内容区套 ContentPanel:页面背景图为全站装饰层,文字不可直接压在背景图上。
  */
 
 export default async function CheckoutPage() {
-  const token = cookies().get(SESSION.ACCESS_COOKIE)?.value;
-  const session = token ? await getSessionFromToken(token) : null;
-
-  if (!session) {
-    return (
-      <main className="container-site flex flex-1 items-center justify-center py-10">
-        <ContentPanel className="flex w-full max-w-xl flex-col items-center gap-4 p-8 text-center">
-          <h1 className="text-2xl font-bold text-heading">确认结算</h1>
-          <p className="text-body">登录后完成结算。</p>
-          <Link
-            href="/login?next=/checkout"
-            className="rounded-md bg-accent px-4 py-2 font-medium text-page hover:bg-link"
-          >
-            去登录
-          </Link>
-        </ContentPanel>
-      </main>
-    );
-  }
+  const session = await requireSponsor();
 
   const userId = BigInt(session.userId);
   const [lines, characters, balance] = await Promise.all([

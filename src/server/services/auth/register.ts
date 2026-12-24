@@ -10,6 +10,7 @@ import { MAIL_TEMPLATE } from "@/constants/mail";
 import { AUDIT_ACTION, AUDIT_CATEGORY } from "@/constants/audit";
 import { POINT_TX_TYPE, POINT_RULE_EVENT } from "@/constants/points";
 import { USERNAME_REGEX } from "@/constants/session";
+import { INVITATION_STATUS } from "@/constants/invitation";
 import { writeAudit } from "@/server/services/shared/audit";
 import { enqueueMail, scheduleDrain, checkResendRate } from "@/server/services/shared/mail-outbox";
 import { creditLedger } from "@/server/services/shared/ledger";
@@ -38,6 +39,8 @@ import { isUniqueViolation } from "@/server/http";
  *
  * 注册奖励在**认证通过(激活设密)**时才入账:占位账号登录不了,注册即发分等于发一份用不了的分,
  * 且与流水描述「新注册并认证通过的账户赠送 N 积分」不符。
+ * 关闸期放行通道(2026-12-23):inviteCode 传入时在站点事务内原子核销(可用性判定+占用递增),
+ * 游戏端建号失败随站点补偿一并释放回可再用。
  */
 
 /** 用户名即游戏账号名:规则单一真相源在 constants/session.ts(字符集/长度/禁 @),注册是唯一闸门 */
@@ -62,10 +65,14 @@ export type RegisterOutcome =
         | "username_taken"
         | "email_taken"
         | "username_conflict"
+        | "invite_invalid"
         | "game_db_unavailable";
     };
 
-/** 站点侧整体回收(注册失败补偿/占位过期回收):无外键残留 */
+/** 邀请码不可用(关闸期放行通道):站点事务内抛出回滚,调用方按统一文案 403,不区分原因防探测 */
+class InviteCodeRejected extends Error {}
+
+/** 站点侧整体回收(注册失败补偿/占位过期回收):无外键残留(含邀请码 use 行,FK Restrict) */
 async function purgeSiteUser(userId: bigint): Promise<void> {
   await prisma.$transaction([
     prisma.userToken.deleteMany({ where: { userId } }),
@@ -74,6 +81,8 @@ async function purgeSiteUser(userId: bigint): Promise<void> {
     prisma.mailOutbox.deleteMany({ where: { relatedUserId: userId } }),
     // 注册奖励同事务派生的站内信一并回收(M4 US3 账本挂钩副作用)
     prisma.notification.deleteMany({ where: { userId } }),
+    // 关闸期邀请码核销记录:行随用户回收,码计数由调用方按需释放
+    prisma.invitationCodeUse.deleteMany({ where: { userId } }),
     prisma.user.delete({ where: { id: userId } }),
   ]);
 }
@@ -105,7 +114,7 @@ async function recycleIfExpiredPlaceholder(user: {
 }
 
 export async function registerAccount(
-  input: { username: string; email: string },
+  input: { username: string; email: string; inviteCode?: string },
   ctx: { ip?: string | null } = {},
 ): Promise<RegisterOutcome> {
   const username = input.username.trim();
@@ -126,10 +135,35 @@ export async function registerAccount(
   }
 
   let userId: bigint;
+  let inviteCodeId: bigint | null = null;
   try {
     const { app } = await getConfig();
-    // 站点事务:占位 user + activate token + outbox 同事务原子(注册奖励在激活时才入账)
+    // 站点事务:占位 user + activate token + outbox 同事务原子(注册奖励在激活时才入账);
+    // 关闸期放行通道:邀请码在同一事务内先原子核销再建用户,并发双消费仅一方成功
     const created = await prisma.$transaction(async (tx) => {
+      if (input.inviteCode) {
+        const row = await tx.invitationCode.findUnique({
+          where: { code: input.inviteCode.trim() },
+        });
+        const usable =
+          row !== null &&
+          row.status === INVITATION_STATUS.AVAILABLE &&
+          (row.expiresAt === null || row.expiresAt.getTime() > Date.now()) &&
+          row.usedCount < row.maxUses;
+        const claimed =
+          row && usable
+            ? await tx.invitationCode.updateMany({
+                where: {
+                  id: row.id,
+                  status: INVITATION_STATUS.AVAILABLE,
+                  usedCount: { lt: row.maxUses },
+                },
+                data: { usedCount: { increment: 1 } },
+              })
+            : { count: 0 };
+        if (!row || claimed.count === 0) throw new InviteCodeRejected();
+        inviteCodeId = row.id;
+      }
       const user = await tx.user.create({
         data: {
           username,
@@ -139,6 +173,11 @@ export async function registerAccount(
         },
         select: { id: true },
       });
+      if (inviteCodeId !== null) {
+        await tx.invitationCodeUse.create({
+          data: { codeId: inviteCodeId, userId: user.id, usedAt: new Date() },
+        });
+      }
       const token = await issueUserToken(tx, {
         userId: user.id,
         type: TOKEN_TYPE.ACTIVATE,
@@ -156,6 +195,9 @@ export async function registerAccount(
     });
     userId = created.userId;
   } catch (err) {
+    if (err instanceof InviteCodeRejected) {
+      return { ok: false, reason: "invite_invalid" };
+    }
     // 并发撞号唯一索引兜底(FR-009)
     if (isUniqueViolation(err)) {
       return { ok: false, reason: "username_conflict" };
@@ -171,8 +213,14 @@ export async function registerAccount(
       ...srp6MakeRegistrationData(username, randomBytes(32).toString("hex")),
     });
   } catch (err) {
-    // 跨库失败→站点侧整体补偿,0 半成品(SC-004)
+    // 跨库失败→站点侧整体补偿,0 半成品(SC-004);use 行随 purge 回收,这里只释放码计数
     await purgeSiteUser(userId);
+    if (inviteCodeId !== null) {
+      await prisma.invitationCode.updateMany({
+        where: { id: inviteCodeId, usedCount: { gt: 0 } },
+        data: { usedCount: { decrement: 1 } },
+      });
+    }
     await writeAudit({
       category: AUDIT_CATEGORY.SECURITY,
       action: AUDIT_ACTION.ACCOUNT_DUAL_WRITE_FAILED,
@@ -187,6 +235,16 @@ export async function registerAccount(
 
   scheduleDrain();
   return { ok: true };
+}
+
+/** 关闸期注册页判定:邀请码可用(available / 未过期 / 未用尽)才渲染表单;只读,核销在提交事务内 */
+export async function findUsableInvitationCode(code: string): Promise<boolean> {
+  const trimmed = code.trim();
+  if (!trimmed) return false;
+  const row = await prisma.invitationCode.findUnique({ where: { code: trimmed } });
+  if (!row || row.status !== INVITATION_STATUS.AVAILABLE) return false;
+  if (row.expiresAt !== null && row.expiresAt.getTime() <= Date.now()) return false;
+  return row.usedCount < row.maxUses;
 }
 
 export type ActivateOutcome =

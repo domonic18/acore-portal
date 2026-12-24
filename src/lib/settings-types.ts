@@ -48,6 +48,8 @@ export type SettingsView = {
     misconfigured: boolean;
   };
   security: {
+    /** 注册总闸(低调模式):false = 注册接口 403 且前台隐藏全部注册入口 */
+    registerEnabled: boolean;
     loginMaxFails: number;
     loginWindowSec: number;
     loginLockSec: number;
@@ -115,6 +117,17 @@ export type SettingsView = {
     cdnBase: string;
     /** SecretKey 只写不读:只回是否已配置 */
     secretKeyConfigured: boolean;
+  };
+  r2: {
+    /** 已配置(整组生效):bucket 非空 */
+    configured: boolean;
+    /** S3 兼容端点(如 https://<accountid>.r2.cloudflarestorage.com) */
+    endpoint: string;
+    bucket: string;
+    /** AccessKeyId(密钥对标识,可回显以便识别用的是哪把密钥) */
+    accessKeyId: string;
+    /** SecretAccessKey 只写不读:只回是否已配置 */
+    secretAccessKeyConfigured: boolean;
   };
   backup: {
     /** 备份保留天数(0=只留当日) */
