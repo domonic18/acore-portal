@@ -123,7 +123,50 @@ describe("resolveSessionGate", () => {
         role: null,
         hasRefresh: false,
         method: "GET",
+        pathname: "/news",
+      }),
+    ).toEqual({ kind: "anonymous" });
+  });
+
+  it("论坛登录可见(2026-12-28):游客去登录页,整段前缀匹配", () => {
+    for (const pathname of ["/forum", "/forum/guild-hall", "/forum/thread/12"]) {
+      expect(
+        resolveSessionGate({
+          role: null,
+          hasRefresh: false,
+          method: "GET",
+          pathname,
+        }),
+      ).toEqual({ kind: "login" });
+    }
+  });
+
+  it("论坛登录可见:游客带 refresh 的导航请求先续期(remember 登录链路)", () => {
+    expect(
+      resolveSessionGate({
+        role: null,
+        hasRefresh: true,
+        method: "GET",
+        pathname: "/forum/thread/12",
+      }),
+    ).toEqual({ kind: "refresh" });
+  });
+
+  it("论坛登录可见:登录用户正常放行;/forums 不是论坛路径", () => {
+    expect(
+      resolveSessionGate({
+        role: "user",
+        hasRefresh: false,
+        method: "GET",
         pathname: "/forum",
+      }),
+    ).toEqual({ kind: "pass", adminSurface: false });
+    expect(
+      resolveSessionGate({
+        role: null,
+        hasRefresh: false,
+        method: "GET",
+        pathname: "/forums",
       }),
     ).toEqual({ kind: "anonymous" });
   });

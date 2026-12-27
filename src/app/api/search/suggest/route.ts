@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 
 import { apiError, apiOk } from "@/server/http";
+import { getApiSession } from "@/server/session-guard";
 import { getClientIp } from "@/server/services/shared/client-ip";
 import { throttleByClientIp } from "@/server/services/shared/ip-throttle";
 import { suggestSite } from "@/server/services/search";
 import {
+  SEARCH_GROUPS,
   SEARCH_MAX_QUERY_LENGTH,
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/constants/search";
@@ -49,5 +51,10 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  return apiOk({ hits: await suggestSite(q) });
+  // 论坛登录可见(2026-12-28):游客联想不返回论坛组(标题也属论坛内容面);
+  // 浅校验即可——目的只是「不给游客递论坛内容」,精确会话语义留给页面会话门
+  const session = await getApiSession(req);
+  const groups = session ? undefined : SEARCH_GROUPS.filter((g) => g !== "forum");
+
+  return apiOk({ hits: await suggestSite(q, { groups }) });
 }
