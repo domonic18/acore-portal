@@ -400,9 +400,10 @@ test.describe.serial("商品运营 MCP 端点", () => {
       expect(featuredPayload.featured).toBe(true);
 
       // 写:下架(软删) → 前台 404,默认列表不见,回收站可见
+      // (走已登录的 page.request:论坛 2026-12-28 起登录可见,匿名 request 会被会话门 307)
       const del = await call(17, "delete_forum_thread", { id: threadId });
       expect(del.json?.result?.isError).toBeFalsy();
-      const pageAfter = await request.get(`/forum/thread/${threadId}`);
+      const pageAfter = await page.request.get(`/forum/thread/${threadId}`);
       expect(pageAfter.status()).toBe(404);
 
       const listAfter = await call(18, "list_forum_threads", { boardSlug: BOARD_SLUG });
