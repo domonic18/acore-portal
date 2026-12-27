@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AssistantDrawer } from "@/components/assistant/assistant-drawer";
 import { SiteFooter } from "@/components/site/footer";
-import { HideOnAdmin } from "@/components/site/chrome-gate";
+import { HideOnBareSurface } from "@/components/site/chrome-gate";
 import { SiteHeaderClient } from "@/components/site/header-client";
 import { PageViewBeacon } from "@/components/site/page-view-beacon";
 import { PortalPageBackground } from "@/components/site/portal-page-background";
@@ -69,25 +69,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="zh-CN" data-theme={theme.id} style={themeStyle}>
       <body className="flex min-h-screen flex-col antialiased">
         <TooltipProvider>
-          <HideOnAdmin>
+          <HideOnBareSurface>
             <SiteHeaderClient {...header} />
-          </HideOnAdmin>
+          </HideOnBareSurface>
           <div className="flex-1">{children}</div>
-          <HideOnAdmin>
+          <HideOnBareSurface>
             <SiteFooter
               name={footer.name}
               tagline={footer.tagline}
               icp={footer.icp}
               copyrightEn={footer.copyrightEn}
             />
-          </HideOnAdmin>
+          </HideOnBareSurface>
           <PageViewBeacon />
-          <HideOnAdmin>
+          <HideOnBareSurface>
             <WowdbTooltips />
-          </HideOnAdmin>
-          <HideOnAdmin>
+          </HideOnBareSurface>
+          <HideOnBareSurface>
             <AssistantDrawer />
-          </HideOnAdmin>
+          </HideOnBareSurface>
           <PortalPageBackground pageBackground={pageBackground} />
           <Toaster />
         </TooltipProvider>
