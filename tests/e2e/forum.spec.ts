@@ -9,7 +9,8 @@ import { pickOption } from "./helpers/ui";
 
 /**
  * T041 US5 论坛 E2E(quickstart S4;SC-201/207):
- * ① 游客三层浏览:版块列表 → 主题列表(置顶/净标题) → 楼层阅读(未映射作者快照)+viewCount+1;
+ * ① 论坛登录可见(2026-12-28):游客三层入口(版块列表/主题列表/楼层)一律 307 到 /login?next;
+ *    登录后三层浏览(置顶/净标题/未映射作者快照)+viewCount+1;
  * ② 版主 API 越权:游客 401;user 403 + forum_moderation_violation 审计;
  * ③ moderator 操作全链路(独立隔离主题):置顶/标签/关闭/重开/软删 → 徽标联动 + 审计落库;
  * ④ moderator 访问 /admin:被 edge middleware 拦回 /login?next(与 T034 口径一致;
@@ -220,7 +221,20 @@ test.afterAll(async () => {
 });
 
 test.describe("US5 论坛(T041)", () => {
-  test("游客三层浏览:版块 → 主题列表 → 楼层(未映射作者快照)+浏览计数(FR-219/R2)", async ({
+  test("游客三层入口均被引导登录(2026-12-28 论坛登录可见)", async ({ request }) => {
+    const seedThread = await prisma.forumThread.findUniqueOrThrow({
+      where: { legacyWpTopicId: 2002 },
+      select: { id: true },
+    });
+    for (const path of ["/forum", "/forum/guild-hall", `/forum/thread/${seedThread.id}`]) {
+      const { res, target } = await redirectTarget(request, path);
+      expect(res.status(), path).toBe(307);
+      expect(target, path).toBe("/login");
+      expect(res.headers().location, path).toContain(`next=${encodeURIComponent(path)}`);
+    }
+  });
+
+  test("登录三层浏览:版块 → 主题列表 → 楼层(未映射作者快照)+浏览计数(FR-219/R2)", async ({
     page,
   }) => {
     const seedThread = await prisma.forumThread.findUniqueOrThrow({
@@ -228,6 +242,7 @@ test.describe("US5 论坛(T041)", () => {
       select: { id: true, viewCount: true },
     });
 
+    await login(page, "legacyuser", "oldpass123");
     await page.goto("/forum");
     await expect(page.getByRole("heading", { name: "论坛" })).toBeVisible();
     // 版块名同时出现在右栏最新主题,按精确链接文本定位避免 strict mode 冲突
@@ -257,6 +272,7 @@ test.describe("US5 论坛(T041)", () => {
   test("存量帖正文换行还原:裸换行渲染为分行,不再坨成一段(wpautop 口径)", async ({
     page,
   }) => {
+    await login(page, "legacyuser", "oldpass123");
     await page.goto(`/forum/thread/${threadId}`);
     const quote = page.locator("blockquote").filter({ hasText: "标题：" });
     await expect(quote).toBeVisible();
@@ -390,7 +406,8 @@ test.describe("US5 论坛(T041)", () => {
     expect(api.status()).toBe(403);
   });
 
-  test("p07 页壳:版块两栏/分区置顶/数字分页/只读说明", async ({ page }) => {
+  test("p07 页壳:版块两栏/分区置顶/数字分页/登录态回帖表单", async ({ page }) => {
+    await login(page, "legacyuser", "oldpass123");
     await page.goto("/forum");
     await expect(page.getByRole("heading", { name: /版块（/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "最新主题" })).toBeVisible();
@@ -413,8 +430,8 @@ test.describe("US5 论坛(T041)", () => {
     await expect(page.getByText(/共 \d+ 个主题 · 第 1 \/ \d+ 页/)).toBeVisible();
 
     await page.goto(`/forum/thread/${seed.id}`);
-    // 游客态:只读说明已替换为登录引导(#34)
-    await expect(page.getByText("后可回帖;游客仅可浏览。")).toBeVisible();
+    // 登录态:渲染回帖表单(#34 的游客只读说明随 2026-12-28 论坛登录可见一并退场)
+    await expect(page.getByRole("heading", { name: "发表回复" })).toBeVisible();
   });
 
   // 版块页改版(2026-11-26 用户反馈五项):筛选 chips/版主组/处理中徽标/行图形化
@@ -445,6 +462,7 @@ test.describe("US5 论坛(T041)", () => {
         legacyWpPostId: 9_952_001,
       },
     });
+    await login(page, "legacyuser", "oldpass123");
     try {
       await page.goto(`/forum/${BOARD_SLUG}`);
 
@@ -476,6 +494,7 @@ test.describe("US5 论坛(T041)", () => {
 
   // 用户反馈:版规与说明置于最新主题上方,最近回复置于最新主题下方
   test("右栏顺序:版规与说明 ▲ 最新主题 ▲ 最近回复(垂直堆叠)", async ({ page }) => {
+    await login(page, "legacyuser", "oldpass123");
     await page.goto("/forum");
     await expect(page.getByRole("heading", { name: "版规与说明" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "最新主题" })).toBeVisible();
@@ -598,10 +617,13 @@ test.describe("发帖回帖(#34 2026-11-04;编辑器 vditor IR 升级 2026-11-09
     await clearForumRateLimits();
   });
 
-  test("游客:版块页无发帖按钮,发帖/回帖 API 401", async ({ page, request }) => {
-    await page.goto(`/forum/${POST_BOARD_SLUG}`);
-    await expect(page.getByRole("link", { name: "登录后可发帖" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "发新帖", exact: true })).toHaveCount(0);
+  test("游客:版块页被引导登录;发帖/回帖 API 401(2026-12-28 论坛登录可见)", async ({
+    request,
+  }) => {
+    // 页面层:未登录访问版块页 ⇒ 307 到 /login?next(「登录后可发帖」引导随页面门退场)
+    const { res, target } = await redirectTarget(request, `/forum/${POST_BOARD_SLUG}`);
+    expect(res.status()).toBe(307);
+    expect(target).toBe("/login");
 
     const t = await request.post("/api/forum/threads", {
       data: { boardSlug: POST_BOARD_SLUG, title: "x", content: "yy" },

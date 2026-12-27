@@ -55,6 +55,15 @@ const SITE_FIXTURE = [
   },
 ];
 
+/** 登录(论坛登录可见后,跳 /forum 的用例需要登录态) */
+async function loginViaUi(page: Page, username: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("用户名").fill(username);
+  await page.getByLabel("密码", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/account\/overview$/);
+}
+
 /** 拦截两联想端点:固定 fixture,记录两端收到的 q(同一输入框同时打两针) */
 async function stubSuggest(page: Page): Promise<string[]> {
   const seen: string[] = [];
@@ -125,6 +134,8 @@ test.describe("首页搜索条(联想下拉)", () => {
   test("键盘 ↑↓ 选择 + Enter 选中站内条目跳转;外点关闭,重新聚焦即重开", async ({
     page,
   }) => {
+    // 站内首条跳 /forum:2026-12-28 论坛登录可见,先登录再验证跳转落点
+    await loginViaUi(page, "legacyuser", "oldpass123");
     await stubSuggest(page);
     await page.goto("/");
     await input(page).fill(Q);

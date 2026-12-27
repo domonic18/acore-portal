@@ -6,17 +6,20 @@ import { GET as wowdbSuggest } from "@/app/api/wowdb/suggest/route";
 import { SEARCH_MAX_QUERY_LENGTH, SEARCH_MIN_QUERY_LENGTH } from "@/constants/search";
 import { searchSuggestIpKey } from "@/constants/security";
 
-const { throttleMock, getClientIpMock, suggestSiteMock, suggestWowdbMock } = vi.hoisted(() => ({
-  throttleMock: vi.fn(),
-  getClientIpMock: vi.fn(),
-  suggestSiteMock: vi.fn(),
-  suggestWowdbMock: vi.fn(),
-}));
+const { throttleMock, getClientIpMock, suggestSiteMock, suggestWowdbMock, sessionMock } =
+  vi.hoisted(() => ({
+    throttleMock: vi.fn(),
+    getClientIpMock: vi.fn(),
+    suggestSiteMock: vi.fn(),
+    suggestWowdbMock: vi.fn(),
+    sessionMock: vi.fn(),
+  }));
 
 vi.mock("@/server/services/shared/client-ip", () => ({ getClientIp: getClientIpMock }));
 vi.mock("@/server/services/shared/ip-throttle", () => ({ throttleByClientIp: throttleMock }));
 vi.mock("@/server/services/search", () => ({ suggestSite: suggestSiteMock }));
 vi.mock("@/server/services/search/wowdb", () => ({ suggestWowdb: suggestWowdbMock }));
+vi.mock("@/server/session-guard", () => ({ getApiSession: sessionMock }));
 
 type Route = (req: NextRequest) => Promise<Response>;
 
@@ -33,6 +36,7 @@ beforeEach(() => {
   throttleMock.mockResolvedValue({ allowed: true });
   suggestSiteMock.mockResolvedValue([]);
   suggestWowdbMock.mockResolvedValue([]);
+  sessionMock.mockResolvedValue(null);
 });
 
 afterEach(() => vi.resetAllMocks());
@@ -97,7 +101,7 @@ describe.each(ROUTES)("%s(首页搜索条联想端点)", (path, route) => {
 });
 
 describe("/api/search/suggest(站内联想)", () => {
-  it("200 返回 { hits },q trim 后原样交 suggestSite", async () => {
+  it("200 返回 { hits };游客联想剔除论坛组(2026-12-28 论坛登录可见)", async () => {
     const hits = [
       {
         key: "article:1",
@@ -113,7 +117,17 @@ describe("/api/search/suggest(站内联想)", () => {
     const res = await call(siteSuggest, "/api/search/suggest", "?q=%20%E5%85%AC%E5%91%8A%20");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ hits });
-    expect(suggestSiteMock).toHaveBeenCalledWith("公告");
+    expect(suggestSiteMock).toHaveBeenCalledWith("公告", {
+      groups: ["articles", "pages", "products"],
+    });
+  });
+
+  it("登录会话 ⇒ 论坛组照常参与联想", async () => {
+    sessionMock.mockResolvedValue({ userId: 1, role: "user" });
+    suggestSiteMock.mockResolvedValue([]);
+    const res = await call(siteSuggest, "/api/search/suggest", "?q=公告");
+    expect(res.status).toBe(200);
+    expect(suggestSiteMock).toHaveBeenCalledWith("公告", { groups: undefined });
   });
 });
 
