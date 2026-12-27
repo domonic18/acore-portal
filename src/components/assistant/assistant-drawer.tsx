@@ -8,7 +8,7 @@
  *   @assistant-ui 依赖链退出全站首屏 bundle
  * - 开放桥:页面侧经 openAssistant({prompt}) 拉起抽屉(首页搜索条 chips /
  *   「问小塔」行动),带 prompt 即自动发送;隐藏态(只剩页签)同样响应
- * 由根 layout 的 HideOnAdmin 包裹挂载(后台表面不出悬浮球)。
+ * 由根 layout 的裸表面闸门(HideOnBareSurface)包裹挂载(后台/认证页不出悬浮球)。
  */
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";

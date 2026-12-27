@@ -13,8 +13,10 @@ export const SESSION = {
 /**
  * 受保护路径前缀:无有效会话时需引导登录。
  * middleware 路由守卫与续期失败落点共用同一判据,避免两处漂移。
+ * 论坛登录可见(2026-12-28):读侧由本门收口,写侧 API 本就 401;管理端 MCP 论坛工具
+ * 走令牌鉴权不经此门,站长定时巡帖不受影响。
  */
-export const SESSION_PROTECTED_PREFIXES = ["/account", "/admin"] as const;
+export const SESSION_PROTECTED_PREFIXES = ["/account", "/admin", "/forum"] as const;
 
 /**
  * 积分商城面(用户组门):仅登录且在「赞助者」组(或管理员)可达,其余一律跳数据库站。
