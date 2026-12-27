@@ -68,11 +68,17 @@ describe("middleware 全站顶层跳转闸门", () => {
     expect(await res.text()).toBe("");
   });
 
-  it("白名单页面放行:论坛 / 资讯 / 文章详情(公开页 anonymous → 200)", async () => {
-    for (const pathname of ["/forum", "/forum/thread/12", "/news", "/post/hello"]) {
+  it("白名单页面放行:资讯 / 文章详情(公开页 anonymous → 200);论坛登录可见(2026-12-28)", async () => {
+    for (const pathname of ["/news", "/post/hello"]) {
       const res = await middleware(new NextRequest(`http://localhost${pathname}`));
       expect(res.status).toBe(200);
       expect(res.headers.get("location")).toBeNull();
+    }
+    // 论坛在跳转闸门白名单内(不出站),但无会话会被会话门引导登录
+    for (const pathname of ["/forum", "/forum/thread/12"]) {
+      const res = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toContain("/login?next=");
     }
   });
 
@@ -108,7 +114,8 @@ describe("middleware 全站顶层跳转闸门", () => {
 
   it("开关关(redirectUrl 空)→ 普通页面一律放行;商城路径仍由用户组门出站", async () => {
     mocks.loadSiteRedirectConfig.mockResolvedValue(OFF);
-    for (const pathname of ["/", "/hd-client", "/forum"]) {
+    // /forum 2026-12-28 起登录可见(无会话会被会话门 307),此处只验跳转闸门本身 ⇒ 用公开页
+    for (const pathname of ["/", "/hd-client", "/news"]) {
       const res = await middleware(new NextRequest(`http://localhost${pathname}`));
       expect(res.status).toBe(200);
     }
@@ -142,8 +149,9 @@ describe("middleware 全站顶层跳转闸门", () => {
   });
 
   it("客户端伪造的后台表面标记不透传(非 admin 面不得被伪造成后台)", async () => {
+    // 公开页验「标记剥离 + 放行」;/forum 已登录可见,匿名会被 307,不适合此断言
     const res = await middleware(
-      new NextRequest("http://localhost/forum", {
+      new NextRequest("http://localhost/news", {
         headers: { "x-portal-surface": "admin" },
       }),
     );

@@ -386,7 +386,6 @@ test.describe("内容区底色(页面背景图为装饰层,文字不直压背景
     "/post/seed-announcement-second",
     "/login",
     "/register",
-    "/forum",
     "/wp-admin/profile.php?page=acore-item-restore",
     "/this-page-never-exists-9527",
   ]) {
@@ -414,6 +413,20 @@ test.describe("内容区底色(页面背景图为装饰层,文字不直压背景
       expect(bg).not.toBe("rgba(0, 0, 0, 0)");
     });
   }
+
+  // 论坛登录可见(2026-12-28):游客 307 到 /login?next,底色面板在登录态下守住
+  test("/forum 内容区有自身底色面板(登录态)", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("用户名").fill("legacyuser");
+    await page.getByLabel("密码", { exact: true }).fill("oldpass123");
+    await page.getByRole("button", { name: "登录" }).click();
+    await expect(page).toHaveURL(/\/account\/overview$/);
+    await page.goto("/forum");
+    const panel = page.getByTestId("content-panel").first();
+    await expect(panel).toBeVisible();
+    const bg = await panel.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+  });
 
   // 2026-11-05 用户反馈:左侧目录列曾直铺全站背景图,须与正文面板同底
   test("左侧目录列有自身底色面板", async ({ page }) => {
