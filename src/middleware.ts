@@ -106,6 +106,13 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // API 路径只受总闸管辖:旧地址兼容/顶层跳转/会话门都是页面语义,
+  // 此前 /api/ 在 matcher 之外,纳入后必须在此提前返回(否则续期回路死循环)。
+  // /api/auth/refresh 由本分支放行后自行续期并 307 回原路径(客户端行为)。
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
+
   if (pathname === "/my-account" || pathname.startsWith("/my-account/")) {
     return NextResponse.redirect(
       new URL(pathname.replace(/^\/my-account/, "/account"), req.url),
