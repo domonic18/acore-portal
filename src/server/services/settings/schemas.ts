@@ -60,6 +60,7 @@ export const groupSchemas = {
   // 便于只改其中一项(组级全量提交口径见 save.ts);registerEnabled 为注册总闸(低调模式)
   security: z.object({
     registerEnabled: z.boolean().optional(),
+    siteGateEnabled: z.boolean().optional(),
     loginMaxFails: z.coerce.number().int().positive().optional(),
     loginWindowSec: z.coerce.number().int().positive().optional(),
     loginLockSec: z.coerce.number().int().positive().optional(),
@@ -215,6 +216,7 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
   },
   security: {
     registerEnabled: "security.registerEnabled",
+    siteGateEnabled: "security.siteGateEnabled",
     loginMaxFails: "security.loginMaxFails",
     loginWindowSec: "security.loginWindowSec",
     loginLockSec: "security.loginLockSec",

@@ -4,6 +4,7 @@ import { hashPhpass } from "@/lib/auth/phpass";
 import { hashWpBcrypt } from "@/lib/auth/wp-bcrypt";
 import { PASSWORD_ALGO, PENDING_HASH_PREFIX } from "@/constants/password";
 import { loginWithPassword } from "@/server/services/auth/login";
+import { reloadSystemConfig } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
 
 /**
@@ -17,6 +18,7 @@ const created: string[] = [];
 async function makeUser(input: {
   algo: "phpass" | "bcrypt_wp";
   status?: "active" | "banned";
+  role?: "user" | "admin";
 }) {
   const username = `t_${RUN}_${input.algo}_${created.length}`;
   const passwordHash =
@@ -30,6 +32,7 @@ async function makeUser(input: {
       passwordHash,
       passwordAlgo: input.algo,
       status: input.status ?? "active",
+      role: input.role ?? "user",
     },
   });
   created.push(username);
@@ -278,3 +281,33 @@ describe("邮箱标识登录", () => {
 function randomPlaceholder(): string {
   return Math.random().toString(36).slice(2);
 }
+
+describe("站点总闸(security.siteGateEnabled=false ⇒ 非管理员登录被拒)", () => {
+  const GATE_KEYS = ["security.siteGateEnabled"];
+
+  beforeAll(async () => {
+    await prisma.systemConfig.create({
+      data: { key: "security.siteGateEnabled", value: "false" },
+    });
+    await reloadSystemConfig();
+  });
+
+  afterAll(async () => {
+    await prisma.systemConfig.deleteMany({ where: { key: { in: GATE_KEYS } } });
+    await reloadSystemConfig();
+  });
+
+  it("凭据正确但非管理员 → site_disabled(不计入凭据失败语义)", async () => {
+    const u = await makeUser({ algo: "bcrypt_wp" });
+    const outcome = await loginWithPassword(u.username, "oldpass456");
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.failReason).toBe("site_disabled");
+  });
+
+  it("管理员凭据正确 → 照常登录(后台须能回来把闸打开)", async () => {
+    const u = await makeUser({ algo: "bcrypt_wp", role: "admin" });
+    const outcome = await loginWithPassword(u.username, "oldpass456");
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) expect(outcome.user.role).toBe("admin");
+  });
+});
