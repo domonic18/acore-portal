@@ -174,6 +174,12 @@ export const groupSchemas = {
     accessKeyId: z.string().trim().optional(),
     secretAccessKey: z.string().optional(),
   }),
+  // 媒体存储方式(2026-12-28 后台可切+可验证):cos=对象存储(未配置 cos.* 或对象存储
+  // 不可用时运行时自动回落本地),local=本地 workspace/uploads。
+  // 部署级 env MEDIA_LOCAL_ONLY=1 存在时强制本地(后台选择不生效,见 lib/config.ts)
+  media: z.object({
+    storage: z.enum(["cos", "local"], { message: "存储方式须为 cos 或 local" }),
+  }),
   // 备份脚本参数(cron 读 system_config):备份保留天数
   backup: z.object({
     retentionDays: z.coerce
@@ -292,6 +298,9 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     bucket: "r2.bucket",
     accessKeyId: "r2.accessKeyId",
     secretAccessKey: "r2.secretAccessKey",
+  },
+  media: {
+    storage: "media.storage",
   },
   backup: {
     retentionDays: "backup.retentionDays",
