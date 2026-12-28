@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfigFromRows, THEME_ASSET_DEFAULTS } from "@/lib/config";
+import { applyMediaLocalOnly, buildConfigFromRows, THEME_ASSET_DEFAULTS } from "@/lib/config";
 import {
   THEME_ASSET_KEYS,
   THEME_ASSET_SLOTS,
@@ -333,5 +333,25 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
     expect(() =>
       buildConfigFromRows(rows(["theme.wlk.logoUrl", "javascript:alert(1)"])),
     ).toThrow(/system_config 配置校验失败/);
+  });
+});
+
+describe("MEDIA_LOCAL_ONLY 部署级开关(境外接入机媒体本地化)", () => {
+  const withCos = rows(
+    ["cos.bucket", "example-1250000000"],
+    ["cos.region", "ap-beijing"],
+    ["cos.secretId", "sid"],
+    ["cos.secretKey", "skey"],
+    ["cos.cdnBase", "https://example-1250000000.cos.ap-beijing.myqcloud.com"],
+  );
+
+  it("开:cos 视为未配置(上传/读取走本地 workspace/uploads)", () => {
+    const c = applyMediaLocalOnly(buildConfigFromRows(withCos), true);
+    expect(c.cos).toBeUndefined();
+  });
+
+  it("关(默认):cos 照旧解析,国内生产行为不变", () => {
+    const c = applyMediaLocalOnly(buildConfigFromRows(withCos), false);
+    expect(c.cos?.bucket).toBe("example-1250000000");
   });
 });
