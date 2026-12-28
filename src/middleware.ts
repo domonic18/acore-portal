@@ -97,20 +97,25 @@ export async function middleware(req: NextRequest) {
   // ===== 站点总闸(security.siteGateEnabled=false ⇒ 整站停用) =====
   // API 与页面共用同一份回环配置;API 只受本闸管辖(顶层跳转/会话门不适用于 API 语义)。
   // 后台 /admin* 豁免(管理员须能进来把闸打开);登录相关页在 matcher 之外,天然豁免。
-  const siteCfg = await loadSiteRedirectConfig();
-  if (!siteCfg.siteGateEnabled) {
-    if (pathname.startsWith("/api/")) {
-      if (!isGateApiExempt(pathname)) return gateApiDisabled();
-    } else if (!pathname.startsWith("/admin")) {
-      return gatePageDisabled(req);
-    }
+  // 内部回环配置端点必须最先放行:middleware 自身 fetch 该端点取配置,
+  // 若它也进 matcher 会造成递归(自身→fetch→middleware→fetch→…)→ 超时 → 低调兜底。
+  if (pathname.startsWith("/api/internal/")) {
+    return NextResponse.next();
   }
 
-  // API 路径只受总闸管辖:旧地址兼容/顶层跳转/会话门都是页面语义,
-  // 此前 /api/ 在 matcher 之外,纳入后必须在此提前返回(否则续期回路死循环)。
-  // /api/auth/refresh 由本分支放行后自行续期并 307 回原路径(客户端行为)。
+  // API 路径只受站点总闸管辖(旧地址兼容/顶层跳转/会话门是页面语义);
+  // 总闸开 ⇒ 直接放行,不阻塞业务 API。
   if (pathname.startsWith("/api/")) {
+    const apiGate = await loadSiteRedirectConfig();
+    if (!apiGate.siteGateEnabled && !isGateApiExempt(pathname)) {
+      return gateApiDisabled();
+    }
     return NextResponse.next();
+  }
+
+  const siteCfg = await loadSiteRedirectConfig();
+  if (!siteCfg.siteGateEnabled && !pathname.startsWith("/admin")) {
+    return gatePageDisabled(req);
   }
 
   if (pathname === "/my-account" || pathname.startsWith("/my-account/")) {
