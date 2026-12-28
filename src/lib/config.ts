@@ -484,8 +484,8 @@ export async function loadSystemConfig(): Promise<SystemConfig> {
 
 /**
  * MEDIA_LOCAL_ONLY 部署级开关:启用时把 cos.* 视为未配置(媒体上传/读取走本地
- * workspace/uploads)。用于共用数据库但 CDN 不便的独立部署接入机;未设该 env 的部署不受影响
- * (国内生产照旧走 COS)。
+ * workspace/uploads)。用于不使用对象存储的独立部署机;未设该 env 的部署不受影响
+ * (照旧走 COS)。
  */
 export function applyMediaLocalOnly(config: SystemConfig, enabled: boolean): SystemConfig {
   return enabled ? { ...config, cos: undefined } : config;

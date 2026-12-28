@@ -26,7 +26,7 @@ const envSchema = z
     RESOURCES_SSO_ORIGIN: z.string().url("RESOURCES_SSO_ORIGIN 须为 http(s) 地址").optional(),
 
     // 媒体本地存储开关(可选,"1"=启用):把 system_config 的 cos.* 视为未配置——
-    // 上传/读取一律走本地 workspace/uploads。用于共用数据库但 CDN 不便的独立部署接入机;
+    // 上传/读取一律走本地 workspace/uploads。用于不使用对象存储的独立部署机;
     // 部署级开关,只影响本部署进程,与数据库 cos.* 配置对称(见 lib/config.ts)。
     MEDIA_LOCAL_ONLY: z.enum(["1", "0"]).optional(),
   })

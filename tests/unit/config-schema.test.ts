@@ -336,7 +336,7 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
   });
 });
 
-describe("MEDIA_LOCAL_ONLY 部署级开关(独立部署接入机媒体本地化)", () => {
+describe("MEDIA_LOCAL_ONLY 部署级开关(独立部署机媒体本地化)", () => {
   const withCos = rows(
     ["cos.bucket", "example-1250000000"],
     ["cos.region", "ap-beijing"],
@@ -350,7 +350,7 @@ describe("MEDIA_LOCAL_ONLY 部署级开关(独立部署接入机媒体本地化)
     expect(c.cos).toBeUndefined();
   });
 
-  it("关(默认):cos 照旧解析,国内生产行为不变", () => {
+  it("关(默认):cos 照旧解析,常规部署行为不变", () => {
     const c = applyMediaLocalOnly(buildConfigFromRows(withCos), false);
     expect(c.cos?.bucket).toBe("example-1250000000");
   });

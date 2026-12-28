@@ -3,11 +3,11 @@
 #       → docker compose --env-file .env.prod -f docker/docker-compose.prod.yml up -d
 #       (--env-file 必须带:compose 的变量插值取自 env 文件,不是 env_file 段)
 #
-# 【独立部署接入复用本文件(不另立 compose)】同一条 up -d,差异全在 .env(独立部署段见 .env.prod.example):
-#   - mysql/redis 照常本地起,业务库为导入的独立副本(与国内不再共用数据库);
-#   - 游戏库/SOAP 经 WireGuard 隧道直达游戏服务器(system_config 的 gamedb.*/soap.url 指其内网地址),
-#     隧道是宿主机 /etc/wireguard/wg0,与 compose 无关;
-#   - 镜像与国内生产同版本、绝不跑 migrate;小内存机经 .env 覆盖 NODE_OPTIONS/WEB_MEMORY_LIMIT。
+# 【独立部署(standalone)复用本文件(不另立 compose)】同一条 up -d,差异全在 .env(独立部署段见 .env.prod.example):
+#   - mysql/redis 照常本地起,业务库为导入的独立副本(独立演进);
+#   - 游戏库/SOAP 经宿主机加密隧道访问外部游戏服务(system_config 的 gamedb.*/soap.url 指其内网地址),
+#     隧道与 compose 无关;
+#   - 镜像版本须与库副本 schema 来源一致、绝不跑 migrate;低配宿主机经 .env 覆盖 NODE_OPTIONS/WEB_MEMORY_LIMIT。
 #
 # 【刻意排除的测试专用件】(与 dev/test 的差异,勿照抄回填):
 #   mailpit      —— 测试专用收信匣;生产接真实 SMTP(system_config 的 smtp.host/port/user/password,后台改)
@@ -93,7 +93,7 @@ services:
     environment:
       TZ: Asia/Shanghai # 404 日键/邮件模板按北京日期切;DB 时间戳走驱动会话转换不受影响
       # 堆封顶防缓慢增长吃穿宿主;RSS 含堆外(代码/缓冲)上限约 600M,768M 容器限额留余量
-      # (独立部署小内存机经 .env 覆盖:NODE_OPTIONS=--max-old-space-size=320 / WEB_MEMORY_LIMIT=448M)
+      # (低配宿主机经 .env 覆盖:NODE_OPTIONS=--max-old-space-size=320 / WEB_MEMORY_LIMIT=448M)
       NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=512}
     ports:
       - "127.0.0.1:3000:3000" # 运维直连排查口(不经 TLS);公网入口只有 caddy
@@ -122,7 +122,7 @@ services:
     deploy:
       resources:
         limits:
-          # 独立部署小内存机经 .env 覆盖(如 448M),国内生产用默认
+          # 低配宿主机经 .env 覆盖(如 448M),缺省 768M
           memory: ${WEB_MEMORY_LIMIT:-768M}
     restart: unless-stopped
     logging: *logging
@@ -133,7 +133,7 @@ services:
   migrate:
     # **与 web 同一个镜像**:web 镜像已内置 prisma CLI(见 docker/web/Dockerfile 的 /opt/prisma)。
     # 早前这里是 node:22-slim + `npx --yes prisma@6.19.3`,在生产机上现下载 CLI 与引擎——
-    # 实测耗 15 分半且全程零输出(npm registry 国内链路 ~170KB/s),`run --rm` 又不留 npm 缓存,
+    # 实测耗 15 分半且全程零输出(npm registry 慢速公网链路 ~170KB/s),`run --rm` 又不留 npm 缓存,
     # 于是每次发布都重下一次:迁移步骤成了发布耗时的头号大头。改用 web 镜像后这一步是秒级的。
     # WEB_IMAGE 由发布脚本在钉镜像时写入 env 文件(与 web 服务同一个变量 ⇒ 迁移工具与代码同源)。
     image: ${WEB_IMAGE:-acore-portal-prod-web}
@@ -158,7 +158,7 @@ services:
     restart: "no"
 
   # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
-  # :8086(角色数据),由这里转发到游戏服务器——这段能力原在老 WordPress 栈的 nginx 里,
+  # :8086(角色数据),由这里转发到上游游戏服务——这段能力原在老 WordPress 栈的 nginx 里,
   # 2026-11-14 换栈时随老栈下线,导致玩家登录全部失败。
   # Caddy 只管 HTTP(S)(80/443),TCP 通道需要独立的 nginx stream 容器。
   game-stream:
