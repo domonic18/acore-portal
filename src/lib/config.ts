@@ -131,7 +131,8 @@ const configSchema = z.object({
     })
     .optional(),
   // Cloudflare R2(S3 兼容对象存储):bucket 为开关——空=未配置(整组不生效)。
-  // 与 COS 组并存;备份存储分派 R2 优先(R2 未配置回落 COS,见 scripts/cron/backup-storage.ts)
+  // 与 COS 组并存;备份存储分派 R2 优先(R2 未配置回落 COS,见 scripts/cron/backup-storage.ts)。
+  // 注:后台设置页已不暴露 R2 配置(2026-12-28)——r2.* 键可由库直配,分派逻辑不变
   r2: z
     .object({
       endpoint: z.string().url(),
