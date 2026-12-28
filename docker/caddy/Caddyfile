@@ -56,7 +56,9 @@ www.{$SITE_DOMAIN} {
 
 # api.lokta.cn:老站的排行榜 wrapper 栈(wow_web)已停用(2026-11-14 决定),
 # 明确回 410 Gone —— 不定义该站点的话,请求会落到默认站点被当门户首页处理。
-api.lokta.cn {
+# 显式 http://:关闭该站点的自动 HTTPS/ACME——域名解析在国内,境外接入复用同一份
+# Caddyfile,不带 http:// 会在境外持续 ACME 挑战失败重试。
+http://api.lokta.cn {
 	respond "该子站已停用" 410
 }
 
