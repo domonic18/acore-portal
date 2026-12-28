@@ -4,7 +4,6 @@ import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { probeCos } from "@/lib/cos/probe";
 import { localMediaRoot } from "@/lib/media/local-store";
-import { probeR2 } from "@/lib/r2/probe";
 import { probeGameDb } from "@/lib/db/connection-probe";
 import { formatDateTime } from "@/lib/format";
 import { sendFeishuCard } from "@/server/services/shared/feishu-card";
@@ -108,18 +107,6 @@ export async function testCosConnection(params: {
 }): Promise<ConnectionTestResult> {
   const startedAt = Date.now();
   const result = await probeCos(params);
-  return { ...result, latencyMs: Date.now() - startedAt };
-}
-
-/** R2(S3 兼容)探测(候选端点/桶名与凭据):HEAD bucket 只读桶元信息 */
-export async function testR2Connection(params: {
-  endpoint: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-}): Promise<ConnectionTestResult> {
-  const startedAt = Date.now();
-  const result = await probeR2(params);
   return { ...result, latencyMs: Date.now() - startedAt };
 }
 
