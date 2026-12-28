@@ -144,14 +144,20 @@ export type { FulltextHit };
  * 联想轻量口(首页搜索条下拉):仅关键词路,跳过语义向量与计数
  * (每敲 2 字符打一针,embedding 往返太重);每组 SEARCH_SUGGEST_LIMIT_PER_GROUP
  * 条,扁平化后截断 SEARCH_SUGGEST_TOTAL_LIMIT。
+ * groups 缩小检索面:论坛登录可见(2026-12-28)后,游客联想不返回论坛组
+ * (端点公开无鉴权,标题也属论坛内容面)。
  */
-export async function suggestSite(q: string): Promise<SearchHit[]> {
+export async function suggestSite(
+  q: string,
+  opts: { groups?: readonly SearchGroup[] } = {},
+): Promise<SearchHit[]> {
   const terms = extractTerms(q.trim());
   const bq = buildBooleanQuery(terms);
   if (terms.length === 0 || !bq) return [];
 
+  const groups = opts.groups ?? [...SEARCH_GROUPS];
   const hitsByGroup = await Promise.all(
-    [...SEARCH_GROUPS].map((g) => fulltextSearch(g, bq, SEARCH_SUGGEST_LIMIT_PER_GROUP)),
+    groups.map((g) => fulltextSearch(g, bq, SEARCH_SUGGEST_LIMIT_PER_GROUP)),
   );
   const rows = await fetchRows(hitsByGroup.flat().map((h) => h.key));
   return hitsByGroup

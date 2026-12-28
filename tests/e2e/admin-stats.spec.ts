@@ -101,14 +101,15 @@ test.describe("US4 统计看板(T027)", () => {
   test("页面访问采集闭环:前台访问 beacon 上报 → 看板页面访问区块(替代 umami)", async ({
     page,
   }) => {
+    // 论坛登录可见(2026-12-28):游客采集改走公开攻略页,登录后论坛仍可采
     const beacon = page.waitForResponse(
       (r) => r.url().includes("/api/track/pageview") && r.request().method() === "POST",
     );
-    await page.goto("/forum");
+    await page.goto("/tutorial");
     expect((await beacon).status()).toBe(200);
 
     const row = await prisma.pageViewEvent.findFirstOrThrow({
-      where: { path: "/forum" },
+      where: { path: "/tutorial" },
       orderBy: { id: "desc" },
     });
     expect(row.visitorId).toHaveLength(64);
@@ -270,11 +271,11 @@ test.describe("US4 统计看板(T027)", () => {
   test("实时面板闭环:游客+登录访问 → 在线人数/账号/IP 与最近访问可见", async ({
     page,
   }) => {
-    // 游客访问(未登录)
+    // 游客访问(未登录;论坛登录可见后游客采集走公开攻略页)
     const guestBeacon = page.waitForResponse(
       (r) => r.url().includes("/api/track/pageview") && r.request().method() === "POST",
     );
-    await page.goto("/forum");
+    await page.goto("/tutorial");
     expect((await guestBeacon).status()).toBe(200);
 
     // 登录后再次访问:beacon 带会话,落 userId + IP

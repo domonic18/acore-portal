@@ -33,7 +33,8 @@ function parseBlocks(css: string): Map<string, Map<string, string>> {
     if (line === "}" ) {
       current = null;
     } else if (line === ":root {" || line.startsWith(":root[data-theme=") || line.startsWith(":root,")) {
-      const id = line.match(/data-theme="(\w+)"/)?.[1] ?? "__base";
+      // id 可含连字符(wlk-eve),\w 会漏配、把该块误归到 __base
+      const id = line.match(/data-theme="([\w-]+)"/)?.[1] ?? "__base";
       // 默认主题的块是 `:root,` 与 `:root[data-theme=x] {` 两行,归到同一 id
       if (!line.startsWith(":root,")) {
         current = new Map();
@@ -129,7 +130,7 @@ function contrast(fg: string, bg: string): number {
  * 须 ≥ 3;新主题填表时在此红灯,比上线后靠人眼兜底便宜。
  */
 describe("主题表 → 文字对比度(WCAG AA)", () => {
-  /** 正文级文字 × 底色(两套主题的全部主消费面) */
+  /** 正文级文字 × 底色(各主题的全部主消费面) */
   const TEXT_PAIRS: [fg: ThemeColorRole, bg: ThemeColorRole][] = [
     ["foreground", "page"],
     ["foreground", "panel-strong"],
