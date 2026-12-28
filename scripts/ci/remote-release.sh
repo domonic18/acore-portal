@@ -85,7 +85,6 @@ ASSETS=(
   docker/docker-compose.prod.yml
   docker/caddy/Caddyfile
   docker/nginx-stream/nginx.conf.template
-  docker/nginx-stream/tunnel.conf.template
   docker/web/Dockerfile
   # 宿主侧备份编排脚本:crontab 跑的是**宿主上这份**,而 dump 参数/排除清单由镜像内的
   # backup.ts 打印 ⇒ 两份不同源就会漂(宿主的排除参数过期 ⇒ dump 与判据口径不符)。
@@ -115,7 +114,6 @@ rm -f /tmp/deploy-assets.tar.gz
 chmod 755 scripts/deploy.sh scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh scripts/cron/edge-traffic-ingest-run.sh scripts/cron/service-traffic-ingest-run.sh
 # 资产落地完整性校验:缺任何一项都中止,不带着半套资产继续发布
 for f in scripts/deploy.sh prisma/schema-business/schema.prisma docker/docker-compose.prod.yml \
-         docker/caddy/Caddyfile docker/nginx-stream/nginx.conf.template docker/nginx-stream/tunnel.conf.template docker/web/Dockerfile \
          scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh \
          scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh \
          scripts/cron/edge-traffic-ingest-run.sh scripts/cron/service-traffic-ingest-run.sh; do

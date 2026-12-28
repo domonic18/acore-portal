@@ -3,13 +3,11 @@
 #       → docker compose --env-file .env.prod -f docker/docker-compose.prod.yml up -d
 #       (--env-file 必须带:compose 的变量插值取自 env 文件,不是 env_file 段)
 #
-# 【境外接入复用本文件(不另立 compose)】差异全在 .env + 可选 --profile tunnel:
-#   docker compose --env-file .env.prod -f docker/docker-compose.prod.yml \
-#     --profile tunnel up -d --no-deps web caddy game-stream mysql-tunnel
-#   - --no-deps 只起上列服务:本地 mysql/redis/migrate **不启动**;
-#   - 业务库/Redis 走加密隧道连国内 hub(共库同源):DATABASE_URL/REDIS_URL 指隧道对端,
-#     MYSQL_PASSWORD/MYSQL_ROOT_PASSWORD 填占位(compose 插值必填,本地 mysql 不启动);
-#   - mysql-tunnel 认领网络别名 mysql(见该服务注释);镜像须与国内生产同版本、绝不跑迁移。
+# 【境外接入复用本文件(不另立 compose)】同一条 up -d,差异全在 .env(境外段见 .env.prod.example):
+#   - mysql/redis 照常本地起,业务库为导入的独立副本(与国内不再共库);
+#   - 游戏库/SOAP 经 WireGuard 隧道直达游戏机(system_config 的 gamedb.*/soap.url 指其内网地址),
+#     隧道是宿主机 /etc/wireguard/wg0,与 compose 无关;
+#   - 镜像与国内生产同版本、绝不跑 migrate;小内存机经 .env 覆盖 NODE_OPTIONS/WEB_MEMORY_LIMIT。
 #
 # 【刻意排除的测试专用件】(与 dev/test 的差异,勿照抄回填):
 #   mailpit      —— 测试专用收信匣;生产接真实 SMTP(system_config 的 smtp.host/port/user/password,后台改)
@@ -158,39 +156,6 @@ services:
         limits:
           memory: 512M
     restart: "no"
-
-  # 境外接入栈可选件(profiles: tunnel;国内生产不启用):system_config 是库级单例,
-  # gamedb.eluna 以服务名 mysql:3306 寻址——国内栈解析到本地 mysql 容器,
-  # 境外栈无本地 mysql ⇒ 本容器在网络里认领别名 mysql,把 3306 转发到隧道对端。
-  # 用法见文件头「境外接入复用本文件」。
-  mysql-tunnel:
-    image: nginx:1.28-alpine
-    profiles: ["tunnel"]
-    restart: unless-stopped
-    networks:
-      default:
-        aliases:
-          - mysql
-    environment:
-      # 隧道对端地址只从宿主 .env.prod 注入(真实地址不入库);
-      # 用 :- 而非 :?——国内生产 env 没有该键,compose 插值不区分 profile,
-      # :? 会让国内任何 compose 命令(含 config 校验)直接报错
-      MYSQL_TUNNEL_UPSTREAM: ${MYSQL_TUNNEL_HOST:-}
-    volumes:
-      # 与 game-stream 同款 envsubst 模式(stream 块只能在顶层,不能走 templates 机制)
-      - ./nginx-stream/tunnel.conf.template:/etc/nginx/tunnel.conf.template:ro
-    command:
-      - /bin/sh
-      - -c
-      - >-
-        envsubst '$$MYSQL_TUNNEL_UPSTREAM'
-        < /etc/nginx/tunnel.conf.template > /etc/nginx/nginx.conf &&
-        exec nginx -g 'daemon off;'
-    deploy:
-      resources:
-        limits:
-          memory: 32M
-    logging: *logging
 
   # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
   # :8086(角色数据),由这里转发到游戏机——这段能力原在老 WordPress 栈的 nginx 里,
