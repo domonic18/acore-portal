@@ -68,12 +68,35 @@ function collectRoutes(): { pages: string[]; apis: string[] } {
  * 预热只是消除热更新干扰,失败只是回到「偶发 flake」的旧状态。
  */
 export async function warmUp(): Promise<void> {
+  // CI 形态(E2E_SKIP_WEBSERVER=1)跑的是生产构建(pnpm start):没有按需编译与 HMR,
+  // 预热零收益,纯付 84 页×真实浏览器往返的时长(慢 runner 上把整轮拖到几十分钟)。
+  // 预热只服务本地 next dev 形态(见文件头注释)。
+  if (process.env.E2E_SKIP_WEBSERVER === "1") {
+    console.log("[warmup] 生产构建形态,跳过预热");
+    return;
+  }
   const { pages, apis } = collectRoutes();
   let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
   let done = 0;
   try {
     browser = await chromium.launch();
     const context = await browser.newContext();
+    // 预热只服务本地路由编译:商城门等会 307 出站(游戏数据库站地址来自配置,
+    // E2E 种子指向不可达域),跟随外跳会在 DNS/连接上耗到逐条超时,把整轮拖死——
+    // 非本源请求一律立刻失败(预热本就不关心外站可达性)
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      const host = url.hostname;
+      if (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "[::1]" ||
+        host.endsWith(".localhost")
+      ) {
+        return route.continue();
+      }
+      return route.abort("connectionrefused");
+    });
     // 开态档登录需人机验证 ticket,脚本拿不到 → 只预热公开路由(后台页仍会编译,只是渲染未登录态)
     if (process.env.E2E_CAPTCHA !== "1") {
       const res = await context.request.post(`${BASE_URL}/api/auth/login`, {
