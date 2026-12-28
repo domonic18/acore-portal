@@ -289,7 +289,7 @@ const configSchema = z.object({
     .optional(),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
-    rankBase: z.string().url().default("https://rank.portal.example"),
+    rankBase: z.string().url().default("https://rank.example.com"),
     dkpUrl: z.string().url().default("https://webdkp.nfuwow.com"),
   }),
   // 备份(M4 US5):脚本运行参数,不影响 web 启动
@@ -468,7 +468,7 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
         DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
     },
     tools: {
-      rankBase: flat["tools.rankBase"] ?? "https://rank.portal.example",
+      rankBase: flat["tools.rankBase"] ?? "https://rank.example.com",
       dkpUrl: flat["tools.dkpUrl"] ?? "https://webdkp.nfuwow.com",
     },
     backup:
