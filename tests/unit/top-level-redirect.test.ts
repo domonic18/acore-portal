@@ -122,6 +122,8 @@ describe("resolveTopLevelRedirect", () => {
   it("低调默认值:不出站(空跳转目标)+ 默认白名单(配置不可用时的闸门形态)", () => {
     expect(LOW_PROFILE_SITE_REDIRECT.redirectUrl).toBe("");
     expect(LOW_PROFILE_SITE_REDIRECT.wowdbBaseUrl).toBe("");
+    // 总闸失败兜底=可用(不误伤正常部署;停用走 DB 显式 "false")
+    expect(LOW_PROFILE_SITE_REDIRECT.siteGateEnabled).toBe(true);
     // 空跳转目标 ⇒ 闸门整体不生效(普通页面放行)
     expect(resolveTopLevelRedirect("/forum", LOW_PROFILE_SITE_REDIRECT)).toBeNull();
     expect(resolveTopLevelRedirect("/hd-client", LOW_PROFILE_SITE_REDIRECT)).toBeNull();
