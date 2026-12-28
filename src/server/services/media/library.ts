@@ -16,6 +16,7 @@ import {
   writeLocalMedia,
 } from "@/lib/media/local-store";
 import { writeAudit } from "@/server/services/shared/audit";
+import { getConfig, resolveMediaStorage } from "@/lib/config";
 import { CosNotConfiguredError, getCosClient } from "@/lib/cos/client";
 
 /**
@@ -285,6 +286,9 @@ export async function readMediaWithFallback(
 
 /** COS 未配置返回 null(走本地回退);其他初始化错误仍上抛 */
 async function resolveStorage(): Promise<Awaited<ReturnType<typeof getCosClient>> | null> {
+  // 媒体存储方式后台可切(media.storage):local 或 env 强制 → 本地 workspace/uploads;
+  // 选 cos 但 cos.* 未配置 → 回落本地(既有语义)
+  if (resolveMediaStorage(await getConfig()) === "local") return null;
   try {
     return await getCosClient();
   } catch (err) {

@@ -287,6 +287,12 @@ const configSchema = z.object({
       retentionDays: z.coerce.number().int().min(0).max(365).default(30),
     })
     .optional(),
+  // 媒体存储方式(2026-12-28 后台可切换+可验证):cos=对象存储(须 cos.* 已配置,
+  // 未配置或对象存储不可用时运行时自动回落本地),local=本地 workspace/uploads;
+  // 生效判定见 resolveMediaStorage(部署级 env MEDIA_LOCAL_ONLY=1 强制本地,优先于本配置)
+  media: z.object({
+    storage: z.enum(["cos", "local"]).default("cos"),
+  }),
   // 外部服务流量导出源(服务流量导出契约 v1):一组 JSON 数组存单键
   // serviceTraffic.sources;默认 [] = 未接入,cron 跳过、看板不出现服务 Tab,
   // 对任何外部服务零硬依赖
@@ -449,6 +455,10 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       flat["backup.retentionDays"] !== undefined
         ? { retentionDays: flat["backup.retentionDays"] ?? "30" }
         : undefined,
+    media: {
+      // 非法/缺省一律回落 cos(与 theme.active 宽容口径一致;后台保存经 groupSchema 校验)
+      storage: flat["media.storage"] === "local" ? "local" : "cos",
+    },
     serviceTraffic: {
       sources: parseServiceTrafficSources(flat[SERVICE_TRAFFIC_SOURCES_KEY]),
     },
@@ -479,16 +489,22 @@ export async function loadSystemConfig(): Promise<SystemConfig> {
   const rows = await prisma.systemConfig.findMany({
     select: { key: true, value: true },
   });
-  return applyMediaLocalOnly(buildConfigFromRows(rows), env.MEDIA_LOCAL_ONLY === "1");
+  return buildConfigFromRows(rows);
 }
 
+export type MediaStorage = "cos" | "local";
+
 /**
- * MEDIA_LOCAL_ONLY 部署级开关:启用时把 cos.* 视为未配置(媒体上传/读取走本地
- * workspace/uploads)。用于不使用对象存储的独立部署机;未设该 env 的部署不受影响
- * (照旧走 COS)。
+ * 生效的媒体存储方式(单一出口):部署级 env MEDIA_LOCAL_ONLY=1 强制本地(最高优先,
+ * 后台不可推翻——不使用对象存储的独立部署机);否则取 system_config 的 media.storage
+ * (缺省 cos)。注意:选 cos 但 cos.* 未配置时,媒体读写仍会自动回落本地(fallback 在
+ * media library 的 resolveStorage)。备份归档的 R2/COS 分派不受本开关影响。
  */
-export function applyMediaLocalOnly(config: SystemConfig, enabled: boolean): SystemConfig {
-  return enabled ? { ...config, cos: undefined } : config;
+export function resolveMediaStorage(
+  config: Pick<SystemConfig, "media">,
+  envForced: boolean = env.MEDIA_LOCAL_ONLY === "1",
+): MediaStorage {
+  return envForced || config.media.storage === "local" ? "local" : "cos";
 }
 
 /** 纯函数(KV 行→校验后配置),供单测与设置保存路径复用 */
@@ -509,8 +525,10 @@ export async function reloadSystemConfig(): Promise<SystemConfig> {
   return cache;
 }
 
-/** 图片域白名单(renderMarkdown cdnHosts):cos.cdnBase 主机名;未配置=仅站内相对路径放行 */
+/** 图片域白名单(renderMarkdown cdnHosts):cos.cdnBase 主机名;本地存储模式或 COS 未配置=仅站内相对路径放行 */
 export async function getCdnHosts(): Promise<string[]> {
-  const cos = (await getConfig()).cos;
+  const config = await getConfig();
+  if (resolveMediaStorage(config) === "local") return [];
+  const cos = config.cos;
   return cos ? [new URL(cos.cdnBase).hostname] : [];
 }

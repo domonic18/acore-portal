@@ -20,6 +20,7 @@ export type GroupName =
   | "appearance"
   | "theme"
   | "tools"
+  | "media"
   | "cos"
   | "r2"
   | "backup";
