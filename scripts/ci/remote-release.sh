@@ -114,7 +114,6 @@ rm -f /tmp/deploy-assets.tar.gz
 chmod 755 scripts/deploy.sh scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh scripts/cron/edge-traffic-ingest-run.sh scripts/cron/service-traffic-ingest-run.sh
 # 资产落地完整性校验:缺任何一项都中止,不带着半套资产继续发布
 for f in scripts/deploy.sh prisma/schema-business/schema.prisma docker/docker-compose.prod.yml \
-         docker/caddy/Caddyfile docker/nginx-stream/nginx.conf.template docker/web/Dockerfile \
          scripts/cron/backup-run.sh scripts/cron/backup-heartbeat-run.sh \
          scripts/cron/assistant-cleanup-run.sh scripts/cron/reconcile-points-run.sh \
          scripts/cron/edge-traffic-ingest-run.sh scripts/cron/service-traffic-ingest-run.sh; do

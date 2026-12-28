@@ -1,5 +1,7 @@
 import "server-only";
-import { getConfig } from "@/lib/config";
+import { getConfig, resolveMediaStorage } from "@/lib/config";
+import { env } from "@/lib/env";
+import { localMediaRoot } from "@/lib/media/local-store";
 import { maskConnectionUrl } from "@/lib/format";
 import type { SettingsView } from "@/lib/settings-types";
 import { THEME_ASSET_SLOTS, THEME_IDS, isThemeId, DEFAULT_THEME } from "@/constants/theme";
@@ -108,6 +110,12 @@ export async function getSettingsView(): Promise<SettingsView> {
       rankBase: config.tools.rankBase,
       dkpUrl: config.tools.dkpUrl,
     },
+    media: {
+      storage: config.media.storage,
+      effective: resolveMediaStorage(config),
+      envForced: env.MEDIA_LOCAL_ONLY === "1",
+      localPath: localMediaRoot(),
+    },
     cos: {
       configured: config.cos !== undefined,
       bucket: config.cos?.bucket ?? "",
@@ -115,13 +123,6 @@ export async function getSettingsView(): Promise<SettingsView> {
       secretId: config.cos?.secretId ?? "",
       cdnBase: config.cos?.cdnBase ?? "",
       secretKeyConfigured: (config.cos?.secretKey ?? "") !== "",
-    },
-    r2: {
-      configured: config.r2 !== undefined,
-      endpoint: config.r2?.endpoint ?? "",
-      bucket: config.r2?.bucket ?? "",
-      accessKeyId: config.r2?.accessKeyId ?? "",
-      secretAccessKeyConfigured: (config.r2?.secretAccessKey ?? "") !== "",
     },
     backup: {
       retentionDays: config.backup?.retentionDays ?? 30,

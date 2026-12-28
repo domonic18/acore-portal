@@ -1,6 +1,9 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
+import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { probeCos } from "@/lib/cos/probe";
-import { probeR2 } from "@/lib/r2/probe";
+import { localMediaRoot } from "@/lib/media/local-store";
 import { probeGameDb } from "@/lib/db/connection-probe";
 import { formatDateTime } from "@/lib/format";
 import { sendFeishuCard } from "@/server/services/shared/feishu-card";
@@ -55,6 +58,47 @@ export async function testGameDbConnection(url: string): Promise<ConnectionTestR
 }
 
 /** COS 探测(候选桶名与凭据):headBucket 只读桶元信息 */
+/**
+ * 本地媒体存储探测:验证 workspace/uploads 可写可读(写探针→读回→删除),
+ * 回带服务端目录路径与现有文件数,供后台「存储与备份」核对本地落点。
+ */
+export async function testLocalMediaStorage(): Promise<
+  ConnectionTestResult & { path: string; fileCount?: number }
+> {
+  const startedAt = Date.now();
+  const root = localMediaRoot();
+  try {
+    await mkdir(root, { recursive: true });
+    const probe = path.join(root, `.write-probe-${randomBytes(6).toString("hex")}.tmp`);
+    const payload = Buffer.from("acore-portal media storage probe");
+    await writeFile(probe, payload);
+    const back = await readFile(probe);
+    await unlink(probe).catch(() => {});
+    if (!back.equals(payload)) {
+      return { ok: false, message: "探针文件回读不一致", latencyMs: Date.now() - startedAt, path: root };
+    }
+    let fileCount = 0;
+    for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+      if (entry.isFile()) fileCount++;
+    }
+    return {
+      ok: true,
+      message: `本地存储可写可读(现有 ${fileCount} 个文件)`,
+      latencyMs: Date.now() - startedAt,
+      path: root,
+      fileCount,
+    };
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      message: raw.split("\n")[0]?.slice(0, 200) || "本地存储不可用",
+      latencyMs: Date.now() - startedAt,
+      path: root,
+    };
+  }
+}
+
 export async function testCosConnection(params: {
   bucket: string;
   region: string;
@@ -63,18 +107,6 @@ export async function testCosConnection(params: {
 }): Promise<ConnectionTestResult> {
   const startedAt = Date.now();
   const result = await probeCos(params);
-  return { ...result, latencyMs: Date.now() - startedAt };
-}
-
-/** R2(S3 兼容)探测(候选端点/桶名与凭据):HEAD bucket 只读桶元信息 */
-export async function testR2Connection(params: {
-  endpoint: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-}): Promise<ConnectionTestResult> {
-  const startedAt = Date.now();
-  const result = await probeR2(params);
   return { ...result, latencyMs: Date.now() - startedAt };
 }
 

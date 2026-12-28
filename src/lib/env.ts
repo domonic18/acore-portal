@@ -24,6 +24,11 @@ const envSchema = z
     // 跨站 SSO(可选):共享断言签名密钥(与对端一致)与对端公开源
     RESOURCES_SSO_SECRET: z.string().min(16, "RESOURCES_SSO_SECRET 至少 16 字符").optional(),
     RESOURCES_SSO_ORIGIN: z.string().url("RESOURCES_SSO_ORIGIN 须为 http(s) 地址").optional(),
+
+    // 媒体本地存储开关(可选,"1"=启用):把 system_config 的 cos.* 视为未配置——
+    // 上传/读取一律走本地 workspace/uploads。用于不使用对象存储的独立部署机;
+    // 部署级开关,只影响本部署进程,与数据库 cos.* 配置对称(见 lib/config.ts)。
+    MEDIA_LOCAL_ONLY: z.enum(["1", "0"]).optional(),
   })
   .superRefine((data, ctx) => {
     const hasSecret = data.RESOURCES_SSO_SECRET !== undefined;

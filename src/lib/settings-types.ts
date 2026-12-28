@@ -106,6 +106,16 @@ export type SettingsView = {
     /** DKP 独立站地址 */
     dkpUrl: string;
   };
+  media: {
+    /** 后台配置值:cos=对象存储,local=本地 workspace/uploads */
+    storage: "cos" | "local";
+    /** 生效值:env MEDIA_LOCAL_ONLY=1 强制本地 > 配置值;选 cos 且未配置 cos.* 时运行时回落本地 */
+    effective: "cos" | "local";
+    /** 部署环境变量 MEDIA_LOCAL_ONLY=1 是否强制本地(强制时后台切换不生效) */
+    envForced: boolean;
+    /** 本地媒体存储目录(服务端绝对路径,便于运维核对) */
+    localPath: string;
+  };
   cos: {
     /** 已配置(整组生效):bucket 非空 */
     configured: boolean;
@@ -117,17 +127,6 @@ export type SettingsView = {
     cdnBase: string;
     /** SecretKey 只写不读:只回是否已配置 */
     secretKeyConfigured: boolean;
-  };
-  r2: {
-    /** 已配置(整组生效):bucket 非空 */
-    configured: boolean;
-    /** S3 兼容端点(如 https://<accountid>.r2.cloudflarestorage.com) */
-    endpoint: string;
-    bucket: string;
-    /** AccessKeyId(密钥对标识,可回显以便识别用的是哪把密钥) */
-    accessKeyId: string;
-    /** SecretAccessKey 只写不读:只回是否已配置 */
-    secretAccessKeyConfigured: boolean;
   };
   backup: {
     /** 备份保留天数(0=只留当日) */

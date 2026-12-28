@@ -55,7 +55,7 @@ usage() {
   --env         staging(测试栈) | prod(生产栈)
   --tag         镜像 tag,须形如 develop-xxxxxxx / main-xxxxxxx(CI 模式)
   --build-local 从发布资产根的当前提交现场构建镜像(CI 不可用时的人工兜底)
-  --registry    镜像 registry(缺省 TCR;独立部署部署传 ghcr.io,镜像全路径 = registry/namespace/acore-portal)
+  --registry    镜像 registry(缺省 TCR;独立部署机可传 ghcr.io,镜像全路径 = registry/namespace/acore-portal)
 EOF
   exit 1
 }

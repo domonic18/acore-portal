@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfigFromRows, THEME_ASSET_DEFAULTS } from "@/lib/config";
+import { buildConfigFromRows, resolveMediaStorage, THEME_ASSET_DEFAULTS } from "@/lib/config";
 import {
   THEME_ASSET_KEYS,
   THEME_ASSET_SLOTS,
@@ -333,5 +333,22 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
     expect(() =>
       buildConfigFromRows(rows(["theme.wlk.logoUrl", "javascript:alert(1)"])),
     ).toThrow(/system_config 配置校验失败/);
+  });
+});
+
+describe("媒体存储方式 media.storage 与生效判定 resolveMediaStorage", () => {
+  it("media.storage 缺省=cos;local 生效;非法值宽容回落 cos", () => {
+    expect(buildConfigFromRows(rows()).media.storage).toBe("cos");
+    expect(buildConfigFromRows(rows(["media.storage", "local"])).media.storage).toBe("local");
+    expect(buildConfigFromRows(rows(["media.storage", "bogus"])).media.storage).toBe("cos");
+  });
+
+  it("生效判定:配置 local → local;配置 cos 且未强制 → cos;env 强制本地优先(后台选择不生效)", () => {
+    const localCfg = buildConfigFromRows(rows(["media.storage", "local"]));
+    const cosCfg = buildConfigFromRows(rows());
+    expect(resolveMediaStorage(localCfg, false)).toBe("local");
+    expect(resolveMediaStorage(cosCfg, false)).toBe("cos");
+    expect(resolveMediaStorage(localCfg, true)).toBe("local");
+    expect(resolveMediaStorage(cosCfg, true)).toBe("local");
   });
 });
