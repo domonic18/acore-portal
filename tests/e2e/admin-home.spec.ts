@@ -323,13 +323,13 @@ test("成就嵌入:url/滚动条配置→首页 iframe 即时生效", async ({ p
 
   const urlInput = page.getByLabel("页面地址");
   await expect(urlInput).toBeEnabled();
-  await urlInput.fill("https://rank.portal.example/achievement");
+  await urlInput.fill("https://rank.example.com/achievement");
   await saveBtn.click();
   await expect(savedTip).toBeVisible();
 
   await page.goto("/");
   const frame = page.locator('iframe[title="最近成就"]');
-  await expect(frame).toHaveAttribute("src", "https://rank.portal.example/achievement");
+  await expect(frame).toHaveAttribute("src", "https://rank.example.com/achievement");
   // 高度固定(后台不再可配「显示高度」):落在外层容器的 CSS 变量上
   // (桌面端再由栅格拉伸成与右栏等高)
   await expect(
@@ -408,7 +408,7 @@ test("成就嵌入协议:父页把 iframe 框高下发给子页(模拟子页,不
   setInterval(request, 500);
 </script></body></html>`;
   await page.route(
-    (url) => url.hostname === "rank.portal.example" && url.pathname === "/achievement",
+    (url) => url.hostname === "rank.example.com" && url.pathname === "/achievement",
     (route) =>
       route.fulfill({
         status: 200,
@@ -420,7 +420,7 @@ test("成就嵌入协议:父页把 iframe 框高下发给子页(模拟子页,不
   // 配置成就页地址(rank 子站)→ 首页渲染 iframe
   await page.goto("/admin/home");
   const achSection = page.locator("section").filter({ hasText: "最近成就嵌入" });
-  await achSection.getByLabel("页面地址").fill("https://rank.portal.example/achievement");
+  await achSection.getByLabel("页面地址").fill("https://rank.example.com/achievement");
   await achSection.getByRole("button", { name: "保存" }).click();
   await expect(achSection.getByText("已保存,首页即时生效。")).toBeVisible();
 
@@ -458,7 +458,7 @@ test("成就嵌入:iframe 导航完成前不投递——控制台无 target orig
   setInterval(request, 500);
 </script></body></html>`;
   await page.route(
-    (url) => url.hostname === "rank.portal.example" && url.pathname === "/achievement",
+    (url) => url.hostname === "rank.example.com" && url.pathname === "/achievement",
     async (route) => {
       await new Promise((r) => setTimeout(r, 1500));
       await route.fulfill({
@@ -471,7 +471,7 @@ test("成就嵌入:iframe 导航完成前不投递——控制台无 target orig
 
   await page.goto("/admin/home");
   const achSection = page.locator("section").filter({ hasText: "最近成就嵌入" });
-  await achSection.getByLabel("页面地址").fill("https://rank.portal.example/achievement");
+  await achSection.getByLabel("页面地址").fill("https://rank.example.com/achievement");
   await achSection.getByRole("button", { name: "保存" }).click();
   await expect(achSection.getByText("已保存,首页即时生效。")).toBeVisible();
 
@@ -565,12 +565,12 @@ test("首页跳转地址:填写 → / 307 到目标;留空 → 门户首页恢�
     );
 
     // 填地址 → 保存 → GET / 不跟随重定向应得 307 + Location 出站
-    await redirectInput.fill("https://db.portal.example/");
+    await redirectInput.fill("https://db.example.com/");
     await saveBtn.click();
     await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();
     const redirected = await page.request.get("/", { maxRedirects: 0 });
     expect(redirected.status()).toBe(307);
-    expect(redirected.headers()["location"]).toBe("https://db.portal.example/");
+    expect(redirected.headers()["location"]).toBe("https://db.example.com/");
 
     // 跳转态首页只是 307 跳板,站点地图不再列「首页」(断言 /sitemap 页而非 sitemap.xml:
     // next dev 会把 metadata 路由的输出缓存到文件变更为止,跳转态下请求一次会把无首页的
@@ -582,7 +582,7 @@ test("首页跳转地址:填写 → / 307 到目标;留空 → 门户首页恢�
 
     // 留空 → 保存 → 首页恢复渲染(用例内务必写回,后续 spec 依赖 goto("/"))
     await page.goto("/admin/home");
-    await expect(redirectInput).toHaveValue("https://db.portal.example/");
+    await expect(redirectInput).toHaveValue("https://db.example.com/");
     await redirectInput.fill("");
     await saveBtn.click();
     await expect(carSection.getByText("已保存,首页即时生效。")).toBeVisible();

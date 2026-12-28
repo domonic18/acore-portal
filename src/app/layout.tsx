@@ -12,6 +12,7 @@ import { WowdbTooltips } from "@/components/content/wowdb-tooltips";
 import { getSiteFooterView, getSiteHeaderView } from "@/server/services/site/chrome";
 import { getActiveTheme } from "@/server/services/site/theme";
 import { ADMIN_SURFACE_HEADER, ADMIN_SURFACE_VALUE } from "@/constants/admin";
+import { getConfig } from "@/lib/config";
 import "@/styles/globals.css";
 
 /** 配置不可用(build 期预渲染/库未就绪)时的 favicon 兜底,与 configSchema 默认值一致 */
@@ -41,10 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [header, footer, theme] = await Promise.all([
+  const [header, footer, theme, config] = await Promise.all([
     getSiteHeaderView(),
     getSiteFooterView(),
     getActiveTheme(),
+    getConfig(),
   ]);
   // 后台表面(middleware 打标):不挂门户装饰大图,省掉每页 244KB 的 background.jpg 下载
   const isAdminSurface = (await headers()).get(ADMIN_SURFACE_HEADER) === ADMIN_SURFACE_VALUE;
@@ -65,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ),
   } as React.CSSProperties;
 
+  const wowdb = config.wowdb;
   return (
     <html lang="zh-CN" data-theme={theme.id} style={themeStyle}>
       <body className="flex min-h-screen flex-col antialiased">
@@ -82,9 +85,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
           </HideOnBareSurface>
           <PageViewBeacon />
-          <HideOnBareSurface>
-            <WowdbTooltips />
-          </HideOnBareSurface>
+          {wowdb?.tooltip && wowdb.baseUrl ? (
+            <HideOnBareSurface>
+              <WowdbTooltips baseUrl={wowdb.baseUrl} iconBaseUrl={wowdb.iconBaseUrl ?? ""} />
+            </HideOnBareSurface>
+          ) : null}
           <HideOnBareSurface>
             <AssistantDrawer />
           </HideOnBareSurface>

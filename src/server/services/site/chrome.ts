@@ -5,7 +5,7 @@ import { SESSION } from "@/constants/session";
 import { ADMIN_ROLE } from "@/constants/roles";
 import { USER_GROUP_KEY } from "@/constants/user-group";
 import { getSessionFromToken } from "@/lib/auth/session";
-import { getConfig } from "@/lib/config";
+import { getConfig, getWowdbConfig } from "@/lib/config";
 import { prisma } from "@/lib/db";
 import { getBalance } from "@/server/services/shared/ledger";
 import { getActiveTheme } from "@/server/services/site/theme";
@@ -77,10 +77,28 @@ export async function getSiteHeaderView(): Promise<SiteHeaderView> {
       .catch(() => false),
   ]);
   const shopAccess = session?.role === ADMIN_ROLE || (user?.groupMemberships.length ?? 0) > 0;
+  // 「游戏数据库」外链:地址来自配置;未接入该站 ⇒ 该项整个不出现在导航里
+  const wowdb = await getWowdbConfig().catch(() => undefined);
+  const items = SITE_NAV.filter(
+    (n) => (!n.authOnly || session) && (!n.sponsorOnly || shopAccess),
+  ).map((n) =>
+    n.children
+      ? {
+          ...n,
+          children: n.children
+            .map((c) =>
+              c.feature === "wowdb"
+                ? wowdb
+                  ? { ...c, href: wowdb.baseUrl }
+                  : null
+                : c,
+            )
+            .filter((c): c is NonNullable<typeof c> => c !== null),
+        }
+      : n,
+  );
   return {
-    items: SITE_NAV.filter(
-      (n) => (!n.authOnly || session) && (!n.sponsorOnly || shopAccess),
-    ),
+    items,
     // 头像口径:名字缩略图(与账号总览一致),不做随机角色图(60s 一换且两处不一致)
     avatarName: user?.nickname || user?.username || "",
     authed: !!session,

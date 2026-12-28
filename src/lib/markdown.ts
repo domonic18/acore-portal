@@ -15,7 +15,6 @@ import type { Element, Root, Text } from "hast";
 import { toSameSiteHref } from "@/constants/legacy-routes";
 import { FORUM_PALETTE_CLASS_RE } from "@/constants/forum-palette";
 import {
-  WOWDB_BASE_URL,
   WOWDB_DATA_ATTR_RE,
   WOWDB_ENTITY_PATH,
   WOWDB_PAGE_PATH,
@@ -40,9 +39,13 @@ const WOWHEAD_URL =
 // 老站 nfuwow 实体链接:db.nfuwow.com/{60,70,80}/?npc=…(兼容 /80?npc 无斜杠写法)
 const NFUWOW_URL = /^https?:\/\/db\.nfuwow\.com\/(?:60|70|80)\/?\?(?:[^#]*&)?([a-z-]+)=(\d+)/;
 
-/** sanitize 白名单:默认 schema + 高亮 span/语言类/锚点 id/data-wowdb 属性(R3) */
-const sanitizeSchema = {
-  ...defaultSchema,
+/**
+ * sanitize 白名单:默认 schema + 高亮 span/语言类/锚点 id(R3);
+ * 接入了游戏数据库站时额外放行 data-wowdb 属性(Tooltip 扫描用)。
+ */
+function buildSanitizeSchema(allowWowdb: boolean) {
+  return {
+    ...defaultSchema,
   tagNames: [...(defaultSchema.tagNames ?? []), "span"],
   // style/iframe 连内容剔除(默认 schema 只剔除 script,style 的 CSS 文本会
   // 作为可见文本漏到正文里)
@@ -61,17 +64,23 @@ const sanitizeSchema = {
     // 同名属性的多正则必须写在同一条 PropertyDefinition(多条目=分别校验,任一
     // 失败会把值清成空串)
     span: [["className", /^hljs[-\w]*$/, FORUM_PALETTE_CLASS_RE]],
-    a: [...(defaultSchema.attributes?.a ?? []), ["dataWowdb", WOWDB_DATA_ATTR_RE]],
+    a: allowWowdb
+      ? [...(defaultSchema.attributes?.a ?? []), ["dataWowdb", WOWDB_DATA_ATTR_RE]]
+      : [...(defaultSchema.attributes?.a ?? [])],
   },
-} as const;
+  } as const;
+}
 
 /**
- * 旧站实体链接(wowhead / db.nfuwow.com)改写为 db.{主域} 站内链接(R3b):
+ * 旧站实体链接(wowhead / db.nfuwow.com)改写为游戏数据库站站内链接(R3b):
  * Tooltip 实体标注 data-wowdb,embed SDK 依此渲染悬浮 Tooltip 与品质色/图标;
  * 非 Tooltip 实体只改写 href;SDK 缺席或接口失败时静默降级为普通链接。
+ * **仅在接入了该站时启用**(baseUrl 来自配置);未接入 ⇒ 旧链接保持原样,正文不改写。
  */
-function rehypeWowdbLinks() {
+function rehypeWowdbLinks(baseUrl: string | undefined) {
   return (tree: Root) => {
+    // 未接入该站 ⇒ 正文里的旧链接保持原样(不改写、不标注)
+    if (!baseUrl) return;
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "a") return;
       const href = (node.properties?.href as string | undefined) ?? "";
@@ -82,7 +91,7 @@ function rehypeWowdbLinks() {
         const entity: WowdbEntityType =
           rawType === "item-set" ? "itemset" : (rawType as WowdbEntityType);
         node.properties.dataWowdb = `${entity}=${id}`;
-        node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
+        node.properties.href = `${baseUrl}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
         return;
       }
       const nfuwow = NFUWOW_URL.exec(href);
@@ -93,10 +102,10 @@ function rehypeWowdbLinks() {
       if (Object.hasOwn(WOWDB_ENTITY_PATH, key)) {
         const entity = key as WowdbEntityType;
         node.properties.dataWowdb = `${entity}=${id}`;
-        node.properties.href = `${WOWDB_BASE_URL}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
+        node.properties.href = `${baseUrl}/${WOWDB_ENTITY_PATH[entity]}/${id}`;
       } else if (Object.hasOwn(WOWDB_PAGE_PATH, key)) {
         const page = WOWDB_PAGE_PATH[key as keyof typeof WOWDB_PAGE_PATH];
-        node.properties.href = `${WOWDB_BASE_URL}/${page}/${id}`;
+        node.properties.href = `${baseUrl}/${page}/${id}`;
       }
     });
   };
@@ -258,6 +267,8 @@ export async function renderMarkdown(
     cdnHosts?: readonly string[];
     sections?: boolean;
     sectionAnchors?: readonly { id: string; match: RegExp }[];
+    /** 游戏数据库站接入信息(来自配置);缺省 = 未接入 ⇒ 旧链接不改写、不标 data-wowdb */
+    wowdb?: { baseUrl: string };
   } = {},
 ): Promise<{ html: string; toc: TocItem[] }> {
   const toc: TocItem[] = [];
@@ -280,10 +291,10 @@ export async function renderMarkdown(
   if (opts.sections) pipeline = pipeline.use(rehypePageSections);
   pipeline = pipeline.use(rehypeWpItalic).use(rehypeHighlight).use(rehypeSlug);
   let tail = pipeline
-    .use(rehypeWowdbLinks)
     .use(rehypeLegacyLinks)
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
-    .use(rehypeSanitize, sanitizeSchema as never);
+    .use(rehypeWowdbLinks, opts.wowdb?.baseUrl)
+    .use(rehypeSanitize, buildSanitizeSchema(Boolean(opts.wowdb)) as never);
   if (opts.sectionAnchors?.length) {
     tail = tail.use(rehypeSectionAnchors, opts.sectionAnchors);
   }
@@ -345,15 +356,15 @@ function wpautopLineBreaks(html: string): string {
  */
 export async function renderLegacyHtml(
   html: string,
-  opts: { cdnHosts?: readonly string[] } = {},
+  opts: { cdnHosts?: readonly string[]; wowdb?: { baseUrl: string } } = {},
 ): Promise<string> {
   const file = await unified()
     .use(rehypeParse, { fragment: true })
-    .use(rehypeWowdbLinks)
     .use(rehypeLegacyLinks)
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
     .use(rehypeWpItalic)
-    .use(rehypeSanitize, sanitizeSchema as never)
+    .use(rehypeWowdbLinks, opts.wowdb?.baseUrl)
+    .use(rehypeSanitize, buildSanitizeSchema(Boolean(opts.wowdb)) as never)
     .use(rehypeStringify)
     .process(wpautopLineBreaks(html));
   return String(file);

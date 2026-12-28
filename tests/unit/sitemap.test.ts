@@ -177,7 +177,7 @@ describe("buildSitemapEntries 首页跳转态", () => {
   });
 
   it("redirectUrl 非空 → 条目不含 \"/\",其余固定路由照常", async () => {
-    mocks.getConfig.mockResolvedValue(configWith({ redirectUrl: "https://db.portal.example/" }));
+    mocks.getConfig.mockResolvedValue(configWith({ redirectUrl: "https://db.example.com/" }));
     const paths = (await buildSitemapEntries()).map((e) => e.path);
     expect(paths).not.toContain("/");
     expect(paths).toContain("/forum");
@@ -200,7 +200,7 @@ describe("全站跳转态 sitemap 过滤", () => {
     mocks.findManyContentPage.mockResolvedValue([{ slug: "about", updatedAt: new Date() }]);
   });
 
-  const DB = "https://db.portal.example/";
+  const DB = "https://db.example.com/";
   const ALLOW = DEFAULT_SITE_REDIRECT_ALLOW.join("\n");
 
   it("开关开 → 条目只留白名单前缀;首页 / 归档列表 / 渐进 / 工具页 / 内容页全不列", async () => {

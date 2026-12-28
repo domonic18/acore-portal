@@ -10,7 +10,6 @@ import {
   perAssetKey,
   type ThemeAssetKey,
 } from "@/constants/theme";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import {
   SERVICE_TRAFFIC_SOURCES_KEY,
@@ -271,13 +270,26 @@ const configSchema = z.object({
     achievementUrl: z.string().default(""),
     achievementScrolling: z.boolean().default(true),
     carouselIntervalSec: z.coerce.number().int().min(1).max(60).default(5),
-    redirectUrl: assetUrlSchema.default(WOWDB_BASE_URL),
+    // 缺省不出站(空串 = 显示门户首页);需要跳转的部署在 system_config 显式填地址
+    redirectUrl: assetUrlSchema.default(""),
     siteRedirect: z.boolean(),
     siteRedirectAllow: z.string(),
   }),
+  // 游戏数据库站(wowdb)接入配置:**baseUrl 非空 = 接入**(导航入口/首页快捷入口/搜索联想/
+  // 正文 Tooltip SDK/商城门出站/MCP 预设 全部按此开合);缺省或留空 = **未接入**
+  // (相关入口不出现、不出站)——与该站彻底摘离的部署(如独立部署接入机)只清配置,不改代码。
+  wowdb: z
+    .object({
+      baseUrl: z.string().url(),
+      /** 图标基址(留空 = 联想结果不显示图标) */
+      iconBaseUrl: z.string().url().optional(),
+      /** 正文 Tooltip SDK(悬浮卡片)是否注入 */
+      tooltip: z.boolean().default(false),
+    })
+    .optional(),
   // 外部工具站地址(M4 US1):rank 排行榜子站与 DKP 独立站,换环境只改 system_config
   tools: z.object({
-    rankBase: z.string().url().default("https://rank.portal.example"),
+    rankBase: z.string().url().default("https://rank.example.com"),
     dkpUrl: z.string().url().default("https://webdkp.nfuwow.com"),
   }),
   // 备份(M4 US5):脚本运行参数,不影响 web 启动
@@ -434,13 +446,20 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       // `??` 而非 `||`:落库的空串是显式「清空」,不得被缺省素材顶回
       ...perAssetKey((key) => flat[`theme.${key}`] ?? THEME_ASSET_DEFAULTS[key] ?? ""),
     },
+    wowdb: flat["wowdb.baseUrl"]
+      ? {
+          baseUrl: flat["wowdb.baseUrl"].replace(/\/+$/, ""),
+          iconBaseUrl: flat["wowdb.iconBaseUrl"]?.replace(/\/+$/, "") ?? "",
+          tooltip: flat["wowdb.tooltip"] === "true",
+        }
+      : undefined,
     home: {
       achievementUrl: flat["home.achievementUrl"] ?? "",
       // 默认开滚动条:嵌入页内容常高于框高,关掉则底部内容既看不见也滚不到
       achievementScrolling: flat["home.achievementScrolling"] !== "false",
       carouselIntervalSec: flat["home.carouselIntervalSec"] ?? "5",
       // 空串是显式「显示门户首页」,不能用 ||(会把空串吞回默认跳转)
-      redirectUrl: flat["home.redirectUrl"] ?? WOWDB_BASE_URL,
+      redirectUrl: flat["home.redirectUrl"] ?? "",
       // 默认开(低调模式):只有显式 "false" 才关闭全站跳转
       siteRedirect: flat["home.siteRedirect"] !== "false",
       // 空串是显式「全部跳转」(白名单清空),缺省才回落默认白名单
@@ -449,7 +468,7 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
         DEFAULT_SITE_REDIRECT_ALLOW.join("\n"),
     },
     tools: {
-      rankBase: flat["tools.rankBase"] ?? "https://rank.portal.example",
+      rankBase: flat["tools.rankBase"] ?? "https://rank.example.com",
       dkpUrl: flat["tools.dkpUrl"] ?? "https://webdkp.nfuwow.com",
     },
     backup:
@@ -519,6 +538,19 @@ export async function getConfig(): Promise<SystemConfig> {
     cache = await loadSystemConfig();
   }
   return cache;
+}
+
+/** 游戏数据库站接入配置(未接入 = undefined) */
+export type WowdbConfig = NonNullable<SystemConfig["wowdb"]>;
+
+export async function getWowdbConfig(): Promise<WowdbConfig | undefined> {
+  return (await getConfig()).wowdb;
+}
+
+/** 渲染管线用的 wowdb 段(未接入 = undefined ⇒ 正文旧链接不改写、不标 data-wowdb) */
+export async function getWowdbRenderOptions(): Promise<{ baseUrl: string } | undefined> {
+  const wowdb = await getWowdbConfig().catch(() => undefined);
+  return wowdb ? { baseUrl: wowdb.baseUrl } : undefined;
 }
 
 export async function reloadSystemConfig(): Promise<SystemConfig> {

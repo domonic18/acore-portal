@@ -8,7 +8,6 @@ import {
   type ToolSource,
 } from "@/constants/tools";
 import { SITE_NAV } from "@/constants/navigation";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * T002 前置(SC-301 锚点):六工具页契约表自洽 + 与导航 m4 占位对齐。
@@ -16,7 +15,7 @@ import { WOWDB_BASE_URL } from "@/constants/wowdb";
  * 外部域地址来自运行时配置(tools.rankBase/tools.dkpUrl),测试用固定基准拼期望值。
  */
 const BASES = {
-  rankBase: "https://rank.portal.example",
+  rankBase: "https://rank.example.com",
   dkpUrl: "https://webdkp.nfuwow.com",
 };
 
@@ -109,19 +108,19 @@ describe("TOOL_PAGES 六工具页契约表(SC-301)", () => {
     expect(toolHrefs.sort()).toEqual(
       ["/banlist", "/dkp", "/hardcore", "/online-players", "/playermap"].sort(),
     );
-    // 槽位内非工具页子项 = 公告▾的归档两键 + 数据库▾首项外链 db.portal.example(2026-12-20,非站内路由)
+    // 槽位内非工具页子项 = 公告▾的归档两键 + 数据库▾首项外链 db.example.com(2026-12-20,非站内路由)
     const nonTool = slots.filter((c) => !findToolPage(c.href));
     expect(nonTool.map((c) => c.href).sort()).toEqual([
+      "",
       "/devlog",
       "/progression",
-      WOWDB_BASE_URL,
     ]);
 
     const byLabel = Object.fromEntries(
       SITE_NAV.map((n) => [n.label, n]),
     );
     expect(byLabel["数据库"]?.children?.map((c) => c.href)).toEqual([
-      WOWDB_BASE_URL,
+      "",
       "/hardcore",
       "/online-players",
       "/playermap",

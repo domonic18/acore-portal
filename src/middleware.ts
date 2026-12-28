@@ -3,7 +3,6 @@ import { jwtVerify } from "jose";
 import { SESSION } from "@/constants/session";
 import { ADMIN_SURFACE_HEADER, ADMIN_SURFACE_VALUE } from "@/constants/admin";
 import { normalizeLegacyKey } from "@/constants/legacy-routes";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { edgeEnv } from "@/lib/env-edge";
 import { resolveSessionGate } from "@/lib/auth/session-gate";
 import { loadSiteRedirectConfig } from "@/lib/site-redirect-edge-cache";
@@ -20,7 +19,7 @@ import { resolveTopLevelRedirect } from "@/lib/top-level-redirect";
  * ⑦ 全站顶层跳转闸门(低调模式):除后台、登录相关页、跨站 SSO 授权入口(/sso,对端站点的
  *    登录第一跳)与白名单外,页面请求一律 307 出站——
  *    配置经本机回环向 Node 内部接口取(带 TTL 缓存),置于旧地址兼容之后、会话门之前;
- * ⑧ 积分商城用户组门(边缘半边):未登录访问 /shop /cart /checkout 一律 307 到数据库站
+ * ⑧ 积分商城用户组门(边缘半边):未登录访问 /shop /cart /checkout 307 到游戏数据库站
  *    (与 ⑦ 同落点、同两种响应形态);成员资格在 Node 侧 requireSponsor 深校验。
  *    商城路径不进 ⑦(本闸在会话门前、不看登录态,先拦会连组成员一起出站),
  *    商城面由本门全权管辖。
@@ -79,7 +78,8 @@ export async function middleware(req: NextRequest) {
   // 回给浏览器导航的是 307;软导航 / 预取是 fetch 请求:Next 进 middleware 前已剥掉 RSC 系列头,
   // 只能凭 Sec-Fetch-Dest 辨认——回非 RSC 的空 200,客户端路由判为「外部地址」改走硬导航,
   // 硬导航再命中 307;对 fetch 直接回 307 会先撞跨源 CORS(虽也会回退硬导航,但控制台报错)。
-  const target = resolveTopLevelRedirect(pathname, await loadSiteRedirectConfig());
+  const siteCfg = await loadSiteRedirectConfig();
+  const target = resolveTopLevelRedirect(pathname, siteCfg);
   if (target) return outboundRedirect(req, target);
 
   // 后台表面标记是 middleware 独占的权威头,客户端自带的先剥掉(下方按 admin 面重新盖)
@@ -122,8 +122,11 @@ export async function middleware(req: NextRequest) {
     case "login":
       return loginRedirect(req);
     case "shop":
-      // 未登录进商城面 ⇒ 出站到数据库站(与低调模式同一落点)
-      return outboundRedirect(req, WOWDB_BASE_URL);
+      // 未登录进商城面 ⇒ 出站到游戏数据库站(配置了 wowdb.baseUrl 才接入);
+      // 未接入 ⇒ 站内登录页(不外跳)
+      return siteCfg.wowdbBaseUrl
+        ? outboundRedirect(req, siteCfg.wowdbBaseUrl)
+        : loginRedirect(req);
     case "anonymous":
       return NextResponse.next({ request: { headers: reqHeaders } });
   }

@@ -18,7 +18,6 @@ import {
 } from "@/lib/config";
 import { AUDIT_ACTION } from "@/constants/audit";
 import { THEME_ASSET_KEYS } from "@/constants/theme";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import { getSettingsView } from "@/server/services/settings/view";
 import { saveSettingsGroup as saveGroup, sendTestMail } from "@/server/services/settings/save";
@@ -554,13 +553,13 @@ describe("site 组(CRUD 对齐审计)", () => {
 describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
   const DEFAULT_ALLOW = DEFAULT_SITE_REDIRECT_ALLOW.join("\n");
 
-  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开+跳数据库站+全站跳转开(低调态)", async () => {
+  it("键缺失 → 默认值兜底:轮播 5 秒+成就空隐藏+滚动条默认开+不外跳+全站跳转开(低调态)", async () => {
     await delKeys(HOME_KEYS);
     expect((await getConfig()).home).toEqual({
       achievementUrl: "",
       achievementScrolling: true,
       carouselIntervalSec: 5,
-      redirectUrl: WOWDB_BASE_URL,
+      redirectUrl: "",
       siteRedirect: true,
       siteRedirectAllow: DEFAULT_ALLOW,
     });
@@ -582,7 +581,7 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
       achievementUrl: "https://rank.portal.local/achievement",
       achievementScrolling: true,
       carouselIntervalSec: 2,
-      redirectUrl: WOWDB_BASE_URL,
+      redirectUrl: "",
       siteRedirect: true,
       siteRedirectAllow: DEFAULT_ALLOW,
     });
@@ -605,9 +604,9 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
 
   /** 首页跳转(低调模式):空串 = 显示门户首页(显式落库,不吃默认跳转);指回首页自身 422 零写入 */
   it("redirectUrl:填地址生效、留空 = 显示门户首页、指回 / 422 零写入", async () => {
-    const saved = await saveGroup("home", { redirectUrl: "https://db.portal.example/" }, { id: ADMIN_ID });
+    const saved = await saveGroup("home", { redirectUrl: "https://db.example.com/" }, { id: ADMIN_ID });
     expect(saved).toEqual({ ok: true });
-    expect((await getConfig()).home.redirectUrl).toBe("https://db.portal.example/");
+    expect((await getConfig()).home.redirectUrl).toBe("https://db.example.com/");
 
     const cleared = await saveGroup("home", { redirectUrl: "" }, { id: ADMIN_ID });
     expect(cleared).toEqual({ ok: true });
@@ -662,16 +661,26 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
 
     // 上一用例收尾态:地址空串 + 开关开 + 白名单空 ⇒ 闸门不生效,白名单照常规范化回传
     await saveGroup("home", { siteRedirectAllow: "/forum, /news/" }, { id: ADMIN_ID });
-    expect(await internalGet()).toEqual({ redirectUrl: "", allow: ["/forum", "/news"] });
-
-    await saveGroup("home", { redirectUrl: "https://db.portal.example/" }, { id: ADMIN_ID });
     expect(await internalGet()).toEqual({
-      redirectUrl: "https://db.portal.example/",
+      redirectUrl: "",
+      // 商城用户组门的出站落点(游戏数据库站接入地址;未接入=空串)
+      wowdbBaseUrl: "",
+      allow: ["/forum", "/news"],
+    });
+
+    await saveGroup("home", { redirectUrl: "https://example.com/" }, { id: ADMIN_ID });
+    expect(await internalGet()).toEqual({
+      redirectUrl: "https://example.com/",
+      wowdbBaseUrl: "",
       allow: ["/forum", "/news"],
     });
 
     await saveGroup("home", { siteRedirect: false }, { id: ADMIN_ID });
-    expect(await internalGet()).toEqual({ redirectUrl: "", allow: ["/forum", "/news"] });
+    expect(await internalGet()).toEqual({
+      redirectUrl: "",
+      wowdbBaseUrl: "",
+      allow: ["/forum", "/news"],
+    });
   });
 });
 
