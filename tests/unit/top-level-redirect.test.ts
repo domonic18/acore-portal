@@ -12,7 +12,11 @@ import {
  * 后台 /admin、登录相关页与跨站 SSO 授权入口硬编码免跳;其余按可配置白名单(整段前缀)放行。
  */
 const DB = "https://db.example.com/";
-const ON = { redirectUrl: DB, allow: parsePathPrefixes(DEFAULT_SITE_REDIRECT_ALLOW.join("\n")) };
+const ON = {
+  redirectUrl: DB,
+  allow: parsePathPrefixes(DEFAULT_SITE_REDIRECT_ALLOW.join("\n")),
+  siteGateEnabled: true,
+};
 
 describe("parsePathPrefixes", () => {
   it("逗号 / 换行混拆:trim、跳空行、补首斜杠、剥尾斜杠、去重", () => {
@@ -44,7 +48,7 @@ describe("matchesPathPrefix", () => {
 
 describe("resolveTopLevelRedirect", () => {
   it("redirectUrl 空(开关关 / 地址留空的折叠态)→ 一律放行,白名单清空也放行", () => {
-    const off = { redirectUrl: "", allow: [] };
+    const off = { redirectUrl: "", allow: [], siteGateEnabled: true };
     expect(resolveTopLevelRedirect("/", off)).toBeNull();
     expect(resolveTopLevelRedirect("/hd-client", off)).toBeNull();
   });
@@ -59,7 +63,7 @@ describe("resolveTopLevelRedirect", () => {
       "/forgot-password",
       "/reset-password",
     ]) {
-      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
+      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [], siteGateEnabled: true })).toBeNull();
     }
   });
 
@@ -79,14 +83,14 @@ describe("resolveTopLevelRedirect", () => {
 
   it("商城路径硬编码让位用户组门(整段前缀:/shops 不豁免)——组成员可达,交边缘会话门 + Node 深校验", () => {
     for (const pathname of ["/shop", "/shop/mount-x", "/cart", "/checkout"]) {
-      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
+      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [], siteGateEnabled: true })).toBeNull();
     }
     expect(resolveTopLevelRedirect("/shops", ON)).toBe(DB);
   });
 
   it("跨站 SSO 授权入口硬编码免跳(整段前缀:/ssos 不豁免)——拦它等于对端站点全员无法登录", () => {
     for (const pathname of ["/sso", "/sso/authorize"]) {
-      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [] })).toBeNull();
+      expect(resolveTopLevelRedirect(pathname, { redirectUrl: DB, allow: [], siteGateEnabled: true })).toBeNull();
     }
     expect(resolveTopLevelRedirect("/ssos", ON)).toBe(DB);
   });
@@ -106,7 +110,11 @@ describe("resolveTopLevelRedirect", () => {
   });
 
   it("自定义白名单按前缀生效", () => {
-    const site = { redirectUrl: DB, allow: parsePathPrefixes("/announcements, /devlog") };
+    const site = {
+  redirectUrl: DB,
+  allow: parsePathPrefixes("/announcements, /devlog"),
+  siteGateEnabled: true,
+};
     expect(resolveTopLevelRedirect("/announcements/devlog/1", site)).toBeNull();
     expect(resolveTopLevelRedirect("/forum", site)).toBe(DB);
   });

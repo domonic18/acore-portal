@@ -167,6 +167,10 @@ const configSchema = z.object({
   // dev / CI / E2E 由种子置回 true;关闭时注册接口 403、入口链接全部隐藏
   security: z.object({
     registerEnabled: z.boolean(),
+    // 站点总闸(2026-12-29):false = 整站停用——页面维护态、API 一律 503、
+    // 非管理员登录被拒;后台与登录(仅管理员)不受影响,用于切换窗口管控。
+    // 缺省 true(未配键的部署照常可用)。
+    siteGateEnabled: z.boolean().default(true),
     loginMaxFails: z.coerce.number().int().positive().default(5),
     loginWindowSec: z.coerce.number().int().positive().default(900),
     loginLockSec: z.coerce.number().int().positive().default(900),
@@ -383,6 +387,8 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
     security: {
       // 默认关(低调模式):只有显式 "true" 才开放注册
       registerEnabled: flat["security.registerEnabled"] === "true",
+      // 站点总闸:默认开(可用);只有显式 "false" 才停用
+      siteGateEnabled: flat["security.siteGateEnabled"] !== "false",
       loginMaxFails: flat["security.loginMaxFails"] ?? "5",
       loginWindowSec: flat["security.loginWindowSec"] ?? "900",
       loginLockSec: flat["security.loginLockSec"] ?? "900",

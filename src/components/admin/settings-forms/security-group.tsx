@@ -41,6 +41,7 @@ const FIELDS = [
 
 export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
   const [registerEnabled, setRegisterEnabled] = useState(view.registerEnabled);
+  const [siteGateEnabled, setSiteGateEnabled] = useState(view.siteGateEnabled);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(FIELDS.map(([key]) => [key, String(view[key])])),
   );
@@ -53,6 +54,13 @@ export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
       title="安全与防滥用"
       description="账号维连错达阈锁定账号;IP 维达阈只锁攻击源 IP(不牵连账号),越软阈先降速;注册/找回/换邮箱确认另有按 IP 的小时级限速"
     >
+      <CheckRow
+        label="站点总闸(危险)"
+        hint="关闭后整站停用:所有页面显示「站点维护中」、全部业务 API 返回 503、非管理员登录被拒;后台与登录(仅管理员)不受影响,可随时回来打开——用于切换窗口管控(如新老站点交替)"
+        testid="settings-field-security-siteGateEnabled"
+        checked={siteGateEnabled}
+        onChange={setSiteGateEnabled}
+      />
       <CheckRow
         label="开放注册"
         hint="关闭后注册接口返回 403、注册页显示「暂未开放」,页头 / 登录页 / 论坛发帖页 / 侧栏不再出现注册入口;已注册用户的登录、激活、改密不受影响"
@@ -74,7 +82,7 @@ export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
         busy={busy}
         saved={saved}
         error={error}
-        onSave={() => save("security", { ...values, registerEnabled })}
+        onSave={() => save("security", { ...values, registerEnabled, siteGateEnabled })}
       />
     </GroupSection>
   );

@@ -16,6 +16,7 @@ const REMOTE: SiteRedirectConfig = {
   redirectUrl: "https://db.example.com/",
   allow: ["/forum", "/news"],
   wowdbBaseUrl: "",
+  siteGateEnabled: true,
 };
 const okResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -61,8 +62,15 @@ describe("loadSiteRedirectConfig", () => {
     await load(t0 + 2_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    fetchMock.mockResolvedValue(okResponse({ redirectUrl: "", allow: [], wowdbBaseUrl: "" }));
-    expect(await load(t0 + 3_000)).toEqual({ redirectUrl: "", allow: [], wowdbBaseUrl: "" });
+    fetchMock.mockResolvedValue(
+      okResponse({ redirectUrl: "", allow: [], wowdbBaseUrl: "", siteGateEnabled: true }),
+    );
+    expect(await load(t0 + 3_000)).toEqual({
+      redirectUrl: "",
+      allow: [],
+      wowdbBaseUrl: "",
+      siteGateEnabled: true,
+    });
 
     for (const bad of [
       new Response("boom", { status: 500 }),
