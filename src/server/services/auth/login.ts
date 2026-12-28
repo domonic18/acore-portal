@@ -21,7 +21,7 @@ export type LoginOutcome =
   | { ok: true; user: LoginUser; upgraded: boolean }
   | {
       ok: false;
-      failReason: "bad_password" | "banned" | "corrupt_hash";
+      failReason: "bad_password" | "banned" | "corrupt_hash" | "site_disabled";
       /** 解析到的账号用户名(账号存在但凭据失败时给出);未解析到任何账号时缺省 */
       identifier?: string;
     };
@@ -137,6 +137,21 @@ export async function loginWithPassword(
       ip: ctx.ip,
     });
     return { ok: false, failReason: "bad_password", identifier: user.username };
+  }
+
+  // 站点总闸(security.siteGateEnabled=false):凭据已验明,但整站停用窗口内
+  // 只放管理员(管理员须能登录后台把闸打开);非管理员拒绝且不计失败次数
+  // (这不是凭据问题,计入会误锁真实用户)。审计记 SITE_DISABLED 供运维核对。
+  const { security } = await getConfig();
+  if (!security.siteGateEnabled && user.role !== "admin") {
+    await writeAudit({
+      category: AUDIT_CATEGORY.SECURITY,
+      action: AUDIT_ACTION.LOGIN_FAILED,
+      actorUserId: user.id,
+      payload: { reason: "site_disabled" },
+      ip: ctx.ip,
+    });
+    return { ok: false, failReason: "site_disabled", identifier: user.username };
   }
 
   // 透明升级(仅 $P$):乐观锁 WHERE 旧哈希,并发下仅一方生效,其余方自然跳过

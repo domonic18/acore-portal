@@ -50,6 +50,8 @@ export type SettingsView = {
   security: {
     /** 注册总闸(低调模式):false = 注册接口 403 且前台隐藏全部注册入口 */
     registerEnabled: boolean;
+    /** 站点总闸:false = 整站停用(页面维护态/API 503/非管理员登录被拒;后台与登录不受影响) */
+    siteGateEnabled: boolean;
     loginMaxFails: number;
     loginWindowSec: number;
     loginLockSec: number;

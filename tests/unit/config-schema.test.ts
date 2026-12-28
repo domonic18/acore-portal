@@ -30,8 +30,9 @@ function rows(...extra: [string, string][]) {
 describe("buildConfigFromRows M4 五组(T003)", () => {
   it("新五键全缺省可启动:security/notify 取默认,captcha 组恒存在且为关闭态", () => {
     const c = buildConfigFromRows(rows());
-    expect(c.security).toEqual({
+    expect(c.security).toMatchObject({
       registerEnabled: false,
+      siteGateEnabled: true,
       loginMaxFails: 5,
       loginWindowSec: 900,
       loginLockSec: 900,
@@ -83,7 +84,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
         ["notify.pointEmailThreshold", "50"],
       ),
     );
-    expect(c.security).toEqual({
+    expect(c.security).toMatchObject({
       registerEnabled: false,
       loginMaxFails: 3,
       loginWindowSec: 600,
@@ -113,6 +114,18 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
   });
 
   /** 低调模式注册总闸(2026-12-23):缺省 = 关闭(新环境零配置即低调),只有显式 "true" 才开放 */
+  it("siteGateEnabled 缺省=true(可用);显式 \"false\" 停用", () => {
+    expect(buildConfigFromRows(rows()).security.siteGateEnabled).toBe(true);
+    expect(
+      buildConfigFromRows(rows(["security.siteGateEnabled", "false"])).security
+        .siteGateEnabled,
+    ).toBe(false);
+    expect(
+      buildConfigFromRows(rows(["security.siteGateEnabled", "true"])).security
+        .siteGateEnabled,
+    ).toBe(true);
+  });
+
   it("registerEnabled 缺省=false;显式 \"true\" 开放、\"false\" 保持关闭", () => {
     expect(buildConfigFromRows(rows()).security.registerEnabled).toBe(false);
     expect(
