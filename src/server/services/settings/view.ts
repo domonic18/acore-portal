@@ -1,5 +1,7 @@
 import "server-only";
-import { getConfig } from "@/lib/config";
+import { getConfig, resolveMediaStorage } from "@/lib/config";
+import { env } from "@/lib/env";
+import { localMediaRoot } from "@/lib/media/local-store";
 import { maskConnectionUrl } from "@/lib/format";
 import type { SettingsView } from "@/lib/settings-types";
 import { THEME_ASSET_SLOTS, THEME_IDS, isThemeId, DEFAULT_THEME } from "@/constants/theme";
@@ -107,6 +109,12 @@ export async function getSettingsView(): Promise<SettingsView> {
     tools: {
       rankBase: config.tools.rankBase,
       dkpUrl: config.tools.dkpUrl,
+    },
+    media: {
+      storage: config.media.storage,
+      effective: resolveMediaStorage(config),
+      envForced: env.MEDIA_LOCAL_ONLY === "1",
+      localPath: localMediaRoot(),
     },
     cos: {
       configured: config.cos !== undefined,
