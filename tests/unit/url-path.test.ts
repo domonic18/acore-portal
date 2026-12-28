@@ -8,20 +8,20 @@ import { splitSiteUrl, decodeUrlForDisplay } from "@/lib/url-path";
 
 describe("splitSiteUrl 拆域名前缀", () => {
   it("完整 URL 拆出 origin + path", () => {
-    expect(splitSiteUrl("https://lokta.cn/banlist/")).toEqual({
-      origin: "https://lokta.cn",
+    expect(splitSiteUrl("https://example.com/banlist/")).toEqual({
+      origin: "https://example.com",
       path: "/banlist/",
     });
   });
 
   it("http 协议同样拆分;仅域名无路径时 path 为 /", () => {
-    expect(splitSiteUrl("http://lokta.cn")).toEqual({ origin: "http://lokta.cn", path: "/" });
-    expect(splitSiteUrl("http://lokta.cn/")).toEqual({ origin: "http://lokta.cn", path: "/" });
+    expect(splitSiteUrl("http://example.com")).toEqual({ origin: "http://example.com", path: "/" });
+    expect(splitSiteUrl("http://example.com/")).toEqual({ origin: "http://example.com", path: "/" });
   });
 
   it("带查询串的 URL 保留查询串", () => {
-    expect(splitSiteUrl("https://lokta.cn/?p=2437")).toEqual({
-      origin: "https://lokta.cn",
+    expect(splitSiteUrl("https://example.com/?p=2437")).toEqual({
+      origin: "https://example.com",
       path: "/?p=2437",
     });
   });

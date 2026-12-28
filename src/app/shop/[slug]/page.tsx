@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPanel } from "@/components/site/content-panel";
-import { getCdnHosts } from "@/lib/config";
+import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
 import { getProductDetail, listProductFaqs, listRelatedProducts } from "@/server/services/catalog/products";
@@ -65,7 +65,10 @@ export default async function ProductDetailPage({
   // 存量商品简介是 WP 遗留 HTML(<p>/<a>),直出会把标签当文字显示,同样走管线渲染
   const detailSource = detail.detailMd || detail.description;
   const detailHtml = detailSource
-    ? (await renderMarkdown(detailSource, { cdnHosts: await getCdnHosts() })).html
+    ? (await renderMarkdown(detailSource, {
+        cdnHosts: await getCdnHosts(),
+        wowdb: await getWowdbRenderOptions(),
+      })).html
     : null;
 
   return (

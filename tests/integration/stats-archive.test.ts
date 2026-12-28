@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 import { prisma } from "@/lib/db";
 import {
   getArchiveAcquisition,
@@ -130,7 +131,7 @@ beforeAll(async () => {
   });
   await seedVisitor({
     source: "Direct",
-    referred: "https://lokta.cn/forum/",
+    referred: `https://${LEGACY_SITE_HOSTS[0]}/forum/`,
     agent: "Chrome",
     platform: "Android",
     device: "mobile:smart",

@@ -1,15 +1,17 @@
 /**
- * db.{主域} 悬浮 Tooltip SDK 接入常量(单源):
- * - 正文里的 wowhead / db.nfuwow.com 旧链接由 markdown 管线改写为 db.{主域}
- *   站内实体链接并标注 a[data-wowdb],embed SDK(power.js)扫描后按 data-wowdb
- *   请求气泡数据;SDK 未加载/接口失败时链接仍指向 db.{主域} 实体页(静默降级)。
+ * 游戏数据库站(wowdb)接入的结构常量与纯函数。
+ *
+ * **站点地址不写死**:baseUrl / iconBaseUrl 一律来自 system_config 的 wowdb 组
+ * (见 lib/config.ts 的 getWowdbConfig)。未配置 = 该站**未接入**,各消费点按配置开合
+ * (导航入口/首页快捷入口/搜索联想/正文 Tooltip/商城门出站/MCP 预设)——
+ * 需要与该站彻底摘离的部署只清配置,不改代码。
+ * - 正文里的 wowhead / db.nfuwow.com 旧链接改写为 wowdb 站内链接并标注 a[data-wowdb],
+ *   embed SDK(power.js)扫描后按 data-wowdb 请求气泡数据;SDK 未加载/接口失败时链接仍指向
+ *   wowdb 实体页(静默降级)。
  * - baseUrl 传给 SDK 作数据源;iconBaseUrl 必须含 /icons(SDK 拼 `${iconBaseUrl}/${icon}.webp`)。
  */
-export const WOWDB_BASE_URL = "https://db.lokta.cn";
-export const WOWDB_ICON_BASE_URL = "https://assets.lokta.cn/wowdb/icons";
-export const WOWDB_POWER_SCRIPT_URL = `${WOWDB_BASE_URL}/embed/power.js`;
 
-/** data-wowdb 实体键 → db.{主域} 站点路径段(itemset 接口键对应 item-set 路由) */
+/** data-wowdb 实体键 → wowdb 站点路径段(itemset 接口键对应 item-set 路由) */
 export const WOWDB_ENTITY_PATH = {
   item: "item",
   spell: "spell",
@@ -23,7 +25,7 @@ export const WOWDB_ENTITY_PATH = {
 export type WowdbEntityType = keyof typeof WOWDB_ENTITY_PATH;
 
 /**
- * 非 Tooltip 实体(db.{主域} 有详情页但 embed SDK 不弹窗):键为 nfuwow 旧链接
+ * 非 Tooltip 实体(wowdb 有详情页但 embed SDK 不弹窗):键为 nfuwow 旧链接
  * 的查询参数名,值为站点路径段;只改写 href、不标注 data-wowdb。
  */
 export const WOWDB_PAGE_PATH = {
@@ -56,14 +58,23 @@ export const WOWDB_ENTITY_LABEL: Record<WowdbEntityType, string> = {
   object: "物件",
 };
 
-/** 实体详情页地址(联想命中直跳 db.{主域} 详情) */
-export function wowdbEntityUrl(entityType: string, entityId: number): string | null {
+/** 实体详情页地址(联想命中直跳 wowdb 详情;baseUrl 来自配置) */
+export function wowdbEntityUrl(
+  baseUrl: string,
+  entityType: string,
+  entityId: number,
+): string | null {
   const path = WOWDB_ENTITY_PATH[entityType as WowdbEntityType];
-  return path ? `${WOWDB_BASE_URL}/${path}/${entityId}` : null;
+  return path ? `${baseUrl}/${path}/${entityId}` : null;
+}
+
+/** Tooltip SDK 脚本地址(embed 约定路径;baseUrl 来自配置) */
+export function wowdbPowerScriptUrl(baseUrl: string): string {
+  return `${baseUrl}/embed/power.js`;
 }
 
 /**
- * db.{主域} 搜索联想条目(/api/v1/search/suggest 契约的客户端投影;
+ * wowdb 搜索联想条目(/api/v1/search/suggest 契约的客户端投影;
  * 服务端代理层按 WOWDB_ENTITY_PATH 过滤掉无详情路径的实体)。
  */
 export interface WowdbSuggestion {

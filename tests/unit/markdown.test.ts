@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderLegacyHtml, renderMarkdown } from "@/lib/markdown";
+import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 import {
   FORUM_POST_BODY_CLS,
   MARKDOWN_BODY_CLS,
@@ -12,8 +13,11 @@ import { FORUM_TEXT_PALETTE } from "@/constants/forum-palette";
  * XSS 双防线(无 rehype-raw + sanitize 白名单)、GFM/高亮、TOC 同源、图片域白名单、wowhead 标注。
  */
 
+/** 游戏数据库站接入信息(地址来自配置;未接入 ⇒ 正文旧链接不改写) */
+const WOWDB = { baseUrl: "https://db.example.com" };
+
 async function render(md: string, cdnHosts?: readonly string[]) {
-  return renderMarkdown(md, cdnHosts ? { cdnHosts } : {});
+  return renderMarkdown(md, { cdnHosts, wowdb: WOWDB });
 }
 
 describe("markdown 渲染管线(T008)", () => {
@@ -119,7 +123,7 @@ describe("markdown 渲染管线(T008)", () => {
     expect(html).not.toContain("evil.example");
   });
 
-  it("wowhead 链接改写为 db.lokta.cn 站内链接并标注 data-wowdb(含 /cn/ 前缀与 item-set 别名),其它外链不动", async () => {
+  it("wowhead 链接改写为游戏数据库站站内链接并标注 data-wowdb(含 /cn/ 前缀与 item-set 别名),其它外链不动", async () => {
     const { html } = await render(
       [
         "[雷霆之锤](https://www.wowhead.com/item=19019)",
@@ -130,31 +134,32 @@ describe("markdown 渲染管线(T008)", () => {
         "[首页](https://example.com)",
       ].join("\n\n"),
     );
-    expect(html).toContain('href="https://db.lokta.cn/item/19019"');
+    expect(html).toContain('href="https://db.example.com/item/19019"');
     expect(html).toContain('data-wowdb="item=19019"');
-    expect(html).toContain('href="https://db.lokta.cn/item/142225"');
+    expect(html).toContain('href="https://db.example.com/item/142225"');
     expect(html).toContain('data-wowdb="item=142225"');
-    expect(html).toContain('href="https://db.lokta.cn/npc/56717"');
+    expect(html).toContain('href="https://db.example.com/npc/56717"');
     expect(html).toContain('data-wowdb="npc=56717"');
-    expect(html).toContain('href="https://db.lokta.cn/item-set/777"');
+    expect(html).toContain('href="https://db.example.com/item-set/777"');
     expect(html).toContain('data-wowdb="itemset=777"');
-    expect(html).toContain('href="https://db.lokta.cn/item-set/778"');
+    expect(html).toContain('href="https://db.example.com/item-set/778"');
     expect(html).toContain('data-wowdb="itemset=778"');
     expect(html).toContain('href="https://example.com"');
     expect(html).not.toContain('data-wowdb="https://example.com"');
     expect(html).not.toContain("wowhead.com");
   });
 
-  it("存量 HTML 管线同样把 wowhead 链接改写为 db.lokta.cn 并标注 data-wowdb", async () => {
+  it("存量 HTML 管线同样把 wowhead 链接改写为 db.example.com 并标注 data-wowdb", async () => {
     const legacy = await renderLegacyHtml(
       '<p><a href="https://www.wowhead.com/cn/item=142225">班禄</a></p>',
+      { wowdb: WOWDB },
     );
-    expect(legacy).toContain('href="https://db.lokta.cn/item/142225"');
+    expect(legacy).toContain('href="https://db.example.com/item/142225"');
     expect(legacy).toContain('data-wowdb="item=142225"');
     expect(legacy).not.toContain("wowhead.com");
   });
 
-  it("nfuwow 链接改写为 db.lokta.cn 实体链接并标注 data-wowdb(含 60/70/80 与无斜杠写法)", async () => {
+  it("nfuwow 链接改写为游戏数据库站实体链接并标注 data-wowdb(含 60/70/80 与无斜杠写法)", async () => {
     const { html } = await render(
       [
         "[首领](http://db.nfuwow.com/80/?npc=11518)",
@@ -165,17 +170,17 @@ describe("markdown 渲染管线(T008)", () => {
         "[物体](https://db.nfuwow.com/80/?object=179492)",
       ].join("\n\n"),
     );
-    expect(html).toContain('href="https://db.lokta.cn/npc/11518"');
+    expect(html).toContain('href="https://db.example.com/npc/11518"');
     expect(html).toContain('data-wowdb="npc=11518"');
-    expect(html).toContain('href="https://db.lokta.cn/quest/7508"');
+    expect(html).toContain('href="https://db.example.com/quest/7508"');
     expect(html).toContain('data-wowdb="quest=7508"');
-    expect(html).toContain('href="https://db.lokta.cn/item/19019"');
+    expect(html).toContain('href="https://db.example.com/item/19019"');
     expect(html).toContain('data-wowdb="item=19019"');
-    expect(html).toContain('href="https://db.lokta.cn/npc/639"');
+    expect(html).toContain('href="https://db.example.com/npc/639"');
     expect(html).toContain('data-wowdb="npc=639"');
-    expect(html).toContain('href="https://db.lokta.cn/spell/133"');
+    expect(html).toContain('href="https://db.example.com/spell/133"');
     expect(html).toContain('data-wowdb="spell=133"');
-    expect(html).toContain('href="https://db.lokta.cn/object/179492"');
+    expect(html).toContain('href="https://db.example.com/object/179492"');
     expect(html).toContain('data-wowdb="object=179492"');
     expect(html).not.toContain("nfuwow.com");
   });
@@ -189,33 +194,44 @@ describe("markdown 渲染管线(T008)", () => {
         "[搜索](http://db.nfuwow.com/80/?search=%E6%96%AD)",
       ].join("\n\n"),
     );
-    expect(html).toContain('href="https://db.lokta.cn/zone/3456"');
-    expect(html).toContain('href="https://db.lokta.cn/currency/42"');
-    expect(html).toContain('href="https://db.lokta.cn/skill/202"');
+    expect(html).toContain('href="https://db.example.com/zone/3456"');
+    expect(html).toContain('href="https://db.example.com/currency/42"');
+    expect(html).toContain('href="https://db.example.com/skill/202"');
     expect(html).not.toContain('data-wowdb="zone=3456"');
     expect(html).not.toContain('data-wowdb="currency=42"');
     expect(html).not.toContain('data-wowdb="skill=202"');
     expect(html).toContain("db.nfuwow.com/80/?search=");
   });
 
-  it("存量 HTML 管线同样把 nfuwow 链接改写为 db.lokta.cn 并标注 data-wowdb", async () => {
+  it("存量 HTML 管线同样把 nfuwow 链接改写为 db.example.com 并标注 data-wowdb", async () => {
     const legacy = await renderLegacyHtml(
       '<p><a href="http://db.nfuwow.com/80/?npc=11518">祈求者耶戈什</a>与<a href="https://db.nfuwow.com/70/?skill=202">工程</a></p>',
+      { wowdb: WOWDB },
     );
-    expect(legacy).toContain('href="https://db.lokta.cn/npc/11518"');
+    expect(legacy).toContain('href="https://db.example.com/npc/11518"');
     expect(legacy).toContain('data-wowdb="npc=11518"');
-    expect(legacy).toContain('href="https://db.lokta.cn/skill/202"');
+    expect(legacy).toContain('href="https://db.example.com/skill/202"');
     expect(legacy).not.toContain('data-wowdb="skill=202"');
     expect(legacy).not.toContain("nfuwow.com");
   });
 
+  it("未接入该站(配置缺 wowdb)⇒ 正文旧链接保持原样,不标 data-wowdb", async () => {
+    const { html } = await renderMarkdown(
+      "[雷霆之锤](https://www.wowhead.com/item=19019)",
+      {},
+    );
+    expect(html).toContain('href="https://www.wowhead.com/item=19019"');
+    expect(html).not.toContain("data-wowdb");
+  });
+
   it("旧站绝对链接改写为站内相对地址,外链保持原样(issue #24)", async () => {
+    // 旧站绝对地址按自有域名判定改写(自有域名取常量,不入测试断言)
     const { html } = await render(
-      "[积分](http://lokta.cn/?p=98) [公约](https://www.lokta.cn/wp-login.php?action=register) [站外](https://example.com/x)",
+      `[积分](http://${LEGACY_SITE_HOSTS[0]}/?p=98) [公约](https://${LEGACY_SITE_HOSTS[1]}/wp-login.php?action=register) [站外](https://other.example.org/x)`,
     );
     expect(html).toContain('href="/?p=98"');
     expect(html).toContain('href="/wp-login.php?action=register"');
-    expect(html).toContain('href="https://example.com/x"');
+    expect(html).toContain('href="https://other.example.org/x"');
   });
 
   it("空输入与纯文本不产生额外标签", async () => {
@@ -249,7 +265,7 @@ describe("markdown 渲染管线(T008)", () => {
     const md = await render("战士点出天赋 ''强化法术反射'' 生效");
     expect(md.html).toContain("<em>强化法术反射</em>");
     expect(md.html).not.toContain("''");
-    const legacy = await renderLegacyHtml("<p>战士点出天赋 ''强化法术反射'' 生效</p>");
+    const legacy = await renderLegacyHtml("<p>战士点出天赋 ''强化法术反射'' 生效</p>", { wowdb: WOWDB });
     expect(legacy).toContain("<em>强化法术反射</em>");
   });
 
@@ -257,7 +273,7 @@ describe("markdown 渲染管线(T008)", () => {
     const code = await render("```\nSELECT * FROM x WHERE name = '';\n```");
     expect(code.html).toContain("name = '';");
     expect(code.html).not.toContain("<em>");
-    const legacy = await renderLegacyHtml("<p>INSERT INTO x VALUES (1, '');</p>");
+    const legacy = await renderLegacyHtml("<p>INSERT INTO x VALUES (1, '');</p>", { wowdb: WOWDB });
     expect(legacy).toContain("''");
     expect(legacy).not.toContain("<em>");
   });
@@ -316,7 +332,7 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
   ].join("\n");
 
   it("块内换行转 <br>(双换行=空行),块级标签紧邻换行不产生 <br>", async () => {
-    const legacy = await renderLegacyHtml(WP_SAMPLE);
+    const legacy = await renderLegacyHtml(WP_SAMPLE, { wowdb: WOWDB });
     expect(legacy).toMatch(/<\/strong>：(<br\s*\/?>\s*){2}<strong>/);
     expect(legacy).not.toMatch(/<\/p>\s*<br/);
     expect(legacy).not.toMatch(/<br\s*\/?>\s*<blockquote/);
@@ -325,12 +341,12 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
   });
 
   it("单换行同样分行(WP wpautop $br=true 同口径)", async () => {
-    const legacy = await renderLegacyHtml("<p>第一步\n第二步\n第三步</p>");
+    const legacy = await renderLegacyHtml("<p>第一步\n第二步\n第三步</p>", { wowdb: WOWDB });
     expect(legacy).toMatch(/第一步<br\s*\/?>\s*第二步<br\s*\/?>\s*第三步/);
   });
 
   it("<pre> 代码块内换行保持原样,不注入 <br>", async () => {
-    const legacy = await renderLegacyHtml("<p>代码：</p>\n<pre>SELECT 1;\nSELECT 2;</pre>");
+    const legacy = await renderLegacyHtml("<p>代码：</p>\n<pre>SELECT 1;\nSELECT 2;</pre>", { wowdb: WOWDB });
     expect(legacy).toContain("<pre>SELECT 1;\nSELECT 2;</pre>");
     expect(legacy).not.toContain("SELECT 1;<br");
     // pre 前的换行是块级邻接,不产生 <br>
@@ -338,7 +354,7 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
   });
 
   it("无换行内容原样直通", async () => {
-    const legacy = await renderLegacyHtml("<p>单行正文</p>");
+    const legacy = await renderLegacyHtml("<p>单行正文</p>", { wowdb: WOWDB });
     expect(legacy).toContain("<p>单行正文</p>");
     expect(legacy).not.toContain("<br");
   });
@@ -357,7 +373,7 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
 
   it("正文里的 < 不是标签起点时,换行仍转 <br>(C++ 帖防回归)", async () => {
     // 标签起点按 HTML5 规则判(< 后须字母/!//?);`x < 1.0f` 的 < 是正文文本
-    const legacy = await renderLegacyHtml("<p>if (x < 1)\ny = 2;</p>");
+    const legacy = await renderLegacyHtml("<p>if (x < 1)\ny = 2;</p>", { wowdb: WOWDB });
     expect(legacy).toMatch(/if \(x &#x3C; 1\)<br\s*\/?>\s*y = 2;/);
   });
 });

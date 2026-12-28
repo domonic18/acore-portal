@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 
 import { prisma } from "@/lib/db";
 import { dimensionColumns } from "@/server/services/stats/page-view";
@@ -64,7 +65,7 @@ beforeAll(async () => {
   await seedPv({ path: PATH_A, createdAt: T2, ua: UA_WIN_CHROME, referrer: "https://www.baidu.com/s?wd=怀旧服开服", ip: "10.1.0.2" });
   await seedPv({ path: PATH_B, createdAt: T3, ua: UA_ANDROID_EDGE, referrer: "https://news.example.com/article", ip: "10.1.0.3" });
   await seedPv({ path: PATH_B, createdAt: T1, ua: UA_IPAD_SAFARI, referrer: null, ip: "10.1.0.4" });
-  await seedPv({ path: PATH_A, createdAt: T3, ua: null, referrer: "https://lokta.cn/", ip: "10.1.0.5" });
+  await seedPv({ path: PATH_A, createdAt: T3, ua: null, referrer: `https://${LEGACY_SITE_HOSTS[0]}/`, ip: "10.1.0.5" });
 });
 
 afterAll(async () => {
@@ -81,7 +82,7 @@ describe("dimensionColumns(入库分类)", () => {
       referrerHost: "cn.bing.com",
       searchTerm: "wow",
     });
-    expect(dimensionColumns({ ua: UA_WIN_CHROME, referrer: "https://www.lokta.cn/post/x" })).toEqual({
+    expect(dimensionColumns({ ua: UA_WIN_CHROME, referrer: `https://www.${LEGACY_SITE_HOSTS[0]}/post/x` })).toEqual({
       uaDevice: "desktop",
       uaPlatform: "windows",
       uaBrowser: "chrome",

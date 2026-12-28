@@ -42,23 +42,23 @@ describe("decodeSlug(T011)", () => {
 describe("htmlToMarkdown(T011)", () => {
   it("标题/加粗/列表/链接 转 Markdown", () => {
     const md = createConverter()(
-      "<h2>规则</h2><p><strong>严禁</strong>外挂,详见<a href='https://lokta.cn/?page_id=1407'>协议</a></p><ul><li>一</li><li>二</li></ul>",
+      "<h2>规则</h2><p><strong>严禁</strong>外挂,详见<a href='https://example.com/?page_id=1407'>协议</a></p><ul><li>一</li><li>二</li></ul>",
     );
     expect(md).toContain("## 规则");
     expect(md).toContain("**严禁**");
     expect(md).toMatch(/- +一/);
-    expect(md).toContain("[协议](https://lokta.cn/?page_id=1407)");
+    expect(md).toContain("[协议](https://example.com/?page_id=1407)");
   });
 
   it("图片 src 经注入查找重写,未命中保留原 URL", () => {
     const md = createConverter((src) =>
       src.includes("2023/01") ? "https://cos.example/i.png" : undefined,
     )(
-      '<img src="http://lokta.cn/wp-content/uploads/2023/01/a.png" alt="图A" /><img src="http://lokta.cn/wp-content/uploads/2024/06/b.png" alt="图B" />',
+      '<img src="http://example.com/wp-content/uploads/2023/01/a.png" alt="图A" /><img src="http://example.com/wp-content/uploads/2024/06/b.png" alt="图B" />',
     );
     expect(md).toContain("![图A](https://cos.example/i.png)");
     expect(md).toContain(
-      "![图B](http://lokta.cn/wp-content/uploads/2024/06/b.png)",
+      "![图B](http://example.com/wp-content/uploads/2024/06/b.png)",
     );
   });
 });
@@ -70,10 +70,10 @@ describe("resolveMappedImage(2026-12-01 mount-guide 丢图事故)", () => {
 
   it("绝对 URL 剥 host 后命中映射表键(相对路径)", () => {
     expect(
-      resolveMappedImage(map, "http://lokta.cn/wp-content/uploads/2023/08/a.png"),
+      resolveMappedImage(map, "http://example.com/wp-content/uploads/2023/08/a.png"),
     ).toBe("https://cos.example/2023/08/a.png");
     expect(
-      resolveMappedImage(map, "https://www.lokta.cn/wp-content/uploads/2023/08/a.png"),
+      resolveMappedImage(map, "https://www.example.com/wp-content/uploads/2023/08/a.png"),
     ).toBe("https://cos.example/2023/08/a.png");
   });
 
@@ -86,7 +86,7 @@ describe("resolveMappedImage(2026-12-01 mount-guide 丢图事故)", () => {
 
   it("端到端:转换器经该 resolver 把绝对 URL 图片重写为映射目标", () => {
     const md = createConverter((src) => resolveMappedImage(map, src) ?? src)(
-      '<img src="http://lokta.cn/wp-content/uploads/2023/08/a.png" alt="坐骑" />',
+      '<img src="http://example.com/wp-content/uploads/2023/08/a.png" alt="坐骑" />',
     );
     expect(md).toBe("![坐骑](https://cos.example/2023/08/a.png)");
   });

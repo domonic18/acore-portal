@@ -8,7 +8,6 @@ import { listHighlightedForumThreads } from "@/server/services/forum/browse";
 import { getConfig } from "@/lib/config";
 import { formatDate } from "@/lib/format";
 import { TUTORIAL_ANCHORS } from "@/constants/content";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { StatusCard } from "@/components/site/status-card";
 import { AchievementEmbed } from "@/components/site/achievement-embed";
 import { HomeCarousel } from "@/components/site/home-carousel";
@@ -33,12 +32,18 @@ import { HomeSearch } from "./home-search";
  * 快捷入口(设计稿 qlinks 六行,对齐生产原站链接):下载项走教程页锚点,
  * 高清端/解压/登录问题/补丁生效已升格为静态页(硬核模式同),插件教程仍落文章详情页。
  * authOnly=登录可见;sponsorOnly=仅赞助者组/管理员可见(积分商店用户组门,与顶部菜单同口径);
- * external=站外链接(游戏数据库,与页头导航同源常量,新标签打开)。
+ * external=站外链接(游戏数据库:地址来自配置,未接入该站则该行不出���,新标签打开)。
  */
-const QUICK_LINKS: {
-  title: string;
-  links: { label: string; href: string; authOnly?: boolean; sponsorOnly?: boolean; external?: boolean }[];
-}[] = [
+type QuickLink = {
+  label: string;
+  href: string;
+  authOnly?: boolean;
+  sponsorOnly?: boolean;
+  external?: boolean;
+  feature?: "wowdb";
+};
+
+const QUICK_LINKS: { title: string; links: QuickLink[] }[] = [
   {
     title: "项目简介",
     links: [
@@ -82,7 +87,7 @@ const QUICK_LINKS: {
   {
     title: "其他",
     links: [
-      { label: "游戏数据库", href: WOWDB_BASE_URL, external: true },
+      { label: "游戏数据库", href: "", external: true, feature: "wowdb" },
       { label: "英雄榜", href: "/hardcore" },
       { label: "积分商店", href: "/shop", authOnly: true, sponsorOnly: true },
       { label: "开发日志", href: "/devlog" },
@@ -120,7 +125,7 @@ export default async function HomePage() {
 
   return (
     <main className="container-site flex-1 py-6">
-      <HomeSearch />
+      <HomeSearch wowdb={config.wowdb} />
       {/* 版心固定 1140px 后栏宽不随视口放大,右栏对齐旧版首页的 ~340px */}
       {/* 不设 items-start:栅格行高取两列内容高者,左列(最近成就)随右列拉伸成等高 */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" data-testid="home-grid">
@@ -133,11 +138,19 @@ export default async function HomePage() {
         {/* 右栏首屏:快捷入口(对齐旧版双行排版:金色组名独占一行,链接行在下) */}
         <section className="w-full rounded-2xl border border-line bg-panel px-5 py-5 lg:col-start-2 lg:row-start-1 lg:h-[486px]">
             <div className="flex h-full flex-col justify-between gap-2.5">
-              {QUICK_LINKS.map((row) => (
+              {QUICK_LINKS.map((row) => {
+                // 「游戏数据库」外链:地址来自配置;未接入该站 ⇒ 该项不出现
+                const links = row.links
+                  .map((l) =>
+                    l.feature === "wowdb" ? (config.wowdb ? { ...l, href: config.wowdb.baseUrl } : null) : l,
+                  )
+                  .filter((l): l is QuickLink => l !== null);
+                if (links.length === 0) return null;
+                return (
                 <div key={row.title}>
                   <p className="text-base font-semibold leading-6 text-highlight">{row.title}</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-ui leading-6">
-                    {row.links
+                    {links
                       .filter((l) => (session || !l.authOnly) && (shopAccess || !l.sponsorOnly))
                       .map((l, i) => (
                       <span key={l.label} className="whitespace-nowrap">
@@ -153,7 +166,8 @@ export default async function HomePage() {
                     ))}
                   </p>
                 </div>
-              ))}
+                );
+              })}
             </div>
         </section>
 

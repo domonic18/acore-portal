@@ -7,7 +7,7 @@ import { resolveProgressionPosition } from "@/server/services/progression/progre
 import { getSiteMapPageView } from "@/server/services/seo/sitemap";
 import { renderMarkdown } from "@/lib/markdown";
 import { formatDate } from "@/lib/format";
-import { getCdnHosts, getConfig } from "@/lib/config";
+import { getCdnHosts, getConfig, getWowdbRenderOptions } from "@/lib/config";
 import { SiteSidebar } from "@/components/site/sidebar/site-sidebar";
 import { getSidebarView } from "@/server/services/sidebar/view";
 import { ContentPanel } from "@/components/site/content-panel";
@@ -65,6 +65,7 @@ export default async function ContentStaticPage({
   const [{ html, toc }, position, siteMapGroups, sidebar, config] = await Promise.all([
     renderMarkdown(page.bodyMd, {
       cdnHosts,
+      wowdb: await getWowdbRenderOptions(),
       sections: true,
       sectionAnchors:
         params.slug === "tutorial" ? TUTORIAL_ANCHOR_ALIASES : undefined,

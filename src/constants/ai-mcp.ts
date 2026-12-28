@@ -33,52 +33,8 @@ export interface AiMcpPreset {
 }
 
 /**
- * 预设(前端下拉,选即预填,落库为自由值可改)。
- * wowdb:本服游戏数据库 db.{主域} 的只读 MCP(Streamable HTTP,Bearer 令牌由
- * `wowdb-sync mcp-token create` 签发;令牌侧 --allowed-tools 与后台白名单双重收口)。
- * ranking:本服排行站 rank.{主域} 的只读 MCP(Streamable HTTP;服务端只登记令牌的
- * SHA-256 哈希 MCP_TOKEN_SHA256,明文只在录入后台时使用;工具面不含封禁名单)。
- * 预设 url 指向生产;staging 录入时改为对应环境的域名。
+ * 预设条目类型(前端下拉,选即预填,落库为自由值可改)。
+ * **预设内容与地址由服务端按配置生成**(见 server/services/shared/ai-mcp/presets.ts):
+ * 游戏数据库站/排行站的地址来自 system_config,未接入的站不生成预设。
  */
-export const AI_MCP_PRESETS: readonly AiMcpPreset[] = [
-  {
-    key: "wowdb",
-    label: "db.lokta.cn 游戏数据库",
-    name: "db.lokta.cn 游戏数据库",
-    description: "3.3.5a 游戏数据库:物品 / 任务 / NPC / 掉落 / 坐骑 / 法术 / 成就 / 区域",
-    url: "https://db.lokta.cn/api/mcp",
-    toolPrefix: "wowdb",
-    allowedTools: [
-      "search_database",
-      "get_item",
-      "list_items",
-      "get_item_sources",
-      "get_quest",
-      "list_quests",
-      "get_npc",
-      "get_zone",
-    ],
-  },
-  {
-    key: "ranking",
-    label: "rank.lokta.cn 排行与在线数据",
-    name: "rank.lokta.cn 排行与在线数据",
-    description: "本服动态数据:在线玩家 / 排行榜 / 硬核榜 / 角色信息与装备 / 最近成就 / 首领首杀 / 拍卖行 / 服务器状态",
-    url: "https://rank.lokta.cn/api/mcp",
-    toolPrefix: "rank",
-    allowedTools: [
-      "get_online_count",
-      "list_online_players",
-      "get_ranking",
-      "list_hardcore_completed",
-      "list_hardcore_fail",
-      "list_hardcore_incomplete",
-      "get_character",
-      "list_character_items",
-      "list_recent_achievements",
-      "list_boss_first_kills",
-      "list_auctions",
-      "get_server_status",
-    ],
-  },
-];
+

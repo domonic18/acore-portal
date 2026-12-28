@@ -3,7 +3,7 @@ import { ContentPanel } from "@/components/site/content-panel";
 import { NavIcon } from "@/components/admin/nav-icons";
 import { FeaturedBadge, PinnedBadge, ThreadStatusBadge } from "@/components/forum/thread-badge";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
-import { getCdnHosts } from "@/lib/config";
+import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
 import {
   listForumBoards,
@@ -25,7 +25,9 @@ export default async function ForumPage() {
   const boards = await Promise.all(
     rawBoards.map(async (b) => ({
       ...b,
-      descHtml: b.description ? (await renderMarkdown(b.description, { cdnHosts })).html : null,
+      descHtml: b.description
+        ? (await renderMarkdown(b.description, { cdnHosts, wowdb: await getWowdbRenderOptions() })).html
+        : null,
     })),
   );
 

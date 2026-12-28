@@ -22,7 +22,7 @@ import {
 import { getServerSession } from "@/server/session-guard";
 import { ButtonLink } from "@/components/ui/button";
 import { renderMarkdown } from "@/lib/markdown";
-import { getCdnHosts } from "@/lib/config";
+import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
 import { cn } from "@/lib/cn";
 
@@ -197,7 +197,10 @@ export default async function ForumBoardPage({
 
   const descHtml = board.description
     ? (
-        await renderMarkdown(board.description, { cdnHosts: await getCdnHosts() })
+        await renderMarkdown(board.description, {
+          cdnHosts: await getCdnHosts(),
+          wowdb: await getWowdbRenderOptions(),
+        })
       ).html
     : null;
 
