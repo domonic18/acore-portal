@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMediaLocalOnly, buildConfigFromRows, THEME_ASSET_DEFAULTS } from "@/lib/config";
+import { buildConfigFromRows, resolveMediaStorage, THEME_ASSET_DEFAULTS } from "@/lib/config";
 import {
   THEME_ASSET_KEYS,
   THEME_ASSET_SLOTS,
@@ -336,22 +336,19 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
   });
 });
 
-describe("MEDIA_LOCAL_ONLY 部署级开关(独立部署机媒体本地化)", () => {
-  const withCos = rows(
-    ["cos.bucket", "example-1250000000"],
-    ["cos.region", "ap-beijing"],
-    ["cos.secretId", "sid"],
-    ["cos.secretKey", "skey"],
-    ["cos.cdnBase", "https://example-1250000000.cos.ap-beijing.myqcloud.com"],
-  );
-
-  it("开:cos 视为未配置(上传/读取走本地 workspace/uploads)", () => {
-    const c = applyMediaLocalOnly(buildConfigFromRows(withCos), true);
-    expect(c.cos).toBeUndefined();
+describe("媒体存储方式 media.storage 与生效判定 resolveMediaStorage", () => {
+  it("media.storage 缺省=cos;local 生效;非法值宽容回落 cos", () => {
+    expect(buildConfigFromRows(rows()).media.storage).toBe("cos");
+    expect(buildConfigFromRows(rows(["media.storage", "local"])).media.storage).toBe("local");
+    expect(buildConfigFromRows(rows(["media.storage", "bogus"])).media.storage).toBe("cos");
   });
 
-  it("关(默认):cos 照旧解析,常规部署行为不变", () => {
-    const c = applyMediaLocalOnly(buildConfigFromRows(withCos), false);
-    expect(c.cos?.bucket).toBe("example-1250000000");
+  it("生效判定:配置 local → local;配置 cos 且未强制 → cos;env 强制本地优先(后台选择不生效)", () => {
+    const localCfg = buildConfigFromRows(rows(["media.storage", "local"]));
+    const cosCfg = buildConfigFromRows(rows());
+    expect(resolveMediaStorage(localCfg, false)).toBe("local");
+    expect(resolveMediaStorage(cosCfg, false)).toBe("cos");
+    expect(resolveMediaStorage(localCfg, true)).toBe("local");
+    expect(resolveMediaStorage(cosCfg, true)).toBe("local");
   });
 });
