@@ -54,6 +54,12 @@ www.{$SITE_DOMAIN} {
 	redir https://{$SITE_DOMAIN}{uri} permanent
 }
 
+# 排行榜子站(独立服务,镜像来自独立仓库):域名经 RANK_DOMAIN 注入——
+# 缺省是一个不可解析的 http 地址(不触发 ACME、不签无用证书);部署了才设为真实域名。
+{$RANK_DOMAIN:http://ranking-not-deployed.invalid} {
+	reverse_proxy ranking:9000
+}
+
 # api.portal.example:老站的排行榜 wrapper 栈(wow_web)已停用(2026-11-14 决定),
 # 明确回 410 Gone —— 不定义该站点的话,请求会落到默认站点被当门户首页处理。
 # 显式 http://:关闭该站点的自动 HTTPS/ACME——该域只解析到主部署机,独立部署机复用
