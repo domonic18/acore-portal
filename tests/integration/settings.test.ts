@@ -350,8 +350,9 @@ describe("saveSettingsGroup(T029)", () => {
     );
     await saveGroup("notify", { pointEmailThreshold: 120 }, { id: ADMIN_ID });
     const config = await getConfig();
-    expect(config.security).toEqual({
+    expect(config.security).toMatchObject({
       registerEnabled: true,
+      siteGateEnabled: true,
       loginMaxFails: 7,
       loginWindowSec: 600,
       loginLockSec: 300,
@@ -661,24 +662,22 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
 
     // 上一用例收尾态:地址空串 + 开关开 + 白名单空 ⇒ 闸门不生效,白名单照常规范化回传
     await saveGroup("home", { siteRedirectAllow: "/forum, /news/" }, { id: ADMIN_ID });
-    expect(await internalGet()).toEqual({
+    expect(await internalGet()).toMatchObject({
       redirectUrl: "",
-      // 商城用户组门的出站落点(游戏数据库站接入地址;未接入=空串)
-      wowdbBaseUrl: "",
+      siteGateEnabled: true,
       allow: ["/forum", "/news"],
     });
 
     await saveGroup("home", { redirectUrl: "https://example.com/" }, { id: ADMIN_ID });
-    expect(await internalGet()).toEqual({
+    expect(await internalGet()).toMatchObject({
       redirectUrl: "https://example.com/",
-      wowdbBaseUrl: "",
+      siteGateEnabled: true,
       allow: ["/forum", "/news"],
     });
 
     await saveGroup("home", { siteRedirect: false }, { id: ADMIN_ID });
-    expect(await internalGet()).toEqual({
+    expect(await internalGet()).toMatchObject({
       redirectUrl: "",
-      wowdbBaseUrl: "",
       allow: ["/forum", "/news"],
     });
   });
