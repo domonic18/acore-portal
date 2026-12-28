@@ -3,6 +3,14 @@
 #       → docker compose --env-file .env.prod -f docker/docker-compose.prod.yml up -d
 #       (--env-file 必须带:compose 的变量插值取自 env 文件,不是 env_file 段)
 #
+# 【独立部署接入复用本文件(不另立 compose)】差异全在 .env + 可选 --profile tunnel:
+#   docker compose --env-file .env.prod -f docker/docker-compose.prod.yml \
+#     --profile tunnel up -d --no-deps web caddy game-stream mysql-tunnel
+#   - --no-deps 只起上列服务:本地 mysql/redis/migrate **不启动**;
+#   - 业务库/Redis 走加密隧道连国内 hub(共用数据库同源):DATABASE_URL/REDIS_URL 指隧道对端,
+#     MYSQL_PASSWORD/MYSQL_ROOT_PASSWORD 填占位(compose 插值必填,本地 mysql 不启动);
+#   - mysql-tunnel 认领网络别名 mysql(见该服务注释);镜像须与国内生产同版本、绝不跑迁移。
+#
 # 【刻意排除的测试专用件】(与 dev/test 的差异,勿照抄回填):
 #   mailpit      —— 测试专用收信匣;生产接真实 SMTP(system_config 的 smtp.host/port/user/password,后台改)
 #   soap-mock    —— 测试专用 SOAP 模拟;生产 soap.url 指向真实 worldserver 的 SOAP 端点(system_config)
@@ -87,7 +95,8 @@ services:
     environment:
       TZ: Asia/Shanghai # 404 日键/邮件模板按北京日期切;DB 时间戳走驱动会话转换不受影响
       # 堆封顶防缓慢增长吃穿宿主;RSS 含堆外(代码/缓冲)上限约 600M,768M 容器限额留余量
-      NODE_OPTIONS: --max-old-space-size=512
+      # (独立部署小内存机经 .env 覆盖:NODE_OPTIONS=--max-old-space-size=320 / WEB_MEMORY_LIMIT=448M)
+      NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=512}
     ports:
       - "127.0.0.1:3000:3000" # 运维直连排查口(不经 TLS);公网入口只有 caddy
     volumes:
@@ -115,7 +124,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 768M
+          # 独立部署小内存机经 .env 覆盖(如 448M),国内生产用默认
+          memory: ${WEB_MEMORY_LIMIT:-768M}
     restart: unless-stopped
     logging: *logging
 
@@ -148,6 +158,39 @@ services:
         limits:
           memory: 512M
     restart: "no"
+
+  # 独立部署接入栈可选件(profiles: tunnel;国内生产不启用):system_config 是库级单例,
+  # gamedb.eluna 以服务名 mysql:3306 寻址——国内栈解析到本地 mysql 容器,
+  # 独立部署栈无本地 mysql ⇒ 本容器在网络里认领别名 mysql,把 3306 转发到隧道对端。
+  # 用法见文件头「独立部署接入复用本文件」。
+  mysql-tunnel:
+    image: nginx:1.28-alpine
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - mysql
+    environment:
+      # 隧道对端地址只从宿主 .env.prod 注入(真实地址不入库);
+      # 用 :- 而非 :?——国内生产 env 没有该键,compose 插值不区分 profile,
+      # :? 会让国内任何 compose 命令(含 config 校验)直接报错
+      MYSQL_TUNNEL_UPSTREAM: ${MYSQL_TUNNEL_HOST:-}
+    volumes:
+      # 与 game-stream 同款 envsubst 模式(stream 块只能在顶层,不能走 templates 机制)
+      - ./nginx-stream/tunnel.conf.template:/etc/nginx/tunnel.conf.template:ro
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        envsubst '$$MYSQL_TUNNEL_UPSTREAM'
+        < /etc/nginx/tunnel.conf.template > /etc/nginx/nginx.conf &&
+        exec nginx -g 'daemon off;'
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    logging: *logging
 
   # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
   # :8086(角色数据),由这里转发到游戏服务器——这段能力原在老 WordPress 栈的 nginx 里,
