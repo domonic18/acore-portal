@@ -5,7 +5,7 @@ import { ASSISTANT_SYSTEM_PROMPT, buildAssistantSystemPrompt } from "@/server/se
  * 助手系统提示词口径守卫:人设/拒答边界/时间工具指引(2026-11-18 用户反馈
  * 「Agent 不知道当前时间」——get_current_time 工具 + 提示词强制先调用)、
  * 游戏数据查询口径(2026-12-19 接外部 MCP:硬核白色装备按物品等级区间匹配)、
- * 玩家与排行数据口径(2026-12-20 接 rank.portal.example MCP:缓存快照 / 精确匹配 / 前 N 名 / 封禁无工具)、
+ * 玩家与排行数据口径(2026-12-20 接 rank.example.com MCP:缓存快照 / 精确匹配 / 前 N 名 / 封禁无工具)、
  * 外部数据源清单动态拼接。
  */
 describe("ASSISTANT_SYSTEM_PROMPT", () => {
@@ -57,7 +57,7 @@ describe("buildAssistantSystemPrompt", () => {
   it("有数据源:基座 + 清单(名称 / 说明 / 实际暴露的工具名),无说明的源只列名称", () => {
     const out = buildAssistantSystemPrompt([
       {
-        name: "db.portal.example 游戏数据库",
+        name: "db.example.com 游戏数据库",
         description: "3.3.5a 游戏数据库:物品 / 任务",
         toolPrefix: "wowdb",
         toolNames: ["wowdb_get_item", "wowdb_list_items"],
@@ -66,7 +66,7 @@ describe("buildAssistantSystemPrompt", () => {
     ]);
     expect(out.startsWith(ASSISTANT_SYSTEM_PROMPT)).toBe(true);
     expect(out).toContain("## 已接入的外部数据源");
-    expect(out).toContain("- db.portal.example 游戏数据库:3.3.5a 游戏数据库:物品 / 任务 → 可用工具:wowdb_get_item、wowdb_list_items");
+    expect(out).toContain("- db.example.com 游戏数据库:3.3.5a 游戏数据库:物品 / 任务 → 可用工具:wowdb_get_item、wowdb_list_items");
     expect(out).toContain("- 无说明源 → 可用工具:x_echo");
     expect(out).toContain("只调用清单里列出的工具名");
   });

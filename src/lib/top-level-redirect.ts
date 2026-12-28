@@ -1,5 +1,4 @@
 import { isAdminPath, isAuthPath, isShopPath, isSsoPath } from "@/constants/session";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 
 /**
  * 全站顶层跳转(2026-12-23 低调模式)判定纯函数:无 IO、edge 可用,
@@ -19,12 +18,15 @@ export const DEFAULT_SITE_REDIRECT_ALLOW = [
 export interface SiteRedirectConfig {
   redirectUrl: string;
   allow: readonly string[];
+  /** 游戏数据库站地址(未接入 = 空串/缺省):商城用户组门的出站落点,空 = 站内落点 */
+  wowdbBaseUrl?: string;
 }
 
 /** 配置不可用时的低调默认值:跳数据库站 + 默认白名单,与注册总闸「消费点按关闭降级」同向 */
 export const LOW_PROFILE_SITE_REDIRECT: SiteRedirectConfig = {
-  redirectUrl: WOWDB_BASE_URL,
+  redirectUrl: "",
   allow: DEFAULT_SITE_REDIRECT_ALLOW,
+  wowdbBaseUrl: "",
 };
 
 /** 逗号或换行分隔的路径前缀 → 规范化数组(补首 /、剥尾 /、跳空行) */

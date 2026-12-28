@@ -10,10 +10,10 @@ import { Select } from "@/components/ui/select";
 import { errorMessage, requestJson } from "@/lib/api-client";
 import type { AiMcpServerAdminView, McpProbeResult } from "@/lib/ai-mcp-types";
 import {
-  AI_MCP_PRESETS,
   AI_MCP_TIMEOUT_SEC_DEFAULT,
   AI_MCP_TIMEOUT_SEC_MAX,
   AI_MCP_TIMEOUT_SEC_MIN,
+  type AiMcpPreset,
 } from "@/constants/ai-mcp";
 
 const OTHER_PRESET = "__other__";
@@ -24,16 +24,19 @@ const OTHER_PRESET = "__other__";
  * 留空 = 全部暴露。
  */
 export function ServerForm({
+  presets,
   server,
   onDone,
 }: {
   /** undefined = 新增 */
   server?: AiMcpServerAdminView;
+  /** 预设条目(服务端按配置生成:地址不写死;未接入的站不出现) */
+  presets: readonly AiMcpPreset[];
   onDone: () => void;
 }) {
   const router = useRouter();
   const [presetKey, setPresetKey] = useState(
-    server ? (AI_MCP_PRESETS.find((p) => p.url === server.url)?.key ?? OTHER_PRESET) : "",
+    server ? (presets.find((p) => p.url === server.url)?.key ?? OTHER_PRESET) : "",
   );
   const [name, setName] = useState(server?.name ?? "");
   const [description, setDescription] = useState(server?.description ?? "");
@@ -51,7 +54,7 @@ export function ServerForm({
 
   const pickPreset = (key: string) => {
     setPresetKey(key);
-    const preset = AI_MCP_PRESETS.find((p) => p.key === key);
+    const preset = presets.find((p) => p.key === key);
     if (!preset) return;
     setName(preset.name);
     setDescription(preset.description);
@@ -144,7 +147,7 @@ export function ServerForm({
         <Field label="预设(选即预填,均可改)">
           <Select aria-label="预设" value={presetKey} onChange={(e) => pickPreset(e.target.value)}>
             <option value="">选择预设…</option>
-            {AI_MCP_PRESETS.map((p) => (
+            {presets.map((p) => (
               <option key={p.key} value={p.key}>
                 {p.label}
               </option>

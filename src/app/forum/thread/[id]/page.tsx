@@ -6,7 +6,7 @@ import { FeaturedBadge, PinnedBadge, ThreadStatusBadge } from "@/components/foru
 import { ModeratorActions } from "./moderator-actions";
 import { renderLegacyHtml, renderMarkdown } from "@/lib/markdown";
 import { formatDateTimeShort } from "@/lib/format";
-import { getCdnHosts } from "@/lib/config";
+import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
 import { getServerSession } from "@/server/session-guard";
 import { FORUM_POST_PAGE_SIZE } from "@/constants/pagination";
 import { FORUM_POST_BODY_CLS } from "@/constants/content";
@@ -56,8 +56,8 @@ export default async function ForumThreadPage({
       ...p,
       html:
         p.legacyWpPostId !== null
-          ? await renderLegacyHtml(p.contentHtml, { cdnHosts })
-          : (await renderMarkdown(p.contentHtml, { cdnHosts })).html,
+          ? await renderLegacyHtml(p.contentHtml, { cdnHosts, wowdb: await getWowdbRenderOptions() })
+          : (await renderMarkdown(p.contentHtml, { cdnHosts, wowdb: await getWowdbRenderOptions() })).html,
     })),
   );
   const session = await getServerSession();

@@ -1,6 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
-import { WOWDB_BASE_URL } from "../../src/constants/wowdb";
 
 /**
  * T055 US7 旧路由兼容 E2E(quickstart S7 → FR-025/026/027 + SC-005;T064 M2 扩充):
@@ -64,8 +63,8 @@ test.describe("US7 旧路由兼容", () => {
   });
 
   test("shop 类路径归商城域,兼容层不触碰(FR-027;未登录由用户组门 307 出站,不落旧地址跳转)", async ({ request }) => {
-    // NextResponse.redirect 按 URL 规范化补根斜杠(https://db.portal.example/),两侧同规范化比对
-    const db = new URL(WOWDB_BASE_URL).href;
+    // NextResponse.redirect 按 URL 规范化补根斜杠(https://db.example.com/),两侧同规范化比对
+    const db = new URL("https://db.example.com").href;
     for (const path of ["/shop", "/cart", "/checkout"]) {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status(), path).toBe(307);

@@ -36,8 +36,8 @@ let pool: Pool;
 function t12PostAContent() {
   return [
     "<h2>段落标题</h2>",
-    `<p>图:<img src="http://portal.example${IMG_OLD}" alt="甲图" />`,
-    '未映射:<img src="http://portal.example/wp-content/uploads/2098/01/none.png" alt="缺" /></p>',
+    `<p>图:<img src="http://example.com${IMG_OLD}" alt="甲图" />`,
+    '未映射:<img src="http://example.com/wp-content/uploads/2098/01/none.png" alt="缺" /></p>',
     "<p>掉落 [item=19019]。</p>",
   ].join("");
 }
@@ -51,7 +51,7 @@ function t12ProgressionHtml() {
       icon: "FaRegCheckCircle",
       t_date: "2023年1月1日",
       time_desc: "<p>团本:熔火之心</p>",
-      timeLineImage: `http://portal.example${IMG_OLD}`,
+      timeLineImage: `http://example.com${IMG_OLD}`,
       block_id: "t12-open",
     }),
     block({
@@ -106,7 +106,7 @@ async function seedFixture() {
     `INSERT INTO wp_legacy.wp_posts
        (ID, post_author, post_date, post_date_gmt, post_modified, post_modified_gmt, post_title, post_content, post_excerpt, post_status, post_name, to_ping, pinged, post_content_filtered, post_type)
      VALUES (?, 1, '2023-07-01 00:00:00', '2023-07-01 00:00:00', '2023-07-01 00:00:00', '2023-07-01 00:00:00', 'T12 静态页', ?, '', 'publish', 't12-page', '', '', '', 'page')`,
-    [PAGE_X, `<p>页面正文。</p><img src="http://portal.example${IMG_OLD}" alt="页图" />`],
+    [PAGE_X, `<p>页面正文。</p><img src="http://example.com${IMG_OLD}" alt="页图" />`],
   );
   await pool.query(
     `INSERT INTO wp_legacy.wp_posts
@@ -215,7 +215,7 @@ describe("content-import(T012 US2)", () => {
     expect(a!.published_at).toBeTruthy();
     expect(a!.body_md).toContain(`![甲图](${IMG_NEW})`);
     expect(a!.body_md).toContain(
-      "![缺](http://portal.example/wp-content/uploads/2098/01/none.png)",
+      "![缺](http://example.com/wp-content/uploads/2098/01/none.png)",
     );
     expect(a!.body_md).toContain("[item=19019](https://www.wowhead.com/item=19019)");
     expect(a!.excerpt).toContain("[item=19019]");

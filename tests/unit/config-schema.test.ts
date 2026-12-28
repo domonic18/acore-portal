@@ -5,19 +5,18 @@ import {
   THEME_ASSET_SLOTS,
   THEME_IDS,
 } from "@/constants/theme";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
 import { groupKeys, groupSchemas } from "@/server/services/settings/schemas";
 
 /** T003:config 扩组(captcha/security/notify/backup)——键缺省语义单测 */
 const BASE_ROWS: [string, string][] = [
-  ["app.url", "https://portal.example"],
+  ["app.url", "https://example.com"],
   ["soap.url", "http://127.0.0.1:7878"],
   ["soap.user", "admin"],
   ["soap.password", "secret"],
   ["smtp.host", "smtp.163.com"],
   ["smtp.port", "465"],
-  ["smtp.from", "noreply@portal.example"],
+  ["smtp.from", "noreply@example.com"],
   ["gamedb.auth", "mysql://u:p@127.0.0.1:3306/acore_auth"],
   ["gamedb.characters", "mysql://u:p@127.0.0.1:3306/acore_characters"],
   ["gamedb.world", "mysql://u:p@127.0.0.1:3306/acore_world"],
@@ -191,15 +190,15 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
   });
 
   /** 低调模式首页跳转(2026-12-23):缺省 = 数据库站;空串是显式「显示门户首页」,不能被吞回默认 */
-  it("home.redirectUrl 缺省=WOWDB_BASE_URL;空串保持空串;非法协议校验失败", () => {
-    expect(buildConfigFromRows(rows()).home.redirectUrl).toBe(WOWDB_BASE_URL);
+  it("home.redirectUrl 缺省=空串(不出站);空串保持空串;非法协议校验失败", () => {
+    expect(buildConfigFromRows(rows()).home.redirectUrl).toBe("");
     expect(
       buildConfigFromRows(rows(["home.redirectUrl", ""])).home.redirectUrl,
     ).toBe("");
     expect(
-      buildConfigFromRows(rows(["home.redirectUrl", "https://db.portal.example/"])).home
+      buildConfigFromRows(rows(["home.redirectUrl", "https://example.com/"])).home
         .redirectUrl,
-    ).toBe("https://db.portal.example/");
+    ).toBe("https://example.com/");
     expect(() =>
       buildConfigFromRows(rows(["home.redirectUrl", "javascript:alert(1)"])),
     ).toThrow(/system_config 配置校验失败/);
@@ -350,5 +349,32 @@ describe("媒体存储方式 media.storage 与生效判定 resolveMediaStorage",
     expect(resolveMediaStorage(cosCfg, false)).toBe("cos");
     expect(resolveMediaStorage(localCfg, true)).toBe("local");
     expect(resolveMediaStorage(cosCfg, true)).toBe("local");
+  });
+});
+
+describe("游戏数据库站接入配置 wowdb 组(缺省=未接入)", () => {
+  it("缺行 ⇒ 未接入(整个组 undefined:入口不出现、不出站)", () => {
+    expect(buildConfigFromRows(rows()).wowdb).toBeUndefined();
+  });
+
+  it("配了 baseUrl ⇒ 接入;iconBaseUrl/tooltip 同步解析", () => {
+    const c = buildConfigFromRows(
+      rows(
+        ["wowdb.baseUrl", "https://db.example.com/"],
+        ["wowdb.iconBaseUrl", "https://assets.example.com/icons/"],
+        ["wowdb.tooltip", "true"],
+      ),
+    );
+    expect(c.wowdb).toEqual({
+      baseUrl: "https://db.example.com",
+      iconBaseUrl: "https://assets.example.com/icons",
+      tooltip: true,
+    });
+  });
+
+  it("非法 URL ⇒ 校验失败(配错 fail-fast,与 eluna 同口径)", () => {
+    expect(() => buildConfigFromRows(rows(["wowdb.baseUrl", "not-a-url"]))).toThrow(
+      /system_config 配置校验失败/,
+    );
   });
 });

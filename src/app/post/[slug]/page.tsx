@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getAdjacentArticles, getArticleBySlug } from "@/server/services/content/articles";
 import { renderMarkdown } from "@/lib/markdown";
 import { formatDate } from "@/lib/format";
-import { getCdnHosts, getConfig } from "@/lib/config";
+import { getCdnHosts, getConfig, getWowdbRenderOptions } from "@/lib/config";
 import { MARKDOWN_BODY_CLS, PROMOTED_GUIDE_MAP } from "@/constants/content";
 import { permanentRedirect } from "next/navigation";
 import { SiteSidebar } from "@/components/site/sidebar/site-sidebar";
@@ -37,7 +37,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
   const [{ html, toc }, adjacent, sidebar, config] = await Promise.all([
-    renderMarkdown(article.bodyMd, { cdnHosts: await getCdnHosts() }),
+    renderMarkdown(article.bodyMd, {
+      cdnHosts: await getCdnHosts(),
+      wowdb: await getWowdbRenderOptions(),
+    }),
     getAdjacentArticles(article),
     getSidebarView("article"),
     getConfig(),

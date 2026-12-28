@@ -81,6 +81,13 @@ const SECURITY_E2E: Record<string, string> = {
   // E2E 有 45+ 处 goto("/")、任意子页直开与三条注册链路 ⇒ 强制置回常态,不吃库里残留值
   "home.redirectUrl": "",
   "home.siteRedirect": "false",
+  // 游戏数据库站接入(地址来自配置,不在代码里写死):E2E 的导航外链/联想分组/商城用户组门
+  // 三处断言都按「已接入」形态 ⇒ 种子显式接入(未接入时这些入口不出现)
+  "wowdb.baseUrl": "https://db.example.com",
+  // 工具页 iframe 基址:src 默认值已中性化,测试断言按此显式播种
+  "tools.rankBase": "https://rank.example.com",
+  "wowdb.iconBaseUrl": "https://assets.example.com/wowdb/icons",
+  "wowdb.tooltip": "true",
 };
 
 /** 播种路由映射与系统配置(幂等;pre-seed 与 globalSetup 共用) */
