@@ -1,7 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
 import { hashPhpass } from "../../src/lib/auth/phpass";
-import { WOWDB_BASE_URL } from "../../src/constants/wowdb";
 
 /**
  * 积分商店用户组门 E2E(2026-12-23):
@@ -16,7 +15,8 @@ const RUN = Date.now().toString(36);
 const NON_MEMBER = `gatee2e${RUN}`.slice(0, 32);
 const PASSWORD = "gatepass123";
 // Location 经 URL 规范化(根路径带尾斜杠),两侧同规范化比对
-const DB = new URL(WOWDB_BASE_URL).href;
+/** 游戏数据库站地址:与 E2E 种子的 wowdb.baseUrl 同源(测试内不写死线上域名) */
+const DB = new URL("https://db.example.com").href;
 
 async function loginAs(page: Page, username: string, password: string) {
   await page.goto("/login");

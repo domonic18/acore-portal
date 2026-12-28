@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/business";
-import { WOWDB_BASE_URL } from "../../src/constants/wowdb";
 import { pickOption } from "./helpers/ui";
 
 /**
@@ -108,7 +107,7 @@ test.afterAll(async () => {
 test.describe("US2 商城与购物车(T026)", () => {
   test("游客访问商店:列表与详情一律 307 出站(用户组门,2026-12-23)", async ({ request }) => {
     // Location 经 URL 规范化(根路径带尾斜杠),两侧同规范化比对
-    const db = new URL(WOWDB_BASE_URL).href;
+    const db = new URL("https://db.example.com").href;
     for (const path of ["/shop", `/shop/${ITEM_SLUG}`]) {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status(), path).toBe(307);

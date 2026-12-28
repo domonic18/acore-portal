@@ -11,7 +11,7 @@ import {
  * 全站顶层跳转(低调模式,2026-12-23)判定纯函数:
  * 后台 /admin、登录相关页与跨站 SSO 授权入口硬编码免跳;其余按可配置白名单(整段前缀)放行。
  */
-const DB = "https://db.lokta.cn/";
+const DB = "https://db.example.com/";
 const ON = { redirectUrl: DB, allow: parsePathPrefixes(DEFAULT_SITE_REDIRECT_ALLOW.join("\n")) };
 
 describe("parsePathPrefixes", () => {
@@ -111,11 +111,11 @@ describe("resolveTopLevelRedirect", () => {
     expect(resolveTopLevelRedirect("/forum", site)).toBe(DB);
   });
 
-  it("低调默认值:跳数据库站 + 默认白名单(配置不可用时的闸门形态)", () => {
-    expect(LOW_PROFILE_SITE_REDIRECT.redirectUrl).toBe("https://db.lokta.cn");
+  it("低调默认值:不出站(空跳转目标)+ 默认白名单(配置不可用时的闸门形态)", () => {
+    expect(LOW_PROFILE_SITE_REDIRECT.redirectUrl).toBe("");
+    expect(LOW_PROFILE_SITE_REDIRECT.wowdbBaseUrl).toBe("");
+    // 空跳转目标 ⇒ 闸门整体不生效(普通页面放行)
     expect(resolveTopLevelRedirect("/forum", LOW_PROFILE_SITE_REDIRECT)).toBeNull();
-    expect(resolveTopLevelRedirect("/hd-client", LOW_PROFILE_SITE_REDIRECT)).toBe(
-      LOW_PROFILE_SITE_REDIRECT.redirectUrl,
-    );
+    expect(resolveTopLevelRedirect("/hd-client", LOW_PROFILE_SITE_REDIRECT)).toBeNull();
   });
 });

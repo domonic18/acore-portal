@@ -17,9 +17,14 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-const DB = "https://db.lokta.cn/";
-const ON = { redirectUrl: DB, allow: ["/forum", "/news", "/post", "/account"] };
-const OFF = { redirectUrl: "", allow: ON.allow };
+const DB = "https://db.example.com/";
+// 商城用户组门的出站落点来自配置里的 wowdb 接入地址(未接入=不外跳)
+const ON = {
+  redirectUrl: DB,
+  allow: ["/forum", "/news", "/post", "/account"],
+  wowdbBaseUrl: DB,
+};
+const OFF = { redirectUrl: "", allow: ON.allow, wowdbBaseUrl: DB };
 
 /** NextResponse.next({ request: { headers } }) 把请求头透传为 x-middleware-request-<name> 响应头 */
 function stamped(res: NextResponse, name: string): string | null {

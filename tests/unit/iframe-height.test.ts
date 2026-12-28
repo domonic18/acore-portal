@@ -71,8 +71,8 @@ describe("clampIframeHeight", () => {
 
 describe("resolveIframeOrigin", () => {
   it("取绝对 URL 的源站", () => {
-    expect(resolveIframeOrigin("https://rank.lokta.cn/hardcore")).toBe(
-      "https://rank.lokta.cn",
+    expect(resolveIframeOrigin("https://rank.example.com/hardcore")).toBe(
+      "https://rank.example.com",
     );
   });
 
@@ -85,13 +85,13 @@ describe("isMessageFromIframe", () => {
   const contentWindow = { name: "frame" };
   const iframe = {
     contentWindow,
-    src: "https://rank.lokta.cn/hardcore",
+    src: "https://rank.example.com/hardcore",
   };
 
   it("源窗口与源站都对得上才认", () => {
     expect(
       isMessageFromIframe(
-        { source: contentWindow, origin: "https://rank.lokta.cn" },
+        { source: contentWindow, origin: "https://rank.example.com" },
         iframe,
       ),
     ).toBe(true);
@@ -100,7 +100,7 @@ describe("isMessageFromIframe", () => {
   it("源窗口对不上直接拒", () => {
     expect(
       isMessageFromIframe(
-        { source: { name: "other" }, origin: "https://rank.lokta.cn" },
+        { source: { name: "other" }, origin: "https://rank.example.com" },
         iframe,
       ),
     ).toBe(false);
@@ -118,7 +118,7 @@ describe("isMessageFromIframe", () => {
   it("iframe 未加载(contentWindow 为空)一律拒", () => {
     expect(
       isMessageFromIframe(
-        { source: null, origin: "https://rank.lokta.cn" },
+        { source: null, origin: "https://rank.example.com" },
         { contentWindow: null, src: iframe.src },
       ),
     ).toBe(false);
@@ -197,7 +197,7 @@ describe("isIframeNavigated", () => {
   it("已导航到目标页 → 视为就绪", () => {
     expect(
       isIframeNavigated({
-        contentWindow: { location: { href: "https://rank.lokta.cn/achievement" } },
+        contentWindow: { location: { href: "https://rank.example.com/achievement" } },
       }),
     ).toBe(true);
   });

@@ -6,20 +6,29 @@ import { GET as wowdbSuggest } from "@/app/api/wowdb/suggest/route";
 import { SEARCH_MAX_QUERY_LENGTH, SEARCH_MIN_QUERY_LENGTH } from "@/constants/search";
 import { searchSuggestIpKey } from "@/constants/security";
 
-const { throttleMock, getClientIpMock, suggestSiteMock, suggestWowdbMock, sessionMock } =
-  vi.hoisted(() => ({
-    throttleMock: vi.fn(),
-    getClientIpMock: vi.fn(),
-    suggestSiteMock: vi.fn(),
-    suggestWowdbMock: vi.fn(),
-    sessionMock: vi.fn(),
-  }));
+const {
+  throttleMock,
+  getClientIpMock,
+  suggestSiteMock,
+  suggestWowdbMock,
+  sessionMock,
+  getWowdbConfigMock,
+} = vi.hoisted(() => ({
+  throttleMock: vi.fn(),
+  getClientIpMock: vi.fn(),
+  suggestSiteMock: vi.fn(),
+  suggestWowdbMock: vi.fn(),
+  sessionMock: vi.fn(),
+  getWowdbConfigMock: vi.fn(),
+}));
 
 vi.mock("@/server/services/shared/client-ip", () => ({ getClientIp: getClientIpMock }));
 vi.mock("@/server/services/shared/ip-throttle", () => ({ throttleByClientIp: throttleMock }));
 vi.mock("@/server/services/search", () => ({ suggestSite: suggestSiteMock }));
 vi.mock("@/server/services/search/wowdb", () => ({ suggestWowdb: suggestWowdbMock }));
 vi.mock("@/server/session-guard", () => ({ getApiSession: sessionMock }));
+// 游戏数据库站接入与否来自配置(未接入 ⇒ 联想端点 404)
+vi.mock("@/lib/config", () => ({ getWowdbConfig: getWowdbConfigMock }));
 
 type Route = (req: NextRequest) => Promise<Response>;
 
@@ -37,6 +46,11 @@ beforeEach(() => {
   suggestSiteMock.mockResolvedValue([]);
   suggestWowdbMock.mockResolvedValue([]);
   sessionMock.mockResolvedValue(null);
+  getWowdbConfigMock.mockResolvedValue({
+    baseUrl: "https://db.example.com",
+    iconBaseUrl: "",
+    tooltip: false,
+  });
 });
 
 afterEach(() => vi.resetAllMocks());
@@ -132,6 +146,13 @@ describe("/api/search/suggest(站内联想)", () => {
 });
 
 describe("/api/wowdb/suggest(游戏数据库联想代理)", () => {
+  it("未接入该站(配置缺 wowdb)⇒ 404(端点不存在,不返回空列表)", async () => {
+    getWowdbConfigMock.mockResolvedValue(undefined);
+    const res = await call(wowdbSuggest, "/api/wowdb/suggest", "?q=风剑");
+    expect(res.status).toBe(404);
+    expect(suggestWowdbMock).not.toHaveBeenCalled();
+  });
+
   it("200 返回 { suggestions }", async () => {
     const suggestions = [
       {

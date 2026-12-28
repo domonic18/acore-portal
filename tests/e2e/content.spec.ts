@@ -637,7 +637,7 @@ test.describe("首页四区块(T027)", () => {
     ).toHaveAttribute("width", "800");
   });
 
-  test("版心对齐 lokta.cn:1920 下内容 1140px 居中,两侧露出页面背景", async ({ page }) => {
+  test("版心对齐 example.com:1920 下内容 1140px 居中,两侧露出页面背景", async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/");
     const box = await page.locator("main.container-site").boundingBox();

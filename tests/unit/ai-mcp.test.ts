@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildAiMcpPresets } from "@/server/services/shared/ai-mcp/presets";
 
 import {
-  AI_MCP_PRESETS,
   AI_MCP_TIMEOUT_SEC_DEFAULT,
   AI_MCP_TIMEOUT_SEC_MAX,
   AI_MCP_TIMEOUT_SEC_MIN,
@@ -23,7 +23,7 @@ import {
 const VALID = {
   name: "游戏数据库",
   description: "3.3.5a 游戏数据库",
-  url: "https://db.lokta.cn/api/mcp",
+  url: "https://db.example.com/api/mcp",
   authToken: "acwdb_mcp_x",
   toolPrefix: "wowdb",
   allowedTools: ["get_item", "list_items"],
@@ -33,11 +33,11 @@ const VALID = {
 
 describe("isAllowedMcpUrl", () => {
   it.each([
-    ["https://db.lokta.cn/api/mcp", true],
+    ["https://db.example.com/api/mcp", true],
     ["http://localhost:3000/mcp", true],
     ["http://127.0.0.1:3000/mcp", true],
-    ["http://db.lokta.cn/api/mcp", false],
-    ["ftp://db.lokta.cn/mcp", false],
+    ["http://db.example.com/api/mcp", false],
+    ["ftp://db.example.com/mcp", false],
     ["not-a-url", false],
   ])("当地址为 %s 时应判定准入 = %s", (raw, expected) => {
     expect(isAllowedMcpUrl(raw)).toBe(expected);
@@ -129,8 +129,34 @@ describe("classifyMcpError", () => {
   });
 });
 
-describe("AI_MCP_PRESETS", () => {
-  it("当预设常量形状变化时应仍满足准入与命名约束(url https、前缀 / 工具名合规、无重名)", () => {
+describe("外部 MCP 服务预设(地址来自配置)", () => {
+  const configMock = vi.hoisted(() => vi.fn());
+  vi.mock("@/lib/config", () => ({ getConfig: configMock }));
+  beforeEach(() => {
+    configMock.mockResolvedValue({
+      tools: { rankBase: "https://rank.example.com", dkpUrl: "https://dkp.example.com" },
+      wowdb: undefined,
+    });
+  });
+
+  it("未接入游戏数据库站 ⇒ 只产出排行站预设;地址取 tools.rankBase", async () => {
+    const presets = await buildAiMcpPresets();
+    expect(presets.map((p) => p.key)).toEqual(["ranking"]);
+    expect(presets[0]?.url).toBe("https://rank.example.com/api/mcp");
+  });
+
+  it("接入游戏数据库站 ⇒ 追加该站预设(url 取 wowdb.baseUrl)", async () => {
+    configMock.mockResolvedValue({
+      tools: { rankBase: "https://rank.example.com", dkpUrl: "https://dkp.example.com" },
+      wowdb: { baseUrl: "https://db.example.com", iconBaseUrl: "", tooltip: false },
+    });
+    const presets = await buildAiMcpPresets();
+    const wowdb = presets.find((p) => p.key === "wowdb");
+    expect(wowdb?.url).toBe("https://db.example.com/api/mcp");
+  });
+
+  it("当预设形状变化时应仍满足准入与命名约束(url https、前缀 / 工具名合规、无重名)", async () => {
+    const AI_MCP_PRESETS = await buildAiMcpPresets();
     for (const preset of AI_MCP_PRESETS) {
       expect(isAllowedMcpUrl(preset.url)).toBe(true);
       expect(preset.toolPrefix).toMatch(AI_MCP_TOOL_PREFIX_RE);
@@ -141,17 +167,18 @@ describe("AI_MCP_PRESETS", () => {
     }
   });
 
-  it("当预设增多时应保持 key 与工具前缀唯一(前缀重名 = 暴露给模型的工具名冲突,后加载者被跳过)", () => {
+  it("当预设增多时应保持 key 与工具前缀唯一(前缀重名 = 暴露给模型的工具名冲突,后加载者被跳过)", async () => {
+    const AI_MCP_PRESETS = await buildAiMcpPresets();
     const keys = AI_MCP_PRESETS.map((p) => p.key);
     const prefixes = AI_MCP_PRESETS.map((p) => p.toolPrefix);
     expect(new Set(keys).size).toBe(keys.length);
     expect(new Set(prefixes).size).toBe(prefixes.length);
   });
 
-  it("当 ranking 预设存在时其工具面不应含封禁名单(服务端有意不暴露)", () => {
-    const ranking = AI_MCP_PRESETS.find((p) => p.key === "ranking");
+  it("当 ranking 预设存在时其工具面不应含封禁名单(服务端有意不暴露)", async () => {
+    const ranking = (await buildAiMcpPresets()).find((p) => p.key === "ranking");
     expect(ranking).toBeDefined();
-    expect(ranking?.url).toBe("https://rank.lokta.cn/api/mcp");
+    expect(ranking?.url).toBe("https://rank.example.com/api/mcp");
     expect(ranking?.toolPrefix).toBe("rank");
     expect(ranking?.allowedTools.length).toBeGreaterThan(0);
     expect(ranking?.allowedTools.join(",")).not.toMatch(/ban/i);

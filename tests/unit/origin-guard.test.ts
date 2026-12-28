@@ -16,7 +16,7 @@ function headers(init: Record<string, string>): Headers {
 
 describe("normalizeOrigin", () => {
   it("取 http/https 绝对来源的 origin", () => {
-    expect(normalizeOrigin("https://lokta.cn/login?a=1")).toBe("https://lokta.cn");
+    expect(normalizeOrigin("https://example.com/login?a=1")).toBe("https://example.com");
     expect(normalizeOrigin("http://localhost:9000")).toBe("http://localhost:9000");
   });
 
@@ -32,16 +32,16 @@ describe("collectAllowedOrigins", () => {
   it("含 Host 的 http/https 两种协议 + 后台配置的站点地址", () => {
     const allowed = collectAllowedOrigins(
       headers({ host: "dev.17aitech.com" }),
-      "https://lokta.cn",
+      "https://example.com",
     );
     expect(allowed).toContain("http://dev.17aitech.com");
     expect(allowed).toContain("https://dev.17aitech.com");
-    expect(allowed).toContain("https://lokta.cn");
+    expect(allowed).toContain("https://example.com");
   });
 
   it("Host 缺失时只剩配置地址", () => {
-    const allowed = collectAllowedOrigins(headers({}), "https://lokta.cn");
-    expect(allowed).toEqual(["https://lokta.cn"]);
+    const allowed = collectAllowedOrigins(headers({}), "https://example.com");
+    expect(allowed).toEqual(["https://example.com"]);
   });
 
   it("配置地址非法时只留 Host", () => {
@@ -66,30 +66,30 @@ describe("isSameOriginRequest", () => {
   });
 
   it("跨源 Origin → 拒绝", () => {
-    const h = headers({ host: "lokta.cn", origin: "https://evil.example" });
-    expect(isSameOriginRequest(h, "https://lokta.cn")).toBe(false);
+    const h = headers({ host: "example.com", origin: "https://evil.example" });
+    expect(isSameOriginRequest(h, "https://example.com")).toBe(false);
   });
 
   it("Origin 非法但 Referer 同源 → 放行", () => {
     const h = headers({
-      host: "lokta.cn",
+      host: "example.com",
       origin: "null",
-      referer: "https://lokta.cn/login",
+      referer: "https://example.com/login",
     });
-    expect(isSameOriginRequest(h, "https://lokta.cn")).toBe(true);
+    expect(isSameOriginRequest(h, "https://example.com")).toBe(true);
   });
 
   it("Origin 跨源但 Referer 同源 → 拒绝(以 Origin 为准)", () => {
     const h = headers({
-      host: "lokta.cn",
+      host: "example.com",
       origin: "https://evil.example",
-      referer: "https://lokta.cn/login",
+      referer: "https://example.com/login",
     });
-    expect(isSameOriginRequest(h, "https://lokta.cn")).toBe(false);
+    expect(isSameOriginRequest(h, "https://example.com")).toBe(false);
   });
 
   it("跨源 Referer(无 Origin)→ 拒绝", () => {
-    const h = headers({ host: "lokta.cn", referer: "https://evil.example/x" });
-    expect(isSameOriginRequest(h, "https://lokta.cn")).toBe(false);
+    const h = headers({ host: "example.com", referer: "https://evil.example/x" });
+    expect(isSameOriginRequest(h, "https://example.com")).toBe(false);
   });
 });

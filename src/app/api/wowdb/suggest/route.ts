@@ -9,6 +9,7 @@ import {
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/constants/search";
 import { searchSuggestIpKey } from "@/constants/security";
+import { getWowdbConfig } from "@/lib/config";
 
 /**
  * 游戏数据库联想代理(首页搜索条下拉的「游戏数据库」分组):db.{主域} 的
@@ -30,6 +31,10 @@ export async function GET(req: NextRequest) {
       `参数错误:q(需 ${SEARCH_MIN_QUERY_LENGTH}~${SEARCH_MAX_QUERY_LENGTH} 字符)`,
     );
   }
+
+  // 未接入该站 ⇒ 端点不存在(与「没有这个功能」一致,而不是返回空列表)
+  const wowdb = await getWowdbConfig().catch(() => undefined);
+  if (!wowdb) return apiError(404, "NOT_FOUND", "游戏数据库站未接入。");
 
   const ip = await getClientIp(req);
   const gate = await throttleByClientIp({

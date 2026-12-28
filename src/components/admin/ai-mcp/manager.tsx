@@ -10,12 +10,20 @@ import { Switch } from "@/components/ui/switch";
 import { Table, Td, Th, THead, Tr } from "@/components/ui/table";
 import { errorMessage, requestJson } from "@/lib/api-client";
 import type { AiMcpServerAdminView, McpProbeResult } from "@/lib/ai-mcp-types";
+import type { AiMcpPreset } from "@/constants/ai-mcp";
 
 /**
  * 外部 MCP 服务管理台(照 AI 模型管理形态):条目表折叠行 + 展开编辑,新增自动展开;
  * 写操作后 router.refresh()。
  */
-export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView[] }) {
+export function AiMcpServersManager({
+  servers,
+  presets,
+}: {
+  servers: AiMcpServerAdminView[];
+  /** 预设条目(服务端按配置生成:地址不写死,未接入的站不出现) */
+  presets: readonly AiMcpPreset[];
+}) {
   const [expanded, setExpanded] = useState<number | "new" | null>(null);
 
   return (
@@ -33,11 +41,11 @@ export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView
         </Button>
       </div>
 
-      {expanded === "new" && <ServerForm onDone={() => setExpanded(null)} />}
+      {expanded === "new" && <ServerForm presets={presets} onDone={() => setExpanded(null)} />}
 
       {servers.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-ui text-faint-foreground">
-          还没有 MCP 服务条目:点「新增条目」登记第一个服务(如 db.lokta.cn 游戏数据库)。
+          还没有 MCP 服务条目:点「新增条目」登记第一个服务。
         </p>
       ) : (
         <Table minWidth="min-w-[920px]">
@@ -55,6 +63,7 @@ export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView
           <tbody>
             {servers.map((s) => (
               <ServerRow
+                presets={presets}
                 key={s.id}
                 server={s}
                 expanded={expanded === s.id}
@@ -70,10 +79,13 @@ export function AiMcpServersManager({ servers }: { servers: AiMcpServerAdminView
 
 function ServerRow({
   server,
+  presets,
   expanded,
   onExpand,
 }: {
   server: AiMcpServerAdminView;
+  /** 预设条目(服务端按配置生成) */
+  presets: readonly AiMcpPreset[];
   expanded: boolean;
   onExpand: (open: boolean) => void;
 }) {
@@ -195,7 +207,7 @@ function ServerRow({
       {expanded && (
         <Tr className="bg-background/60">
           <Td colSpan={7}>
-            <ServerForm server={server} onDone={() => onExpand(false)} />
+            <ServerForm server={server} presets={presets} onDone={() => onExpand(false)} />
           </Td>
         </Tr>
       )}

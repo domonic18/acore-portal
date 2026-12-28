@@ -4,7 +4,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  * 首页通栏搜索条 E2E(2026-12-21 B 版连体搜索钮):
  * 联想下拉双分组(游戏数据库 / 站内)与底部双行动、键盘选择 + Esc / 外点关闭、
  * 回车 = 原生 GET /search、示例问题 chips 与「问小塔」直发抽屉、快捷入口外链。
- * 联想两端点用 route fixture 拦截(不依赖 db.lokta.cn 外网与 FULLTEXT 数据);
+ * 联想两端点用 route fixture 拦截(不依赖 db.example.com 外网与 FULLTEXT 数据);
  * 直发用例为游客态:拦截 stream 请求体断言「消息进入会话」后放行真 401 横幅
  * (不断言 AI 回复——回答链路由 assistant.spec 覆盖)。
  */
@@ -103,20 +103,20 @@ test.describe("首页搜索条(联想下拉)", () => {
     expect(seen).toEqual([`/api/search/suggest?q=${Q}`, `/api/wowdb/suggest?q=${Q}`]);
 
     // 双分组组头(标题 + 右侧说明)
-    await expect(dropdown(page).getByText("db.lokta.cn", { exact: true })).toBeVisible();
+    await expect(dropdown(page).getByText("db.example.com", { exact: true })).toBeVisible();
     await expect(dropdown(page).getByText("攻略 · 说明 · 商品 · 论坛")).toBeVisible();
     const wowdbItems = page.getByTestId("home-search-wowdb-item");
     await expect(wowdbItems).toHaveCount(2);
-    // 有图标:assets.lokta.cn 固定域名;品质色按游戏数据内联
+    // 有图标:assets.example.com 固定域名;品质色按游戏数据内联
     await expect(wowdbItems.nth(0).locator("img")).toHaveAttribute(
       "src",
-      "https://assets.lokta.cn/wowdb/icons/inv_sword_39.webp",
+      "https://assets.example.com/wowdb/icons/inv_sword_39.webp",
     );
     // 无图标:本地占位,不发外网请求
     await expect(wowdbItems.nth(1).locator("img")).toHaveCount(0);
     await expect(wowdbItems.nth(1).locator("svg")).toBeVisible();
-    await expect(wowdbItems.nth(0)).toHaveAttribute("href", "https://db.lokta.cn/item/19019");
-    await expect(wowdbItems.nth(1)).toHaveAttribute("href", "https://db.lokta.cn/npc/1234");
+    await expect(wowdbItems.nth(0)).toHaveAttribute("href", "https://db.example.com/item/19019");
+    await expect(wowdbItems.nth(1)).toHaveAttribute("href", "https://db.example.com/npc/1234");
 
     const siteItems = page.getByTestId("home-search-site-item");
     await expect(siteItems).toHaveCount(2);
@@ -126,7 +126,7 @@ test.describe("首页搜索条(联想下拉)", () => {
 
     // 底部双行动:去数据库搜索 ↗(新窗口)/ 问小塔(直发)
     const wowdbAll = page.getByTestId("home-search-wowdb-all");
-    await expect(wowdbAll).toHaveAttribute("href", `https://db.lokta.cn/search?q=${encodeURIComponent(Q)}`);
+    await expect(wowdbAll).toHaveAttribute("href", `https://db.example.com/search?q=${encodeURIComponent(Q)}`);
     await expect(wowdbAll).toHaveAttribute("target", "_blank");
     await expect(page.getByTestId("home-search-ask")).toHaveText(`问小塔:「${Q}」`);
   });
@@ -213,10 +213,10 @@ test.describe("首页搜索条(问小塔直发,游客态)", () => {
 });
 
 test.describe("首页快捷入口「游戏数据库」外链", () => {
-  test("与页头导航同源常量:新标签打开 db.lokta.cn,带 ↗ 角标", async ({ page }) => {
+  test("与页头导航同源常量:新标签打开 db.example.com,带 ↗ 角标", async ({ page }) => {
     await page.goto("/");
     const link = page.getByRole("link", { name: /游戏数据库/ }).first();
-    await expect(link).toHaveAttribute("href", "https://db.lokta.cn");
+    await expect(link).toHaveAttribute("href", "https://db.example.com");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });

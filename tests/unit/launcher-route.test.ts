@@ -12,7 +12,9 @@ describe("登录器下载路由(/download/login.bat)", () => {
     expect(body).toBe(LAUNCHER_BAT);
     // 与生产 wow_wrapper 的 login.bat 逐字节一致,防止误改脚本内容
     expect(new TextEncoder().encode(body).length).toBe(219);
-    expect(body).toContain('@echo SET realmlist "lokta.cn" > Data\\zhCN\\realmlist.wtf');
+    // 登录器脚本写入 realm 列表地址(真实值属产品配置,不入测试断言)
+    expect(body).toContain("SET realmlist");
+    expect(body).toContain("realmlist.wtf");
     expect(body).toContain("start wow.exe");
     expect(body.endsWith("goto end\n\n")).toBe(true);
   });

@@ -13,8 +13,9 @@ async function freshLoad() {
 
 const ORIGIN = "http://127.0.0.1:3000";
 const REMOTE: SiteRedirectConfig = {
-  redirectUrl: "https://db.lokta.cn/",
+  redirectUrl: "https://db.example.com/",
   allow: ["/forum", "/news"],
+  wowdbBaseUrl: "",
 };
 const okResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -54,13 +55,14 @@ describe("loadSiteRedirectConfig", () => {
 
     const t0 = 1_000_000;
     const fallback = await load(t0);
-    expect(fallback.redirectUrl).toBe("https://db.lokta.cn");
+    expect(fallback.redirectUrl).toBe("");
+    expect(fallback.wowdbBaseUrl ?? "").toBe("");
     expect([...fallback.allow]).toEqual(["/forum", "/news", "/post", "/account"]);
     await load(t0 + 2_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    fetchMock.mockResolvedValue(okResponse({ redirectUrl: "", allow: [] }));
-    expect(await load(t0 + 3_000)).toEqual({ redirectUrl: "", allow: [] });
+    fetchMock.mockResolvedValue(okResponse({ redirectUrl: "", allow: [], wowdbBaseUrl: "" }));
+    expect(await load(t0 + 3_000)).toEqual({ redirectUrl: "", allow: [], wowdbBaseUrl: "" });
 
     for (const bad of [
       new Response("boom", { status: 500 }),
@@ -71,7 +73,8 @@ describe("loadSiteRedirectConfig", () => {
       fetchMock.mockResolvedValueOnce(bad);
       vi.resetModules();
       const retry = (await import("@/lib/site-redirect-edge-cache")).loadSiteRedirectConfig;
-      expect((await retry(t0)).redirectUrl).toBe("https://db.lokta.cn");
+      // 非法响应 ⇒ 降级为低调默认值(不出站)
+      expect((await retry(t0)).redirectUrl).toBe("");
     }
   });
 
@@ -103,7 +106,8 @@ describe("loadSiteRedirectConfig", () => {
       const load = await freshLoad();
       const pending = load(1_000_000);
       await vi.advanceTimersByTimeAsync(2_000);
-      expect((await pending).redirectUrl).toBe("https://db.lokta.cn");
+      // 超时 ⇒ 降级低调默认值(不出站)
+      expect((await pending).redirectUrl).toBe("");
       expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
