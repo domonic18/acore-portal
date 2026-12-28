@@ -157,6 +157,34 @@ services:
           memory: 512M
     restart: "no"
 
+  # 排行榜子站(独立仓库 acore-ranking 的镜像;独立服务形态,默认不起——需 profiles 显式启用):
+  #   docker compose --env-file .env.prod -f docker-compose.prod.yml --profile ranking up -d ranking
+  # env 一律经 RANKING_* 前缀注入(避免与门户同名键串味);DB_URL 指向游戏库(隧道可达),
+  # REDIS_URL 用独立库号;TOP_LEVEL_REDIRECT_URL 置空=不做顶层跳转(其缺省值是数据库站地址,
+  # 独立部署必须显式清空);令牌只存 SHA-256 哈希(未配置=对应端点关闭)。
+  ranking:
+    image: ${RANKING_IMAGE:?启用 ranking profile 时必填}
+    profiles: ["ranking"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "9000"
+      # 小内存机压堆(与门户同口径)
+      NODE_OPTIONS: ${RANKING_NODE_OPTIONS:---max-old-space-size=160}
+      DB_URL: ${RANKING_DB_URL:?启用 ranking profile 时必填}
+      REDIS_URL: ${RANKING_REDIS_URL:-redis://redis:6379/2}
+      TOP_LEVEL_REDIRECT_URL: ${RANKING_TOP_LEVEL_REDIRECT_URL:-}
+      ALLOWED_ORIGINS: ${RANKING_ALLOWED_ORIGINS:-*}
+      MCP_TOKEN_SHA256: ${RANKING_MCP_TOKEN_SHA256:-}
+      TRAFFIC_EXPORT_TOKEN_SHA256: ${RANKING_TRAFFIC_TOKEN_SHA256:-}
+    ports:
+      - "127.0.0.1:9000:9000" # 运维直连排查口;公网入口只有 caddy
+    deploy:
+      resources:
+        limits:
+          memory: ${RANKING_MEMORY_LIMIT:-256M}
+    logging: *logging
+
   # 游戏通道 TCP 代理(stream 层)。玩家客户端直连主域(SITE_DOMAIN)的 3724(登录认证)与
   # :8086(角色数据),由这里转发到上游游戏服务——这段能力原在老 WordPress 栈的 nginx 里,
   # 2026-11-14 换栈时随老栈下线,导致玩家登录全部失败。
@@ -198,6 +226,9 @@ services:
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,主域名如 example.com}
       ACME_EMAIL: ${ACME_EMAIL:-admin@lokta.cn} # Let's Encrypt 到期提醒邮箱
+      # 排行榜子站域名(缺省=不可解析的 http 地址:不触发 ACME、不签无用证书);
+      # 部署了排行榜子站才设为真实域名(如 https://rank.example.com)
+      RANK_DOMAIN: ${RANK_DOMAIN:-http://ranking-not-deployed.invalid}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../workspace/caddy-data:/data # 证书与 ACME 账号,必须持久化(否则每次重建重签)
