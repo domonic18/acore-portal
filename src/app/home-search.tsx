@@ -212,7 +212,7 @@ export function HomeSearch({
           >
             {suggestions.length > 0 && (
               <>
-                <SectionHead title="游戏数据库" aside={wowdb?.baseUrl ?? ""} />
+                <SectionHead title="游戏数据库" aside={wowdb ? new URL(wowdb.baseUrl).host : ""} />
                 <ul data-testid="home-search-wowdb">
                   {suggestions.map((s, i) => (
                     <li
