@@ -2,8 +2,8 @@
 /**
  * 首页通栏搜索条(2026-12-21 用户定稿 B 版:连体搜索钮 + 示例问题 chips 直发);回车 / 点「搜索」
  * = 原生 GET /search?q=(AI 态即问小塔、降级态为关键词列表);联想下拉双分组并行:游戏数据库
- * (/api/wowdb/suggest 代理,新标签开 db.{主域} 详情)+ 站内(/api/search/suggest),任一路
- * 空/失败只隐藏该组;底部双行动 = 去数据库搜索 ↗ / 问小塔:「q」直发(openAssistant 桥);
+ * (游戏数据库分组由配置决定:未接入该站则不请求、不出现该组与「去数据库搜索」行动行)
+ * + 站内(/api/search/suggest),任一路空/失败只隐藏该组;底部行动 = 问小塔:「q」直发(openAssistant 桥);
  * 条目链接 data-wowdb=off 退出 embed SDK(自绘图标);debounce 300ms、最小 2 字符、AbortController
  * 取消过期请求、IME 合成期不打针;键盘 ↑↓ 选择 + Enter 选中(无选中即提交表单)+ Esc / 外点关闭;combobox aria
  */
@@ -22,9 +22,7 @@ import {
 } from "@/constants/search";
 import { ITEM_QUALITY_COLOR } from "@/constants/shop";
 import {
-  WOWDB_BASE_URL,
   WOWDB_ENTITY_LABEL,
-  WOWDB_ICON_BASE_URL,
   WOWDB_SDK_OPT_OUT,
   wowdbEntityUrl,
   type WowdbSuggestion,
@@ -34,13 +32,22 @@ const DEBOUNCE_MS = 300;
 
 const OPTION_ID = (i: number) => `home-search-opt-${i}`;
 
-export function HomeSearch(): React.ReactElement {
+/**
+ * 搜索条。wowdb 段(游戏数据库联想 + 「去数据库搜索」)由**配置**决定:
+ * 传入 wowdb = 接入了该站(地址来自 system_config);缺省 = 未接入 ⇒ 不请求该接口、
+ * 不出现该分组与该行动行。
+ */
+export function HomeSearch({
+  wowdb,
+}: {
+  wowdb?: { baseUrl: string; iconBaseUrl?: string };
+}): React.ReactElement {
   const router = useRouter();
   const rootRef = useRef<HTMLElement>(null);
 
   const [value, setValue] = useState("");
   const [composing, setComposing] = useState(false);
-  const [wowdb, setWowdb] = useState<WowdbSuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<WowdbSuggestion[]>([]);
   const [site, setSite] = useState<SearchHit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<number | null>(null);
@@ -61,7 +68,7 @@ export function HomeSearch(): React.ReactElement {
     setActive(null);
     if (composing || q.length < SEARCH_MIN_QUERY_LENGTH) {
       dismissedQRef.current = null;
-      setWowdb([]);
+      setSuggestions([]);
       setSite([]);
       setOpen(false);
       return;
@@ -72,20 +79,23 @@ export function HomeSearch(): React.ReactElement {
         fetch(`/api/search/suggest?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
           .then((r) => (r.ok ? r.json() : { hits: [] }))
           .then((d: { hits?: SearchHit[] }) => d.hits ?? []),
-        fetch(`/api/wowdb/suggest?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
-          .then((r) => (r.ok ? r.json() : { suggestions: [] }))
-          .then((d: { suggestions?: WowdbSuggestion[] }) => d.suggestions ?? []),
+        // 未接入该站 ⇒ 不发这个请求
+        wowdb
+          ? fetch(`/api/wowdb/suggest?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+              .then((r) => (r.ok ? r.json() : { suggestions: [] }))
+              .then((d: { suggestions?: WowdbSuggestion[] }) => d.suggestions ?? [])
+          : Promise.resolve([] as WowdbSuggestion[]),
       ]);
       if (ctrl.signal.aborted) return;
       setSite(siteRes.status === "fulfilled" ? siteRes.value : []);
-      setWowdb(wowdbRes.status === "fulfilled" ? wowdbRes.value : []);
+      setSuggestions(wowdbRes.status === "fulfilled" ? wowdbRes.value : []);
       setOpen(dismissedQRef.current !== q);
     }, DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [q, composing]);
+  }, [q, composing, wowdb]);
 
   // 外点关闭(Esc 在 onKeyDown 内处理)
   useEffect(() => {
@@ -104,13 +114,13 @@ export function HomeSearch(): React.ReactElement {
   }, [active]);
 
   const go = (index: number) => {
-    const s = wowdb[index];
+    const s = suggestions[index];
     if (s) {
-      const url = wowdbEntityUrl(s.entityType, s.entityId);
+      const url = wowdb ? wowdbEntityUrl(wowdb.baseUrl, s.entityType, s.entityId) : null;
       if (url) window.open(url, "_blank", "noopener,noreferrer");
       return;
     }
-    const hit = site[index - wowdb.length];
+    const hit = site[index - suggestions.length];
     if (hit) router.push(hit.url);
   };
 
@@ -120,7 +130,7 @@ export function HomeSearch(): React.ReactElement {
       return;
     }
     if (!open) return;
-    const total = wowdb.length + site.length;
+    const total = suggestions.length + site.length;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setActive((prev) => {
@@ -135,7 +145,7 @@ export function HomeSearch(): React.ReactElement {
     }
   };
 
-  const hasGroups = wowdb.length > 0 || site.length > 0;
+  const hasGroups = suggestions.length > 0 || site.length > 0;
 
   return (
     <section
@@ -200,11 +210,11 @@ export function HomeSearch(): React.ReactElement {
             className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,640px)] overflow-y-auto rounded-[14px] border border-line-strong bg-panel-strong shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)]"
             data-testid="home-search-dropdown"
           >
-            {wowdb.length > 0 && (
+            {suggestions.length > 0 && (
               <>
-                <SectionHead title="游戏数据库" aside="db.portal.example" />
+                <SectionHead title="游戏数据库" aside={wowdb?.baseUrl ?? ""} />
                 <ul data-testid="home-search-wowdb">
-                  {wowdb.map((s, i) => (
+                  {suggestions.map((s, i) => (
                     <li
                       key={`${s.entityType}:${s.entityId}`}
                       role="option"
@@ -212,7 +222,11 @@ export function HomeSearch(): React.ReactElement {
                       id={OPTION_ID(i)}
                     >
                       <a
-                        href={wowdbEntityUrl(s.entityType, s.entityId) ?? WOWDB_BASE_URL}
+                        href={
+                          wowdb
+                            ? (wowdbEntityUrl(wowdb.baseUrl, s.entityType, s.entityId) ?? wowdb.baseUrl)
+                            : "#"
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         data-wowdb={WOWDB_SDK_OPT_OUT}
@@ -223,7 +237,7 @@ export function HomeSearch(): React.ReactElement {
                           // 图标走 assets.{主域} 固定域名(前台封面同口径:原生 img)
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={`${WOWDB_ICON_BASE_URL}/${s.icon}.webp`}
+                            src={`${wowdb?.iconBaseUrl ?? ""}/${s.icon}.webp`}
                             alt=""
                             width={36}
                             height={36}
@@ -262,11 +276,11 @@ export function HomeSearch(): React.ReactElement {
             )}
 
             {site.length > 0 && (
-              <div className={wowdb.length > 0 ? "mt-2 border-t border-line" : ""}>
+              <div className={suggestions.length > 0 ? "mt-2 border-t border-line" : ""}>
                 <SectionHead title="站内" aside="攻略 · 说明 · 商品 · 论坛" />
                 <ul data-testid="home-search-site">
                   {site.map((h, i) => {
-                    const idx = wowdb.length + i;
+                    const idx = suggestions.length + i;
                     return (
                       <li key={h.key} role="option" aria-selected={active === idx} id={OPTION_ID(idx)}>
                         <Link
@@ -294,8 +308,9 @@ export function HomeSearch(): React.ReactElement {
             )}
 
             <div className="mt-2 flex border-t border-line bg-panel-inset max-sm:flex-col">
+              {wowdb ? (
               <a
-                href={`${WOWDB_BASE_URL}/search?q=${encodeURIComponent(q)}`}
+                href={`${wowdb.baseUrl}/search?q=${encodeURIComponent(q)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-3 text-ui font-medium text-highlight hover:bg-panel-hover hover:text-highlight-strong"
@@ -304,6 +319,7 @@ export function HomeSearch(): React.ReactElement {
                 在游戏数据库中搜索「{q}」
                 <ExternalLink className="size-3.5" aria-hidden />
               </a>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {

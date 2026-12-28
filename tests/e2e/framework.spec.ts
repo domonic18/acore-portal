@@ -61,7 +61,7 @@ test.describe("游客菜单(FR-201)", () => {
     );
   });
 
-  test("数据库▾ 首项「游戏数据库」外链 db.portal.example,新标签打开(2026-12-20)", async ({
+  test("数据库▾ 首项「游戏数据库」外链 db.example.com,新标签打开(2026-12-20)", async ({
     page,
   }) => {
     await page.goto("/");
@@ -71,7 +71,7 @@ test.describe("游客菜单(FR-201)", () => {
     await expect(link).toBeHidden();
     await nav.getByText("数据库", { exact: true }).hover();
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "https://db.portal.example");
+    await expect(link).toHaveAttribute("href", "https://db.example.com");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     // 站内工具页四项仍为同标签站内链接
@@ -190,7 +190,7 @@ test.describe("游客菜单(FR-201)", () => {
     await menu.getByTestId("mobile-submenu-toggle-数据库").click();
     const link = menu.getByRole("link", { name: "游戏数据库", exact: true });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "https://db.portal.example");
+    await expect(link).toHaveAttribute("href", "https://db.example.com");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
   });

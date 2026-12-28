@@ -9,7 +9,7 @@ import { MODERATOR_ROLE_VALUES } from "@/constants/roles";
 import { writeAudit } from "@/server/services/shared/audit";
 import { getClientIp } from "@/server/services/shared/client-ip";
 import { canAccessShop } from "@/server/services/shared/user-group";
-import { WOWDB_BASE_URL } from "@/constants/wowdb";
+import { getWowdbConfig } from "@/lib/config";
 
 /**
  * RSC 深校验守卫(middleware 浅校验之外的吊销态兜底,FR-014):
@@ -138,7 +138,11 @@ async function resolveSponsorSession(): Promise<SessionPayload | null> {
 
 export async function requireSponsor(): Promise<SessionPayload> {
   const session = await resolveSponsorSession();
-  if (!session) redirect(WOWDB_BASE_URL);
+  if (!session) {
+    // 落点:接入了游戏数据库站 ⇒ 出站到该站;未接入 ⇒ 站内说明页(不外跳)
+    const wowdb = await getWowdbConfig().catch(() => undefined);
+    redirect(wowdb ? wowdb.baseUrl : "/shop-locked");
+  }
   return session;
 }
 

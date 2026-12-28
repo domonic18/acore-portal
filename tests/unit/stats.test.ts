@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 import {
   ARCHIVE_BROWSER_LABEL,
   ARCHIVE_DEVICE_LABEL,
@@ -65,7 +66,7 @@ describe("isSearchEngineHost", () => {
 
   it("非搜索引擎域名不误判", () => {
     expect(isSearchEngineHost("news.example.com")).toBe(false);
-    expect(isSearchEngineHost("portal.example")).toBe(false);
+    expect(isSearchEngineHost("example.com")).toBe(false);
     expect(isSearchEngineHost("notbaidu.com")).toBe(false);
   });
 });
@@ -199,12 +200,14 @@ describe("parseReferrerSignal", () => {
   });
 
   it("自家站点跳转(旧站域名及子域)→ isSelf,term 丢弃", () => {
-    expect(parseReferrerSignal("https://portal.example/forum/")).toEqual({
-      host: "portal.example",
+    expect(parseReferrerSignal(`https://${LEGACY_SITE_HOSTS[0]}/forum/`)).toEqual({
+      host: LEGACY_SITE_HOSTS[0],
       term: null,
       isSelf: true,
     });
-    expect(parseReferrerSignal("https://www.portal.example/post/x")).toMatchObject({ isSelf: true });
+    expect(parseReferrerSignal(`https://www.${LEGACY_SITE_HOSTS[0]}/post/x`)).toMatchObject({
+      isSelf: true,
+    });
   });
 
   it("非法 URL → direct(host null)", () => {

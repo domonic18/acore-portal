@@ -28,11 +28,12 @@ function loopbackOrigin(): string {
 
 function isSiteRedirectConfig(value: unknown): value is SiteRedirectConfig {
   if (typeof value !== "object" || value === null) return false;
-  const v = value as { redirectUrl?: unknown; allow?: unknown };
+  const v = value as { redirectUrl?: unknown; allow?: unknown; wowdbBaseUrl?: unknown };
   return (
     typeof v.redirectUrl === "string" &&
     Array.isArray(v.allow) &&
-    v.allow.every((item) => typeof item === "string")
+    v.allow.every((item) => typeof item === "string") &&
+    typeof v.wowdbBaseUrl === "string"
   );
 }
 

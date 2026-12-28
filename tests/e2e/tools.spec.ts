@@ -7,7 +7,7 @@ import {
 
 /** E2E 库 globalSetup 未覆写 tools.* 键,服务端取 config.ts 默认值 */
 const BASES = {
-  rankBase: "https://rank.portal.example",
+  rankBase: "https://rank.example.com",
   dkpUrl: "https://webdkp.nfuwow.com",
 };
 
@@ -36,7 +36,7 @@ async function postReportedHeight(page: Page, height: number) {
 async function stubExternalIframes(page: Page) {
   await page.route(
     (url) =>
-      url.hostname === "rank.portal.example" || url.hostname === "webdkp.nfuwow.com",
+      url.hostname === "rank.example.com" || url.hostname === "webdkp.nfuwow.com",
     (route) =>
       route.fulfill({
         status: 200,
@@ -51,7 +51,7 @@ async function stubExternalIframes(page: Page) {
  * 六页自身 200+iframe src 逐行契约+常驻外链按钮;主导航菜单逐项可达
  * (公告▾封号记录+数据库▾四项;在线查询不进导航);旧 page_id 六键 301
  * (globalSetup 播种,route 缓存进程内快照,陈旧则跳过提示重启)。
- * 外部服务(rank.portal.example/webdkp)可用性不在断言面。
+ * 外部服务(rank.example.com/webdkp)可用性不在断言面。
  */
 
 async function redirectTarget(request: APIRequestContext, path: string) {
@@ -127,7 +127,7 @@ test.describe("工具页六页(US1,SC-301)", () => {
     ).toBeVisible();
     // 源码串不外显(issue #22):浏览器框只展示来源域名,不渲染 iframe 标签文本
     await expect(
-      page.getByText("rank.portal.example/hardcore", { exact: true }),
+      page.getByText("rank.example.com/hardcore", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/iframe src=/)).toHaveCount(0);
 
@@ -146,7 +146,7 @@ test.describe("工具页六页(US1,SC-301)", () => {
       page.getByRole("navigation", { name: "数据库工具切换" }),
     ).toHaveCount(0);
     await expect(
-      page.getByText("rank.portal.example/banlist", { exact: true }),
+      page.getByText("rank.example.com/banlist", { exact: true }),
     ).toBeVisible();
 
     await page.goto("/dkp");
