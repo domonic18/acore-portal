@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/db/business";
+import { env } from "@/lib/env";
 import { STATUS_CONFIG_KEYS } from "@/constants/status";
 import {
   DEFAULT_THEME,
@@ -478,7 +479,16 @@ export async function loadSystemConfig(): Promise<SystemConfig> {
   const rows = await prisma.systemConfig.findMany({
     select: { key: true, value: true },
   });
-  return buildConfigFromRows(rows);
+  return applyMediaLocalOnly(buildConfigFromRows(rows), env.MEDIA_LOCAL_ONLY === "1");
+}
+
+/**
+ * MEDIA_LOCAL_ONLY 部署级开关:启用时把 cos.* 视为未配置(媒体上传/读取走本地
+ * workspace/uploads)。用于共用数据库但 CDN 不便的独立部署接入机;未设该 env 的部署不受影响
+ * (国内生产照旧走 COS)。
+ */
+export function applyMediaLocalOnly(config: SystemConfig, enabled: boolean): SystemConfig {
+  return enabled ? { ...config, cos: undefined } : config;
 }
 
 /** 纯函数(KV 行→校验后配置),供单测与设置保存路径复用 */
