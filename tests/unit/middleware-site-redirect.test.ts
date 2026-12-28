@@ -23,8 +23,9 @@ const ON = {
   redirectUrl: DB,
   allow: ["/forum", "/news", "/post", "/account"],
   wowdbBaseUrl: DB,
+  siteGateEnabled: true,
 };
-const OFF = { redirectUrl: "", allow: ON.allow, wowdbBaseUrl: DB };
+const OFF = { redirectUrl: "", allow: ON.allow, wowdbBaseUrl: DB, siteGateEnabled: true };
 
 /** NextResponse.next({ request: { headers } }) 把请求头透传为 x-middleware-request-<name> 响应头 */
 function stamped(res: NextResponse, name: string): string | null {
@@ -97,7 +98,7 @@ describe("middleware 全站顶层跳转闸门", () => {
   });
 
   it("跨站 SSO 授权入口 /sso/authorize 免跳:未登录与已登录都放行到路由处理器(登录引导由它自己 302)", async () => {
-    mocks.loadSiteRedirectConfig.mockResolvedValue({ redirectUrl: DB, allow: [] });
+    mocks.loadSiteRedirectConfig.mockResolvedValue({ redirectUrl: DB, allow: [], siteGateEnabled: true });
     const url =
       "http://localhost/sso/authorize?redirect_uri=https%3A%2F%2Fresources.example%2Fapi%2Fauth%2Fsso%2Fcallback&state=st";
     const anonymous = await middleware(new NextRequest(url));
@@ -238,5 +239,72 @@ describe("middleware 积分商城用户组门", () => {
     );
     expect(other.status).toBe(307);
     expect(other.headers.get("location")).toBe(DB);
+  });
+});
+
+describe("middleware 站点总闸(security.siteGateEnabled=false ⇒ 整站停用)", () => {
+  const GATE_OFF = {
+    redirectUrl: "",
+    allow: ON.allow,
+    wowdbBaseUrl: "",
+    siteGateEnabled: false,
+  };
+
+  beforeEach(() => {
+    mocks.loadSiteRedirectConfig.mockReset();
+    mocks.loadSiteRedirectConfig.mockResolvedValue(GATE_OFF);
+  });
+
+  it("普通页面(浏览器导航)→ 503 维护页(自包含 HTML)", async () => {
+    for (const pathname of ["/", "/news", "/forum", "/shop", "/post/1", "/nonexistent"]) {
+      const res = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(res.status, pathname).toBe(503);
+      expect(res.headers.get("content-type")).toContain("text/html");
+      expect(await res.text()).toContain("站点维护中");
+    }
+  });
+
+  it("fetch 形态(软导航/预取)→ 空 200(客户端路由改走硬导航)", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/news", {
+        headers: { "sec-fetch-dest": "empty" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("");
+  });
+
+  it("业务 API → 503 SITE_DISABLED JSON", async () => {
+    for (const pathname of [
+      "/api/cart",
+      "/api/checkout",
+      "/api/forum/thread/1",
+      "/api/account/profile",
+      "/api/auth/register",
+    ]) {
+      const res = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(res.status, pathname).toBe(503);
+      const body = (await res.json()) as { error: { code: string } };
+      expect(body.error.code).toBe("SITE_DISABLED");
+    }
+  });
+
+  it("豁免:后台页 / 管理端 API / 登录·续期·登出 / 健康检查 / 内部回环 → 不拦", async () => {
+    for (const pathname of [
+      "/admin",
+      "/admin/settings/security",
+      "/api/admin/settings",
+      "/api/auth/login",
+      "/api/auth/logout",
+      "/api/auth/refresh",
+      "/api/status",
+      "/api/internal/site-redirect-config",
+    ]) {
+      // 豁免路径继续走后续闸门(顶层跳转在 GATE_OFF 下 redirectUrl 空 ⇒ 放行;
+      // /admin* 的会话门对无会话返回登录跳转,均为「未被总闸拦截」的形态)
+      const res = await middleware(new NextRequest(`http://localhost${pathname}`));
+      expect(res.status, pathname).not.toBe(503);
+      expect(res.headers.get("content-type") ?? "", pathname).not.toContain("text/html");
+    }
   });
 });

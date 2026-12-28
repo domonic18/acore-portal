@@ -49,6 +49,7 @@ export async function getSettingsView(): Promise<SettingsView> {
     },
     security: {
       registerEnabled: config.security.registerEnabled,
+      siteGateEnabled: config.security.siteGateEnabled,
       loginMaxFails: config.security.loginMaxFails,
       loginWindowSec: config.security.loginWindowSec,
       loginLockSec: config.security.loginLockSec,

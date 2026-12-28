@@ -21,5 +21,7 @@ export async function getSiteRedirectConfig(): Promise<SiteRedirectConfig> {
     allow: parsePathPrefixes(config.home.siteRedirectAllow),
     // 游戏数据库站接入与否(商城用户组门的出站落点):未接入 = 空串 ⇒ 边缘走站内登录页
     wowdbBaseUrl: config.wowdb?.baseUrl ?? "",
+    // 站点总闸:false = 整站停用(页面维护态 / API 503 / 非管理员登录被拒)
+    siteGateEnabled: config.security.siteGateEnabled,
   };
 }

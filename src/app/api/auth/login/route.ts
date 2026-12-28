@@ -126,6 +126,11 @@ export async function POST(req: NextRequest) {
       slot.slot.release();
     }
 
+    if (!outcome.ok && outcome.failReason === "site_disabled") {
+      // 站点总闸关:凭据无误但站点停用,不是凭据失败——不计失败次数(误锁真实用户)
+      return apiError(503, "SITE_DISABLED", "站点维护中,暂时无法登录。");
+    }
+
     if (!outcome.ok) {
       // ⑨ 失败计数:用户名维与 IP 维解耦——IP 维越阈只锁攻击源 IP。
       // 计数键归一:邮箱登录解析到的账号,失败计数/锁与「用户名登录」同键——

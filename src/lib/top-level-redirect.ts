@@ -20,13 +20,20 @@ export interface SiteRedirectConfig {
   allow: readonly string[];
   /** 游戏数据库站地址(未接入 = 空串/缺省):商城用户组门的出站落点,空 = 站内落点 */
   wowdbBaseUrl?: string;
+  /** 站点总闸:false = 整站停用(页面维护态/API 503/非管理员登录被拒) */
+  siteGateEnabled: boolean;
 }
 
 /** 配置不可用时的低调默认值:跳数据库站 + 默认白名单,与注册总闸「消费点按关闭降级」同向 */
+// siteGateEnabled 失败兜底取 true(可用):兜底只在「配置完全读不到」时生效
+// (应用启动竞态/内部接口首次调用超时等瞬时态),此时关站会误伤正常可用的部署
+// (如 CN);真正的停用走 DB 里的显式 "false",不依赖兜底。CI 实测:开态档首个
+// 请求触发内部接口冷调用,DB 首连超 2s 便落兜底——若关站则注册 API 被误 503。
 export const LOW_PROFILE_SITE_REDIRECT: SiteRedirectConfig = {
   redirectUrl: "",
   allow: DEFAULT_SITE_REDIRECT_ALLOW,
   wowdbBaseUrl: "",
+  siteGateEnabled: true,
 };
 
 /** 逗号或换行分隔的路径前缀 → 规范化数组(补首 /、剥尾 /、跳空行) */
