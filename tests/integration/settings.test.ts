@@ -400,7 +400,7 @@ describe("saveSettingsGroup(T029)", () => {
 });
 
 describe("site 组(CRUD 对齐审计)", () => {
-  it("键缺失 → 默认值兜底(旧站备案号/英文版权声明/QQ 群号)", async () => {
+  it("键缺失 → 默认值兜底(旧站备案号/英文版权声明;QQ 群三项默认空=卡片隐藏)", async () => {
     await delKeys(SITE_KEYS);
     const config = await getConfig();
     expect(config.site).toEqual({
@@ -408,11 +408,9 @@ describe("site 组(CRUD 对齐审计)", () => {
       tagline: DEFAULT_SITE_TAGLINE,
       icp: "京ICP备2022035466号",
       copyrightEn: DEFAULT_SITE_COPYRIGHT_EN,
-      qqGroup: "<QQ群号>",
-      // 默认=WP 原版页脚二维码素材迁移的 public/qq-group-qr.png
-      qqGroupQr: "/qq-group-qr.png",
-      // 默认=WP 原站群号加群短链(issue #95 恢复原站点行为)
-      qqGroupJoinUrl: "https://qm.qq.com/q/<短码>",
+      qqGroup: "",
+      qqGroupQr: "",
+      qqGroupJoinUrl: "",
     });
     const view = await getSettingsView();
     expect(view.site).toEqual(config.site);
@@ -435,11 +433,11 @@ describe("site 组(CRUD 对齐审计)", () => {
       // tagline 缺省=保持(无行则回落默认),不进 diff;copyrightEn 同缺省=回落默认
       tagline: DEFAULT_SITE_TAGLINE,
       icp: "京ICP备E2E000001号",
-      // copyrightEn 缺省=保持(无行则回落默认),不进 diff;qqGroupJoinUrl 同缺省=回落默认
+      // copyrightEn 缺省=保持(无行则回落默认),不进 diff;qqGroupJoinUrl 同缺省=回落默认(空)
       copyrightEn: DEFAULT_SITE_COPYRIGHT_EN,
       qqGroup: "10086100",
       qqGroupQr: "/uploads/qq-qr.png",
-      qqGroupJoinUrl: "https://qm.qq.com/q/<短码>",
+      qqGroupJoinUrl: "",
     });
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_CHANGED);
     expect((audit!.payloadJson as { group?: string }).group).toBe("site");

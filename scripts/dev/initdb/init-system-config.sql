@@ -28,7 +28,7 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('gamedb.characters', 'mysql://acore_reader:reader_pass@localhost:3307/acore_characters', NOW()),
   ('gamedb.world',      'mysql://acore_reader:reader_pass@localhost:3307/acore_world', NOW()),
   ('gamedb.eluna',      'mysql://acore_reader:reader_pass@localhost:3307/eluna', NOW()),
-  ('tools.rankBase',    'https://rank.portal.example', NOW()),
+  ('tools.rankBase',    'https://rank.example.com', NOW()),
   ('tools.dkpUrl',      'https://webdkp.nfuwow.com', NOW()),
   -- 首页跳转地址(2026-12-23 低调模式):代码默认 = 数据库站(新环境零配置即低调),
   -- 开发 / CI / 测试栈种子显式置空串 = 显示门户首页(E2E 有 45+ 处 goto("/"))
@@ -38,10 +38,11 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('home.siteRedirect', 'false', NOW()),
   ('site.copyrightEn',
   'World of Warcraft® and Blizzard Entertainment® are all trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries.\nThese terms and all related materials, logos, and images are copyright © Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment®.', NOW()),
-  ('site.qqGroup',      '<QQ群号>', NOW()),
-  ('site.qqGroupQr',    '/qq-group-qr.png', NOW()),
-  -- WP 原站群号加群短链(qm.qq.com 群 key 由群主在 qun.qq.com 生成)
-  ('site.qqGroupJoinUrl', 'https://qm.qq.com/q/<短码>', NOW()),
+  -- QQ 交流群(代码默认全空=卡片隐藏;开发/E2E 种子置占位值供侧栏卡片断言,
+  -- 真实群号/二维码/加群链接由运营在后台「站点信息」配置)
+  ('site.qqGroup',      '100000001', NOW()),
+  ('site.qqGroupQr',    '/favicon-192.png', NOW()),
+  ('site.qqGroupJoinUrl', 'https://qm.qq.com/q/e2e-placeholder', NOW()),
   -- 登录防滥用阈值(2026-11-06 撞库加固):与 src/lib/config.ts 默认值一致,
   -- 显式落库便于运维在后台设置页核对;生产不挂 initdb,先吃代码默认值
   -- 注册总闸(2026-12-23 低调模式):代码默认=关闭(新环境零配置即低调),
