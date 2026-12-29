@@ -6,7 +6,11 @@ import { formatIpRegion, parseIpRegionParts, type IpRegionParts } from "./format
 
 /**
  * IP 归属地解析(issue #304;本地离线库 ip2region,xdb 随 npm 包 `ip2region-ts`
- * 分发——数据文件不进 git,升包即升数据;vectorIndex 常驻内存,数据段按需读盘)。
+ * 分发——数据文件不进 git,升包即升数据;整库载入内存常驻,查询纯内存)。
+ *
+ * 2026-12-29 用户反馈看板页签切换 2-3s:vectorIndex 按需读盘形态每个 IP 要
+ * open+read+close 一次小文件,归属地聚合一次最多 5000 个 IP(实测 ~4.5s);
+ * 改为 loadContentFromFile 整库(约 11MB)常驻内存后同批 ~0.2s。
  *
  * 可选依赖语义(AGENTS 规则 38):数据文件缺失/损坏/查询异常一律降级为 null,
  * 页面只少一列归属地,不影响功能;进程内 LRU 兜住后台面板的重复 IP。
@@ -16,7 +20,7 @@ import { formatIpRegion, parseIpRegionParts, type IpRegionParts } from "./format
  */
 type RegionSearcher = { search: (ip: string) => Promise<{ region: string | null }> };
 
-/** LRU 上限:嫌疑 IP/访问面板的 IP 基数远小于此,命中即免文件 IO */
+/** LRU 上限:嫌疑 IP/访问面板的 IP 基数远小于此,命中即免解析 */
 const LRU_MAX = 4096;
 
 const cache = new Map<string, string | null>();
@@ -37,8 +41,8 @@ let initPromise: Promise<RegionSearcher | null> | null = null;
 function getSearcher(): Promise<RegionSearcher | null> {
   initPromise ??= (async () => {
     try {
-      const vectorIndex = ip2region.loadVectorIndexFromFile(ip2region.defaultDbFile);
-      return ip2region.newWithVectorIndex(ip2region.defaultDbFile, vectorIndex);
+      const content = ip2region.loadContentFromFile(ip2region.defaultDbFile);
+      return ip2region.newWithBuffer(content);
     } catch {
       return null;
     }
