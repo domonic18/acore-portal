@@ -22,6 +22,7 @@ import {
   parseSearchTerm,
 } from "@/lib/stats-dimension";
 import {
+  archiveWindowHits,
   bucketTimeline,
   pickBucketDays,
 } from "@/server/services/stats/overview";
@@ -274,5 +275,23 @@ describe("mergeTopPageLists", () => {
       { uri: "/forum", type: "", hits: 9 },
       { uri: "/post/a", type: "post", hits: 7 },
     ]);
+  });
+});
+
+/** 存档水位短路(2026-12-29 看板页签切换提速):区间起点晚于存档水位 ⇒ 跳过存档聚合 */
+describe("archiveWindowHits", () => {
+  it("区间起点 <= 水位(含同日)⇒ 命中存档,需查询", () => {
+    expect(archiveWindowHits("2026-10-30", "2026-11-14")).toBe(true);
+    expect(archiveWindowHits("2026-11-14", "2026-11-14")).toBe(true);
+    expect(archiveWindowHits("1970-01-01", "2026-11-14")).toBe(true);
+  });
+
+  it("区间起点晚于水位 ⇒ 区间内无存档数据,跳过查询", () => {
+    expect(archiveWindowHits("2026-11-29", "2026-11-14")).toBe(false);
+    expect(archiveWindowHits("2026-12-22", "2026-11-14")).toBe(false);
+  });
+
+  it("无存档水位(存档表缺失/查询失败)⇒ 跳过查询", () => {
+    expect(archiveWindowHits("1970-01-01", null)).toBe(false);
   });
 });
