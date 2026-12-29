@@ -124,7 +124,7 @@ export async function saveSettingsGroup(
   }
 
   // 只写有变化的键;无行时提交空串也要落行——空串是显式"清空/隐藏"配置,
-  // 不落行会回落 flatten 的非空默认值(如 site.icp)
+  // 不落行会回落 flatten 的默认值,空串清空会被默认值吞掉
   const changedKeys = Object.keys(next).filter((key) => {
     const value = next[key];
     if (value === undefined) return false;
