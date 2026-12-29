@@ -1,6 +1,4 @@
 import "server-only";
-import { prisma } from "@/lib/db";
-import { POINT_TX_TYPE } from "@/constants/points";
 import {
   STATS_RANGE_DAYS,
   STATS_RANGE_LABEL,
@@ -28,10 +26,18 @@ import {
   type TrafficAcquisition,
   type TrafficAudience,
 } from "@/lib/stats-dimension";
-import { getPageViewDaily, type PageViewDailyPoint } from "./page-view";
+import { getPageViewDaily } from "./page-view";
+import { mergeDaily, sumDaily, tradeMetrics } from "./overview-helpers";
 import { getTrafficTrend } from "./traffic";
 import { resolvePageTitles } from "./page-titles";
 import { beijingDateKey } from "@/lib/format";
+import {
+  archiveWindowHits,
+  cachedArchive,
+  getArchiveWatermarks,
+  utcDateKey,
+  type ArchiveWatermarks,
+} from "./archive-cache";
 
 /**
  * 统计看板总览聚合(2026-11-07 数据看板重构;2026-12-03 去存档化):
@@ -132,61 +138,6 @@ export function pickBucketDays(spanDays: number): number {
   return 30;
 }
 
-/** 合并存档日汇总与自建埋点日汇总(同日累加) */
-function mergeDaily(
-  archive: { date: string; uv: number; pv: number }[],
-  own: PageViewDailyPoint[],
-): TimelinePoint[] {
-  const merged = new Map<string, TimelinePoint>();
-  for (const p of archive) {
-    merged.set(p.date, { date: p.date, pv: p.pv, uv: p.uv });
-  }
-  for (const p of own) {
-    const existing = merged.get(p.date);
-    if (existing) {
-      existing.pv += p.pv;
-      existing.uv += p.uv;
-    } else {
-      merged.set(p.date, { date: p.date, pv: p.pv, uv: p.uv });
-    }
-  }
-  return [...merged.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-function sum(points: TimelinePoint[]): { pv: number; uv: number } {
-  return points.reduce(
-    (acc, p) => ({ pv: acc.pv + p.pv, uv: acc.uv + p.uv }),
-    { pv: 0, uv: 0 },
-  );
-}
-
-/** 业务侧区间指标:订单数 / 积分消耗 / 新注册 */
-async function tradeMetrics(since: Date, until: Date): Promise<{
-  orders: number;
-  points: number;
-  users: number;
-}> {
-  const [orders, spent, users] = await Promise.all([
-    prisma.order.count({ where: { createdAt: { gte: since, lt: until } } }),
-    prisma.pointTransaction
-      .aggregate({
-        where: {
-          type: POINT_TX_TYPE.SHOP_PAYMENT,
-          amount: { lt: 0 },
-          createdAt: { gte: since, lt: until },
-        },
-        _sum: { amount: true },
-      })
-      .catch(() => ({ _sum: { amount: null } })),
-    prisma.user.count({ where: { createdAt: { gte: since, lt: until } } }),
-  ]);
-  return {
-    orders,
-    points: Math.abs(spent._sum.amount ?? 0),
-    users,
-  };
-}
-
 /**
  * 看板总览:一次返回 KPI(含环比)、时间线、访客画像、获客维度、Top 页面。
  * 画像四维度 = 存档(旧站时期) + 埋点活数据按展示名合并;两侧查询各自降级为空,
@@ -198,6 +149,18 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
   const curStart = days ? new Date(now.getTime() - days * DAY_MS) : START_OF_TIME;
   const prevStart = days ? new Date(now.getTime() - 2 * days * DAY_MS) : null;
   const fetchSince = prevStart ?? curStart;
+  // 水位/缓存判定的区间起点:与各查询传给 SQL 的 since 同一口径(UTC 日)
+  const curCutoffKey = utcDateKey(curStart);
+  const fetchCutoffKey = utcDateKey(fetchSince);
+
+  const watermarks = await getArchiveWatermarks().catch<ArchiveWatermarks>(() => ({
+    visitor: null,
+    pages: null,
+    totals: null,
+  }));
+  const visitorHits = archiveWindowHits(curCutoffKey, watermarks.visitor);
+  const pagesHits = archiveWindowHits(curCutoffKey, watermarks.pages);
+  const totalsHits = archiveWindowHits(fetchCutoffKey, watermarks.totals);
 
   const [
     archiveDaily,
@@ -213,20 +176,39 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
     liveHourly,
     liveTopPages,
   ] = await Promise.all([
-    getTrafficTrend({ since: fetchSince })
-      .then((t) => t.points)
-      .catch(() => []),
+    totalsHits
+      ? cachedArchive(`stats:archive:v1:trend:${fetchCutoffKey}:w${watermarks.totals}`, () =>
+          getTrafficTrend({ since: fetchSince }).then((t) => t.points),
+        ).catch(() => [] as TimelinePoint[])
+      : Promise.resolve([] as TimelinePoint[]),
     getPageViewDaily({ since: fetchSince }).catch(() => []),
     tradeMetrics(curStart, now),
     prevStart ? tradeMetrics(prevStart, curStart) : Promise.resolve(null),
-    getArchiveAudience({ since: curStart, limit: DIMENSION_LIMIT }).catch(
-      () => EMPTY_AUDIENCE,
-    ),
-    getArchiveAcquisition({ since: curStart, limit: DIMENSION_LIMIT }).catch(
-      () => EMPTY_ACQUISITION,
-    ),
-    getArchiveHourly({ since: curStart }).catch(() => []),
-    getArchiveTopPages({ since: curStart, limit: TOP_PAGE_LIMIT }).catch(() => []),
+    // 失败不落缓存:降级为空只在本次生效,下次请求仍会重试真实聚合
+    visitorHits
+      ? cachedArchive(
+          `stats:archive:v1:audience:${curCutoffKey}:${DIMENSION_LIMIT}:w${watermarks.visitor}`,
+          () => getArchiveAudience({ since: curStart, limit: DIMENSION_LIMIT }),
+        ).catch(() => EMPTY_AUDIENCE)
+      : Promise.resolve(EMPTY_AUDIENCE),
+    visitorHits
+      ? cachedArchive(
+          `stats:archive:v1:acquisition:${curCutoffKey}:${DIMENSION_LIMIT}:w${watermarks.visitor}`,
+          () => getArchiveAcquisition({ since: curStart, limit: DIMENSION_LIMIT }),
+        ).catch(() => EMPTY_ACQUISITION)
+      : Promise.resolve(EMPTY_ACQUISITION),
+    visitorHits
+      ? cachedArchive(
+          `stats:archive:v1:hourly:${curCutoffKey}:w${watermarks.visitor}`,
+          () => getArchiveHourly({ since: curStart }),
+        ).catch(() => [] as HourlyCount[])
+      : Promise.resolve([] as HourlyCount[]),
+    pagesHits
+      ? cachedArchive(
+          `stats:archive:v1:top-pages:${curCutoffKey}:${TOP_PAGE_LIMIT}:w${watermarks.pages}`,
+          () => getArchiveTopPages({ since: curStart, limit: TOP_PAGE_LIMIT }),
+        ).catch(() => [] as TopPageCount[])
+      : Promise.resolve([] as TopPageCount[]),
     getLiveAudience({ since: curStart, limit: DIMENSION_LIMIT }).catch(
       () => EMPTY_AUDIENCE,
     ),
@@ -282,8 +264,8 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
         })
       : [];
 
-  const curSum = sum(curPoints);
-  const prevSum = sum(prevPoints);
+  const curSum = sumDaily(curPoints);
+  const prevSum = sumDaily(prevPoints);
 
   const spanDays = curPoints.length > 0 ? curPoints.length : (days ?? 0);
   const bucketDays = pickBucketDays(spanDays);
