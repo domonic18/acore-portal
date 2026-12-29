@@ -19,8 +19,8 @@ const nextConfig = {
   // 安全响应头(2026-11-07,应用层兜底):
   // 边缘也有一套(生产 Caddy),但边缘不在本仓库、测试栈根本没有边缘,
   // 头设在应用层 → 任何部署形态下都成立。
-  // CSP 只收「不破功能」的几条:门户要嵌 rank.portal.example 与第三方工具站、
-  // 加载腾讯云验证码脚本与 db.portal.example Tooltip 脚本、assets.portal.example 图标,故不设 default-src/script-src
+  // CSP 只收「不破功能」的几条:门户要嵌排行榜子站与第三方工具站、
+  // 加载腾讯云验证码脚本与游戏数据库站 Tooltip 脚本、图标资源站,故不设 default-src/script-src
   // (一设就把子站 iframe、验证码、图片全打死);收紧留给后续按白名单逐条推进。
   // /uploads 路由自带更严的 CSP(default-src 'none'; sandbox),不重复叠加。
   async headers() {

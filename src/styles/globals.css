@@ -394,7 +394,7 @@ mark {
   color: #c084fc;
 }
 
-/* ---------- db.portal.example Tooltip SDK 链接图标 ---------- */
+/* ---------- 游戏数据库站 Tooltip SDK 链接图标 ---------- */
 /* SDK 给已图标化的链接前置 16px 图标(行内样式只带 border/margin-right),
  * 正文图片排版规则([&_img]:my-3 / rounded-lg / border-line)不得作用到它;
  * preflight 把 img 设成 display:block,会把「图标 + 名称」拆成两行(助手 / 论坛同样中招),

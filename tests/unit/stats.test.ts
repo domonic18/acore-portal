@@ -21,10 +21,11 @@ import {
   parseReferrerSignal,
   parseSearchTerm,
 } from "@/lib/stats-dimension";
+import { bucketTimeline, pickBucketDays } from "@/server/services/stats/overview";
 import {
-  bucketTimeline,
-  pickBucketDays,
-} from "@/server/services/stats/overview";
+  archiveWindowHits,
+  utcDateKey,
+} from "@/server/services/stats/archive-cache";
 
 /**
  * 数据看板纯函数单测(2026-11-07 看板重构):
@@ -274,5 +275,33 @@ describe("mergeTopPageLists", () => {
       { uri: "/forum", type: "", hits: 9 },
       { uri: "/post/a", type: "post", hits: 7 },
     ]);
+  });
+});
+
+/** 存档水位短路(2026-12-29 看板页签切换提速):区间起点晚于存档水位 ⇒ 跳过存档聚合 */
+describe("archiveWindowHits", () => {
+  it("区间起点 <= 水位(含同日)⇒ 命中存档,需查询", () => {
+    expect(archiveWindowHits("2026-10-30", "2026-11-14")).toBe(true);
+    expect(archiveWindowHits("2026-11-14", "2026-11-14")).toBe(true);
+    expect(archiveWindowHits("1970-01-01", "2026-11-14")).toBe(true);
+  });
+
+  it("区间起点晚于水位 ⇒ 区间内无存档数据,跳过查询", () => {
+    expect(archiveWindowHits("2026-11-29", "2026-11-14")).toBe(false);
+    expect(archiveWindowHits("2026-12-22", "2026-11-14")).toBe(false);
+  });
+
+  it("无存档水位(存档表缺失/查询失败)⇒ 跳过查询", () => {
+    expect(archiveWindowHits("1970-01-01", null)).toBe(false);
+  });
+});
+
+/** 水位比较用 UTC 日键(与 Prisma Date 参数的 SQL 比较口径一致,非北京日) */
+describe("utcDateKey", () => {
+  it("按 UTC 分量拼 yyyy-MM-dd,跨日的北京时间不倒挂", () => {
+    expect(utcDateKey(new Date("2026-11-29T01:28:29.206Z"))).toBe("2026-11-29");
+    // 北京时间 2026-11-30 07:00 = UTC 2026-11-29 23:00 → UTC 日仍是 29
+    expect(utcDateKey(new Date("2026-11-29T23:00:00Z"))).toBe("2026-11-29");
+    expect(utcDateKey(new Date(0))).toBe("1970-01-01");
   });
 });
