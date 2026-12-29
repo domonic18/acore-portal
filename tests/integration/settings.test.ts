@@ -400,13 +400,13 @@ describe("saveSettingsGroup(T029)", () => {
 });
 
 describe("site 组(CRUD 对齐审计)", () => {
-  it("键缺失 → 默认值兜底(旧站备案号/英文版权声明;QQ 群三项默认空=卡片隐藏)", async () => {
+  it("键缺失 → 默认值兜底(备案号/QQ 群三项默认空=不渲染;英文版权声明回退内置文案)", async () => {
     await delKeys(SITE_KEYS);
     const config = await getConfig();
     expect(config.site).toEqual({
       name: DEFAULT_SITE_NAME,
       tagline: DEFAULT_SITE_TAGLINE,
-      icp: "京ICP备2022035466号",
+      icp: "",
       copyrightEn: DEFAULT_SITE_COPYRIGHT_EN,
       qqGroup: "",
       qqGroupQr: "",
