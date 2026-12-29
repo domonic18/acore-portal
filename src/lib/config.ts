@@ -231,20 +231,20 @@ const configSchema = z.object({
   // 站点标识(CRUD 对齐审计):name 为页脚站点名(必填),tagline 为副标题
   // (空=页脚不渲染该段);icp 空=页脚不渲染备案链接,
   // copyrightEn 空=页脚不渲染英文版权声明(WP 原版商标免责声明逐字迁移);
-  // qqGroup 空=侧栏不渲染 QQ 交流群卡,qqGroupQr 空=卡内不渲染二维码
-  // (默认=public/qq-group-qr.png,WP 原版页脚素材 qrcode_for_qq.png 迁移)
+  // qqGroup 空(默认)=侧栏不渲染 QQ 交流群卡,qqGroupQr 空(默认)=卡内不渲染二维码,
+  // qqGroupJoinUrl 空(默认)=群号点击回落复制——群号/二维码/加群链接一律后台配置
   site: z.object({
     name: z.string().default(DEFAULT_SITE_NAME),
     tagline: z.string().default(DEFAULT_SITE_TAGLINE),
     icp: z.string().default("京ICP备2022035466号"),
     copyrightEn: z.string().default(DEFAULT_SITE_COPYRIGHT_EN),
-    qqGroup: z.string().default("184670219"),
-    qqGroupQr: z.string().default("/qq-group-qr.png"),
-    // 加群链接(issue #95):默认=WP 原站 qm.qq.com 短链;空=群号回落点击复制
+    qqGroup: z.string().default(""),
+    qqGroupQr: z.string().default(""),
+    // 加群链接:空=群号回落点击复制(快捷入群短链群主生成后填后台)
     qqGroupJoinUrl: z
       .string()
       .refine((v) => v === "" || /^https?:\/\//.test(v), "加群链接须为 http(s) 地址")
-      .default("https://qm.qq.com/q/hz9TWpqU2A"),
+      .default(""),
   }),
   // 站点外观(2026-10 用户反馈):favicon / 页头 logo / 页头背景 / 页面背景均可后台配置;
   // logo 与 favicon 空=回落内置资源,背景空=不渲染背景图(纯色底)
@@ -436,9 +436,9 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       tagline: flat["site.tagline"] ?? DEFAULT_SITE_TAGLINE,
       icp: flat["site.icp"] ?? "京ICP备2022035466号",
       copyrightEn: flat["site.copyrightEn"] ?? DEFAULT_SITE_COPYRIGHT_EN,
-      qqGroup: flat["site.qqGroup"] ?? "184670219",
-      qqGroupQr: flat["site.qqGroupQr"] ?? "/qq-group-qr.png",
-      qqGroupJoinUrl: flat["site.qqGroupJoinUrl"] ?? "https://qm.qq.com/q/hz9TWpqU2A",
+      qqGroup: flat["site.qqGroup"] ?? "",
+      qqGroupQr: flat["site.qqGroupQr"] ?? "",
+      qqGroupJoinUrl: flat["site.qqGroupJoinUrl"] ?? "",
     },
     appearance: {
       logoUrl: flat["appearance.logoUrl"] ?? "/logo.png",
