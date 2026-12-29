@@ -229,14 +229,14 @@ const configSchema = z.object({
     tocEnabled: z.boolean().default(true),
   }),
   // 站点标识(CRUD 对齐审计):name 为页脚站点名(必填),tagline 为副标题
-  // (空=页脚不渲染该段);icp 空=页脚不渲染备案链接,
+  // (空=页脚不渲染该段);icp 空(默认)=页脚不渲染备案链接,
   // copyrightEn 空=页脚不渲染英文版权声明(WP 原版商标免责声明逐字迁移);
   // qqGroup 空(默认)=侧栏不渲染 QQ 交流群卡,qqGroupQr 空(默认)=卡内不渲染二维码,
   // qqGroupJoinUrl 空(默认)=群号点击回落复制——群号/二维码/加群链接一律后台配置
   site: z.object({
     name: z.string().default(DEFAULT_SITE_NAME),
     tagline: z.string().default(DEFAULT_SITE_TAGLINE),
-    icp: z.string().default("京ICP备2022035466号"),
+    icp: z.string().default(""),
     copyrightEn: z.string().default(DEFAULT_SITE_COPYRIGHT_EN),
     qqGroup: z.string().default(""),
     qqGroupQr: z.string().default(""),
@@ -434,7 +434,7 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
     site: {
       name: flat["site.name"] ?? DEFAULT_SITE_NAME,
       tagline: flat["site.tagline"] ?? DEFAULT_SITE_TAGLINE,
-      icp: flat["site.icp"] ?? "京ICP备2022035466号",
+      icp: flat["site.icp"] ?? "",
       copyrightEn: flat["site.copyrightEn"] ?? DEFAULT_SITE_COPYRIGHT_EN,
       qqGroup: flat["site.qqGroup"] ?? "",
       qqGroupQr: flat["site.qqGroupQr"] ?? "",
