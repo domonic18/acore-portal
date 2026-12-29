@@ -21,11 +21,11 @@ import {
   parseReferrerSignal,
   parseSearchTerm,
 } from "@/lib/stats-dimension";
+import { bucketTimeline, pickBucketDays } from "@/server/services/stats/overview";
 import {
   archiveWindowHits,
-  bucketTimeline,
-  pickBucketDays,
-} from "@/server/services/stats/overview";
+  utcDateKey,
+} from "@/server/services/stats/archive-cache";
 
 /**
  * 数据看板纯函数单测(2026-11-07 看板重构):
@@ -293,5 +293,15 @@ describe("archiveWindowHits", () => {
 
   it("无存档水位(存档表缺失/查询失败)⇒ 跳过查询", () => {
     expect(archiveWindowHits("1970-01-01", null)).toBe(false);
+  });
+});
+
+/** 水位比较用 UTC 日键(与 Prisma Date 参数的 SQL 比较口径一致,非北京日) */
+describe("utcDateKey", () => {
+  it("按 UTC 分量拼 yyyy-MM-dd,跨日的北京时间不倒挂", () => {
+    expect(utcDateKey(new Date("2026-11-29T01:28:29.206Z"))).toBe("2026-11-29");
+    // 北京时间 2026-11-30 07:00 = UTC 2026-11-29 23:00 → UTC 日仍是 29
+    expect(utcDateKey(new Date("2026-11-29T23:00:00Z"))).toBe("2026-11-29");
+    expect(utcDateKey(new Date(0))).toBe("1970-01-01");
   });
 });

@@ -1,6 +1,4 @@
 import "server-only";
-import { prisma } from "@/lib/db";
-import { POINT_TX_TYPE } from "@/constants/points";
 import {
   STATS_RANGE_DAYS,
   STATS_RANGE_LABEL,
@@ -28,11 +26,18 @@ import {
   type TrafficAcquisition,
   type TrafficAudience,
 } from "@/lib/stats-dimension";
-import { getPageViewDaily, type PageViewDailyPoint } from "./page-view";
+import { getPageViewDaily } from "./page-view";
+import { mergeDaily, sumDaily, tradeMetrics } from "./overview-helpers";
 import { getTrafficTrend } from "./traffic";
 import { resolvePageTitles } from "./page-titles";
 import { beijingDateKey } from "@/lib/format";
-import { redis } from "@/lib/redis";
+import {
+  archiveWindowHits,
+  cachedArchive,
+  getArchiveWatermarks,
+  utcDateKey,
+  type ArchiveWatermarks,
+} from "./archive-cache";
 
 /**
  * 统计看板总览聚合(2026-11-07 数据看板重构;2026-12-03 去存档化):
@@ -47,66 +52,6 @@ const DAY_MS = 24 * 3600 * 1000;
 const START_OF_TIME = new Date(0);
 const TOP_PAGE_LIMIT = 15;
 const DIMENSION_LIMIT = 8;
-
-/**
- * 存档(旧站 WP Statistics,已冻结)聚合的提速口径(2026-12-29 用户反馈看板页签切换慢):
- * ① 水位短路:各存档表的最大日期即数据水位,区间起点晚于水位 ⇒ 结果必为空,
- *    直接跳过昂贵聚合(活数据接入后默认区间很快就不覆盖存档了);
- * ② Redis 缓存:水位内的聚合结果只与 (区间起点, 水位) 有关——存档冻结不变,
- *    缓存键带上水位即可在存档被重新导入时自动失效。
- */
-const ARCHIVE_CACHE_TTL_SEC = 7 * 24 * 3600;
-
-export type ArchiveWatermarks = {
-  /** wp_statistics_visitor 最大 last_counter(yyyy-MM-dd) */
-  visitor: string | null;
-  /** wp_statistics_pages 最大 date(yyyy-MM-dd) */
-  pages: string | null;
-  /** wp_statistics_summary_totals 最大 date(yyyy-MM-dd) */
-  totals: string | null;
-};
-
-/** 区间起点(UTC 日,与 SQL 里 Date 参数的比较口径一致)是否仍在存档水位内 */
-export function archiveWindowHits(cutoffDate: string, watermark: string | null): boolean {
-  return watermark !== null && cutoffDate <= watermark;
-}
-
-/** 存档三表最大日期(走索引 MAX,毫秒级);表缺失/查询失败按「无存档」处理 */
-export async function getArchiveWatermarks(): Promise<ArchiveWatermarks> {
-  const rows = await prisma.$queryRaw<{ t: string; d: string | null }[]>`
-    SELECT 'visitor' AS t, DATE_FORMAT(MAX(last_counter), '%Y-%m-%d') AS d
-    FROM wp_legacy.wp_statistics_visitor
-    UNION ALL
-    SELECT 'pages' AS t, DATE_FORMAT(MAX(\`date\`), '%Y-%m-%d') AS d
-    FROM wp_legacy.wp_statistics_pages
-    UNION ALL
-    SELECT 'totals' AS t, DATE_FORMAT(MAX(\`date\`), '%Y-%m-%d') AS d
-    FROM wp_legacy.wp_statistics_summary_totals
-  `;
-  const byType = new Map(rows.map((r) => [r.t, r.d]));
-  return {
-    visitor: byType.get("visitor") ?? null,
-    pages: byType.get("pages") ?? null,
-    totals: byType.get("totals") ?? null,
-  };
-}
-
-/** 存档聚合 Redis 缓存(键含水位;失败降级直查,不拖垮看板) */
-async function cachedArchive<T>(key: string, load: () => Promise<T>): Promise<T> {
-  try {
-    const hit = await redis.get(key);
-    if (hit !== null) return JSON.parse(hit) as T;
-  } catch {
-    // Redis 不可用 → 直查
-  }
-  const value = await load();
-  try {
-    await redis.set(key, JSON.stringify(value), "EX", ARCHIVE_CACHE_TTL_SEC);
-  } catch {
-    // 写缓存失败只影响下次命中
-  }
-  return value;
-}
 
 export type TimelinePoint = { date: string; pv: number; uv: number };
 
@@ -193,61 +138,6 @@ export function pickBucketDays(spanDays: number): number {
   return 30;
 }
 
-/** 合并存档日汇总与自建埋点日汇总(同日累加) */
-function mergeDaily(
-  archive: { date: string; uv: number; pv: number }[],
-  own: PageViewDailyPoint[],
-): TimelinePoint[] {
-  const merged = new Map<string, TimelinePoint>();
-  for (const p of archive) {
-    merged.set(p.date, { date: p.date, pv: p.pv, uv: p.uv });
-  }
-  for (const p of own) {
-    const existing = merged.get(p.date);
-    if (existing) {
-      existing.pv += p.pv;
-      existing.uv += p.uv;
-    } else {
-      merged.set(p.date, { date: p.date, pv: p.pv, uv: p.uv });
-    }
-  }
-  return [...merged.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-function sum(points: TimelinePoint[]): { pv: number; uv: number } {
-  return points.reduce(
-    (acc, p) => ({ pv: acc.pv + p.pv, uv: acc.uv + p.uv }),
-    { pv: 0, uv: 0 },
-  );
-}
-
-/** 业务侧区间指标:订单数 / 积分消耗 / 新注册 */
-async function tradeMetrics(since: Date, until: Date): Promise<{
-  orders: number;
-  points: number;
-  users: number;
-}> {
-  const [orders, spent, users] = await Promise.all([
-    prisma.order.count({ where: { createdAt: { gte: since, lt: until } } }),
-    prisma.pointTransaction
-      .aggregate({
-        where: {
-          type: POINT_TX_TYPE.SHOP_PAYMENT,
-          amount: { lt: 0 },
-          createdAt: { gte: since, lt: until },
-        },
-        _sum: { amount: true },
-      })
-      .catch(() => ({ _sum: { amount: null } })),
-    prisma.user.count({ where: { createdAt: { gte: since, lt: until } } }),
-  ]);
-  return {
-    orders,
-    points: Math.abs(spent._sum.amount ?? 0),
-    users,
-  };
-}
-
 /**
  * 看板总览:一次返回 KPI(含环比)、时间线、访客画像、获客维度、Top 页面。
  * 画像四维度 = 存档(旧站时期) + 埋点活数据按展示名合并;两侧查询各自降级为空,
@@ -260,8 +150,8 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
   const prevStart = days ? new Date(now.getTime() - 2 * days * DAY_MS) : null;
   const fetchSince = prevStart ?? curStart;
   // 水位/缓存判定的区间起点:与各查询传给 SQL 的 since 同一口径(UTC 日)
-  const curCutoffKey = curStart.toISOString().slice(0, 10);
-  const fetchCutoffKey = fetchSince.toISOString().slice(0, 10);
+  const curCutoffKey = utcDateKey(curStart);
+  const fetchCutoffKey = utcDateKey(fetchSince);
 
   const watermarks = await getArchiveWatermarks().catch<ArchiveWatermarks>(() => ({
     visitor: null,
@@ -374,8 +264,8 @@ export async function getStatsOverview(range: StatsRangeKey): Promise<StatsOverv
         })
       : [];
 
-  const curSum = sum(curPoints);
-  const prevSum = sum(prevPoints);
+  const curSum = sumDaily(curPoints);
+  const prevSum = sumDaily(prevPoints);
 
   const spanDays = curPoints.length > 0 ? curPoints.length : (days ?? 0);
   const bucketDays = pickBucketDays(spanDays);
