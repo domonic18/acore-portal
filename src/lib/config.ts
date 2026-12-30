@@ -140,6 +140,20 @@ const configSchema = z.object({
       secretAccessKey: z.string().min(1),
     })
     .optional(),
+  // S3 兼容对象存储(媒体后端,2026-12-30):Cloudflare R2 / MinIO 等按 S3 协议接入。
+  // bucket 为开关——空=未配置(整组不生效)。与备份用的 r2 组刻意分开:
+  // 备份桶须私有,媒体桶可绑公开域(publicBase)。publicBase 空=媒体 URL 保持站内
+  // 相对路径经 /uploads 代理回源;非空=新上传直出该域绝对 URL。
+  s3: z
+    .object({
+      endpoint: z.string().url(),
+      region: z.string().min(1),
+      bucket: z.string().min(1),
+      accessKeyId: z.string().min(1),
+      secretAccessKey: z.string().min(1),
+      publicBase: z.union([z.literal(""), z.string().url()]),
+    })
+    .optional(),
   // 服务器状态人工项(M3 US6;p15 字段二分):键缺省按 enabled=true/maintenance=false
   status: z.object({
     enabled: z.boolean(),
@@ -304,11 +318,12 @@ const configSchema = z.object({
       retentionDays: z.coerce.number().int().min(0).max(365).default(30),
     })
     .optional(),
-  // 媒体存储方式(2026-12-28 后台可切换+可验证):cos=对象存储(须 cos.* 已配置,
-  // 未配置或对象存储不可用时运行时自动回落本地),local=本地 workspace/uploads;
-  // 生效判定见 resolveMediaStorage(部署级 env MEDIA_LOCAL_ONLY=1 强制本地,优先于本配置)
+  // 媒体存储方式(2026-12-28 后台可切换+可验证):cos=腾讯 COS、s3=S3 兼容对象存储
+  // (R2/MinIO),须对应组已配置,未配置或不可用时运行时自动回落本地;local=本地
+  // workspace/uploads;生效判定见 resolveMediaStorage(部署级 env MEDIA_LOCAL_ONLY=1
+  // 强制本地,优先于本配置)
   media: z.object({
-    storage: z.enum(["cos", "local"]).default("cos"),
+    storage: z.enum(["cos", "s3", "local"]).default("cos"),
   }),
   // 外部服务流量导出源(服务流量导出契约 v1):一组 JSON 数组存单键
   // serviceTraffic.sources;默认 [] = 未接入,cron 跳过、看板不出现服务 Tab,
@@ -361,6 +376,17 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
           bucket: flat["r2.bucket"],
           accessKeyId: flat["r2.accessKeyId"] ?? "",
           secretAccessKey: flat["r2.secretAccessKey"] ?? "",
+        }
+      : undefined,
+    s3: flat["s3.bucket"]
+      ? {
+          endpoint: flat["s3.endpoint"] ?? "",
+          // R2 无区域概念,缺省 auto;其他 S3 实现由后台填具体 region
+          region: flat["s3.region"]?.trim() || "auto",
+          bucket: flat["s3.bucket"],
+          accessKeyId: flat["s3.accessKeyId"] ?? "",
+          secretAccessKey: flat["s3.secretAccessKey"] ?? "",
+          publicBase: (flat["s3.publicBase"] ?? "").replace(/\/+$/, ""),
         }
       : undefined,
     status: {
@@ -483,7 +509,12 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
         : undefined,
     media: {
       // 非法/缺省一律回落 cos(与 theme.active 宽容口径一致;后台保存经 groupSchema 校验)
-      storage: flat["media.storage"] === "local" ? "local" : "cos",
+      storage:
+        flat["media.storage"] === "local"
+          ? "local"
+          : flat["media.storage"] === "s3"
+            ? "s3"
+            : "cos",
     },
     serviceTraffic: {
       sources: parseServiceTrafficSources(flat[SERVICE_TRAFFIC_SOURCES_KEY]),
@@ -518,19 +549,20 @@ export async function loadSystemConfig(): Promise<SystemConfig> {
   return buildConfigFromRows(rows);
 }
 
-export type MediaStorage = "cos" | "local";
+export type MediaStorage = "cos" | "s3" | "local";
 
 /**
  * 生效的媒体存储方式(单一出口):部署级 env MEDIA_LOCAL_ONLY=1 强制本地(最高优先,
  * 后台不可推翻——不使用对象存储的独立部署机);否则取 system_config 的 media.storage
- * (缺省 cos)。注意:选 cos 但 cos.* 未配置时,媒体读写仍会自动回落本地(fallback 在
- * media library 的 resolveStorage)。备份归档的 R2/COS 分派不受本开关影响。
+ * (缺省 cos)。注意:选 cos/s3 但对应组未配置时,媒体读写仍会自动回落本地(fallback 在
+ * media library 的 resolveMediaBackend)。备份归档的 R2/COS 分派不受本开关影响。
  */
 export function resolveMediaStorage(
   config: Pick<SystemConfig, "media">,
   envForced: boolean = env.MEDIA_LOCAL_ONLY === "1",
 ): MediaStorage {
-  return envForced || config.media.storage === "local" ? "local" : "cos";
+  if (envForced || config.media.storage === "local") return "local";
+  return config.media.storage;
 }
 
 /** 纯函数(KV 行→校验后配置),供单测与设置保存路径复用 */
@@ -564,10 +596,19 @@ export async function reloadSystemConfig(): Promise<SystemConfig> {
   return cache;
 }
 
-/** 图片域白名单(renderMarkdown cdnHosts):cos.cdnBase 主机名;本地存储模式或 COS 未配置=仅站内相对路径放行 */
+/**
+ * 图片域白名单(renderMarkdown cdnHosts):生效存储方式的公开域主机名——
+ * cos 取 cdnBase,s3 取 publicBase(留空=站内代理,无外域);本地模式或未配置=仅站内相对路径放行
+ */
+export function cdnHostsFor(config: Pick<SystemConfig, "media" | "cos" | "s3">): string[] {
+  const storage = resolveMediaStorage(config);
+  if (storage === "cos") return config.cos ? [new URL(config.cos.cdnBase).hostname] : [];
+  if (storage === "s3") {
+    return config.s3?.publicBase ? [new URL(config.s3.publicBase).hostname] : [];
+  }
+  return [];
+}
+
 export async function getCdnHosts(): Promise<string[]> {
-  const config = await getConfig();
-  if (resolveMediaStorage(config) === "local") return [];
-  const cos = config.cos;
-  return cos ? [new URL(cos.cdnBase).hostname] : [];
+  return cdnHostsFor(await getConfig());
 }

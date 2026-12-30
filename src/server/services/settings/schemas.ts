@@ -166,11 +166,20 @@ export const groupSchemas = {
     secretKey: z.string().optional(),
     cdnBase: z.string().trim().optional(),
   }),
-  // 媒体存储方式(2026-12-28 后台可切+可验证):cos=对象存储(未配置 cos.* 或对象存储
-  // 不可用时运行时自动回落本地),local=本地 workspace/uploads。
-  // 部署级 env MEDIA_LOCAL_ONLY=1 存在时强制本地(后台选择不生效,见 lib/config.ts)
+  // S3 兼容对象存储(媒体后端,R2/MinIO):bucket 为开关;secretAccessKey 只写不读;
+  // publicBase 空=媒体 URL 走站内 /uploads 代理,非空=直出该域绝对链
+  s3: z.object({
+    endpoint: z.string().trim().optional(),
+    region: z.string().trim().optional(),
+    bucket: z.string().trim().optional(),
+    accessKeyId: z.string().trim().optional(),
+    secretAccessKey: z.string().optional(),
+    publicBase: z.string().trim().optional(),
+  }),
+  // 媒体存储方式(2026-12-28 后台可切+可验证):cos=腾讯 COS、s3=S3 兼容存储(未配置
+  // 对应组时运行时自动回落本地),local=本地 workspace/uploads;env MEDIA_LOCAL_ONLY=1 强制本地
   media: z.object({
-    storage: z.enum(["cos", "local"], { message: "存储方式须为 cos 或 local" }),
+    storage: z.enum(["cos", "s3", "local"], { message: "存储方式须为 cos / s3 / local" }),
   }),
   // 备份脚本参数(cron 读 system_config):备份保留天数
   backup: z.object({
@@ -286,6 +295,14 @@ export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>
     secretKey: "cos.secretKey",
     cdnBase: "cos.cdnBase",
   },
+  s3: {
+    endpoint: "s3.endpoint",
+    region: "s3.region",
+    bucket: "s3.bucket",
+    accessKeyId: "s3.accessKeyId",
+    secretAccessKey: "s3.secretAccessKey",
+    publicBase: "s3.publicBase",
+  },
   media: {
     storage: "media.storage",
   },
@@ -317,6 +334,7 @@ export const sensitiveFields: Partial<
     eluna: "masked-clearable",
   },
   cos: { secretKey: "secret" },
+  s3: { secretAccessKey: "secret" },
   // 飞书 webhook 地址本身含 bot key,密钥同理 → 两者都只写不读
   notify: { feishuWebhookUrl: "secret", feishuWebhookSecret: "secret" },
 };

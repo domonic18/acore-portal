@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfigFromRows, resolveMediaStorage, THEME_ASSET_DEFAULTS } from "@/lib/config";
+import { buildConfigFromRows, cdnHostsFor, resolveMediaStorage, THEME_ASSET_DEFAULTS } from "@/lib/config";
 import {
   THEME_ASSET_KEYS,
   THEME_ASSET_SLOTS,
@@ -349,19 +349,104 @@ describe("buildConfigFromRows theme 组(主题系统)", () => {
 });
 
 describe("媒体存储方式 media.storage 与生效判定 resolveMediaStorage", () => {
-  it("media.storage 缺省=cos;local 生效;非法值宽容回落 cos", () => {
+  it("media.storage 缺省=cos;local/s3 生效;非法值宽容回落 cos", () => {
     expect(buildConfigFromRows(rows()).media.storage).toBe("cos");
     expect(buildConfigFromRows(rows(["media.storage", "local"])).media.storage).toBe("local");
+    expect(buildConfigFromRows(rows(["media.storage", "s3"])).media.storage).toBe("s3");
     expect(buildConfigFromRows(rows(["media.storage", "bogus"])).media.storage).toBe("cos");
   });
 
-  it("生效判定:配置 local → local;配置 cos 且未强制 → cos;env 强制本地优先(后台选择不生效)", () => {
+  it("生效判定:配置 local → local;配置 cos/s3 且未强制 → 原值;env 强制本地优先", () => {
     const localCfg = buildConfigFromRows(rows(["media.storage", "local"]));
     const cosCfg = buildConfigFromRows(rows());
+    const s3Cfg = buildConfigFromRows(rows(["media.storage", "s3"]));
     expect(resolveMediaStorage(localCfg, false)).toBe("local");
     expect(resolveMediaStorage(cosCfg, false)).toBe("cos");
+    expect(resolveMediaStorage(s3Cfg, false)).toBe("s3");
     expect(resolveMediaStorage(localCfg, true)).toBe("local");
     expect(resolveMediaStorage(cosCfg, true)).toBe("local");
+    expect(resolveMediaStorage(s3Cfg, true)).toBe("local");
+  });
+});
+
+describe("S3 兼容对象存储 s3 组(媒体后端,bucket 为开关)", () => {
+  const s3Rows = (...extra: [string, string][]) =>
+    rows(
+      ["s3.endpoint", "https://acct.r2.cloudflarestorage.com"],
+      ["s3.bucket", "media-bucket"],
+      ["s3.accessKeyId", "ak"],
+      ["s3.secretAccessKey", "sk"],
+      ...extra,
+    );
+
+  it("缺行或桶名留空 ⇒ 整组 undefined(未配置)", () => {
+    expect(buildConfigFromRows(rows()).s3).toBeUndefined();
+    expect(
+      buildConfigFromRows(
+        rows(["s3.endpoint", "https://acct.r2.cloudflarestorage.com"], ["s3.bucket", ""]),
+      ).s3,
+    ).toBeUndefined();
+  });
+
+  it("region 缺省 auto;publicBase 缺省空串且去尾斜杠", () => {
+    expect(buildConfigFromRows(s3Rows()).s3).toEqual({
+      endpoint: "https://acct.r2.cloudflarestorage.com",
+      region: "auto",
+      bucket: "media-bucket",
+      accessKeyId: "ak",
+      secretAccessKey: "sk",
+      publicBase: "",
+    });
+    expect(
+      buildConfigFromRows(s3Rows(["s3.publicBase", "https://media.example.com/"])).s3?.publicBase,
+    ).toBe("https://media.example.com");
+    expect(buildConfigFromRows(s3Rows(["s3.region", "  "])).s3?.region).toBe("auto");
+    expect(buildConfigFromRows(s3Rows(["s3.region", "us-east-1"])).s3?.region).toBe("us-east-1");
+  });
+
+  it("填了桶名但端点非法 / 必填缺失 ⇒ 配置校验失败(配错 fail-fast,与 COS 同口径)", () => {
+    expect(() =>
+      buildConfigFromRows(
+        rows(["s3.bucket", "media-bucket"], ["s3.endpoint", "not-a-url"]),
+      ),
+    ).toThrow(/system_config 配置校验失败/);
+    expect(() => buildConfigFromRows(rows(["s3.bucket", "media-bucket"]))).toThrow(
+      /system_config 配置校验失败/,
+    );
+  });
+});
+
+describe("图片域白名单 cdnHostsFor(渲染白名单与存储方式同源)", () => {
+  const cosRows = (...extra: [string, string][]) =>
+    rows(
+      ["cos.bucket", "b"],
+      ["cos.region", "ap-gz"],
+      ["cos.secretId", "id"],
+      ["cos.secretKey", "key"],
+      ["cos.cdnBase", "https://cdn.example.com"],
+      ...extra,
+    );
+  const s3Rows = (...extra: [string, string][]) =>
+    rows(
+      ["media.storage", "s3"],
+      ["s3.endpoint", "https://acct.r2.cloudflarestorage.com"],
+      ["s3.bucket", "media-bucket"],
+      ["s3.accessKeyId", "ak"],
+      ["s3.secretAccessKey", "sk"],
+      ...extra,
+    );
+
+  it("cos ⇒ cdnBase 主机;cos 未配置/local ⇒ 空(仅站内相对路径放行)", () => {
+    expect(cdnHostsFor(buildConfigFromRows(cosRows()))).toEqual(["cdn.example.com"]);
+    expect(cdnHostsFor(buildConfigFromRows(rows()))).toEqual([]);
+    expect(cdnHostsFor(buildConfigFromRows(cosRows(["media.storage", "local"])))).toEqual([]);
+  });
+
+  it("s3 配了 publicBase ⇒ 其主机;留空(站内代理)⇒ 空", () => {
+    expect(cdnHostsFor(buildConfigFromRows(s3Rows()))).toEqual([]);
+    expect(
+      cdnHostsFor(buildConfigFromRows(s3Rows(["s3.publicBase", "https://media.example.com"]))),
+    ).toEqual(["media.example.com"]);
   });
 });
 
