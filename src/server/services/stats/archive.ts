@@ -20,6 +20,7 @@ import {
   type TrafficAcquisition,
   type TrafficAudience,
 } from "@/lib/stats-dimension";
+import { getConfig, sameSiteHostsFrom } from "@/lib/config";
 
 /**
  * WP Statistics 存档读取层(2026-11-07 数据看板重构;2026-12-03 去存档化调整):
@@ -171,9 +172,10 @@ export async function getArchiveAcquisition(opts?: {
   ]);
 
   // 外部引荐:排除自家站点与搜索引擎域名(搜索引擎单列一块)
+  const ownHosts = sameSiteHostsFrom(await getConfig());
   const referrers = referrerRows
     .map((r) => ({ name: normalizeName(r.name), count: toNumber(r.c) }))
-    .filter((r) => r.name && !isSelfHost(r.name) && !isSearchEngineHost(r.name))
+    .filter((r) => r.name && !isSelfHost(r.name, ownHosts) && !isSearchEngineHost(r.name))
     .slice(0, limit);
 
   // 搜索词:同一 URL 的访客数按词聚合

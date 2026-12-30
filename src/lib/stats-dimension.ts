@@ -1,4 +1,4 @@
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
+import { isSameSiteHost } from "@/constants/legacy-routes";
 import {
   isSearchEngineHost,
   SEARCH_TERM_MAX_LENGTH,
@@ -33,10 +33,12 @@ export type TrafficAcquisition = {
   terms: { term: string; count: number }[];
 };
 
-/** 自家站点(旧站主域及其子域,常量见 LEGACY_SITE_HOSTS)——引荐统计里属内部跳转,不算外部来源 */
-export function isSelfHost(host: string): boolean {
-  const h = host.toLowerCase();
-  return LEGACY_SITE_HOSTS.some((own) => h === own || h.endsWith(`.${own}`));
+/**
+ * 引荐主机属于自家站点(同站域名及其子域;列表由配置派生,见 constants/legacy-routes
+ * sameSiteHostsFor)——引荐统计里属内部跳转,不算外部来源。
+ */
+export function isSelfHost(host: string, ownHosts: readonly string[]): boolean {
+  return isSameSiteHost(host, ownHosts);
 }
 
 /**
@@ -86,12 +88,15 @@ export type ReferrerSignal = {
   host: string | null;
   /** 搜索词(非搜索引擎引荐或无词为 null) */
   term: string | null;
-  /** 自家站点跳转(旧站域名及其子域)——不算外部引荐,归 direct */
+  /** 自家站点跳转(同站域名及其子域)——不算外部引荐,归 direct */
   isSelf: boolean;
 };
 
-/** 引荐信号分类:埋点入库时落 referrer_host / search_term 两列的判定依据 */
-export function parseReferrerSignal(raw: string | null | undefined): ReferrerSignal {
+/** 引荐信号分类:埋点入库时落 referrer_host / search_term 两列的判定依据;ownHosts=同站域名 */
+export function parseReferrerSignal(
+  raw: string | null | undefined,
+  ownHosts: readonly string[] = [],
+): ReferrerSignal {
   const s = (raw ?? "").trim();
   if (!s) return { host: null, term: null, isSelf: false };
   let parsed: URL;
@@ -101,7 +106,7 @@ export function parseReferrerSignal(raw: string | null | undefined): ReferrerSig
     return { host: null, term: null, isSelf: false };
   }
   const host = parsed.hostname.toLowerCase();
-  return { host, term: parseSearchTerm(s), isSelf: isSelfHost(host) };
+  return { host, term: parseSearchTerm(s), isSelf: isSelfHost(host, ownHosts) };
 }
 
 /**

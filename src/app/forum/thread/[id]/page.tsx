@@ -6,7 +6,7 @@ import { FeaturedBadge, PinnedBadge, ThreadStatusBadge } from "@/components/foru
 import { ModeratorActions } from "./moderator-actions";
 import { renderLegacyHtml, renderMarkdown } from "@/lib/markdown";
 import { formatDateTimeShort } from "@/lib/format";
-import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
+import { getCdnHosts, getSameSiteHosts, getWowdbRenderOptions } from "@/lib/config";
 import { getServerSession } from "@/server/session-guard";
 import { FORUM_POST_PAGE_SIZE } from "@/constants/pagination";
 import { FORUM_POST_BODY_CLS } from "@/constants/content";
@@ -50,14 +50,25 @@ export default async function ForumThreadPage({
   const href = (p: number) =>
     p > 1 ? `/forum/thread/${thread.id}?page=${p}` : `/forum/thread/${thread.id}`;
   const cdnHosts = await getCdnHosts();
+  const sameSiteHosts = await getSameSiteHosts();
   // 渲染判别:存量帖(legacyWpPostId 非空)走 HTML 白名单;新帖(#34)正文为 Markdown
   const floors = await Promise.all(
     items.map(async (p) => ({
       ...p,
       html:
         p.legacyWpPostId !== null
-          ? await renderLegacyHtml(p.contentHtml, { cdnHosts, wowdb: await getWowdbRenderOptions() })
-          : (await renderMarkdown(p.contentHtml, { cdnHosts, wowdb: await getWowdbRenderOptions() })).html,
+          ? await renderLegacyHtml(p.contentHtml, {
+              cdnHosts,
+              sameSiteHosts,
+              wowdb: await getWowdbRenderOptions(),
+            })
+          : (
+              await renderMarkdown(p.contentHtml, {
+                cdnHosts,
+                sameSiteHosts,
+                wowdb: await getWowdbRenderOptions(),
+              })
+            ).html,
     })),
   );
   const session = await getServerSession();
@@ -75,8 +86,7 @@ export default async function ForumThreadPage({
     session !== null &&
     thread.authorUserId !== null &&
     session.userId === thread.authorUserId.toString();
-  const canEditThread =
-    isThreadAuthor && !thread.closedAt && mainFloor?.legacyWpPostId === null;
+  const canEditThread = isThreadAuthor && !thread.closedAt && mainFloor?.legacyWpPostId === null;
   const canEditFloor = (p: (typeof floors)[number]) =>
     session !== null &&
     p.authorUserId !== null &&
@@ -98,10 +108,7 @@ export default async function ForumThreadPage({
           <span aria-hidden="true" className="text-muted">
             /
           </span>
-          <Link
-            href={`/forum/${thread.board.slug}`}
-            className="text-muted hover:text-link"
-          >
+          <Link href={`/forum/${thread.board.slug}`} className="text-muted hover:text-link">
             {thread.board.name}
           </Link>
           <span aria-hidden="true" className="text-muted">
@@ -115,9 +122,7 @@ export default async function ForumThreadPage({
             {thread.pinned && <PinnedBadge />}
             {thread.featured && <FeaturedBadge />}
             <ThreadStatusBadge statusLabel={thread.statusLabel} closedAt={thread.closedAt} />
-            <h1 className="text-xl font-bold leading-8 text-heading lg:text-2xl">
-              {thread.title}
-            </h1>
+            <h1 className="text-xl font-bold leading-8 text-heading lg:text-2xl">{thread.title}</h1>
           </div>
           <p className="mt-2 text-xs text-muted lg:text-ui">
             {thread.authorName} · {formatDateTimeShort(thread.createdAt)} · {thread.replyCount} 回复

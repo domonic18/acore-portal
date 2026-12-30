@@ -2,6 +2,7 @@ import {
   BACKUP_COS_PREFIX,
   BACKUP_HEARTBEAT_MAX_AGE_HOURS,
   BACKUP_TARGET_META,
+  DEFAULT_BACKUP_OBJECT_PREFIX,
   type BackupTarget,
 } from "../../src/constants/backup";
 import { beijingDayKeyCompact, formatDateTime } from "../../src/lib/format";
@@ -49,16 +50,26 @@ export function backupStamp(now: Date = new Date()): string {
   return beijingDayKeyCompact(now);
 }
 
-/** 备份对象键:backups/db/{site}-{target}-{yyyyMMdd}.sql.gz(站点前缀沿用既有归档命名) */
-export function backupObjectKey(target: BackupTarget, stamp: string): string {
-  return `${BACKUP_COS_PREFIX}portal-${target}-${stamp}.sql.gz`;
+/**
+ * 备份对象键:backups/db/{前缀}-{target}-{yyyyMMdd}.sql.gz
+ * 前缀取配置 backup.objectPrefix(站点相关命名只存配置,缺省见常量)
+ */
+export function backupObjectKey(
+  target: BackupTarget,
+  stamp: string,
+  objectPrefix: string = DEFAULT_BACKUP_OBJECT_PREFIX,
+): string {
+  return `${BACKUP_COS_PREFIX}${objectPrefix}-${target}-${stamp}.sql.gz`;
 }
 
-/** 解析对象键回目标与日期戳;不属备份对象返回 null */
+/** 解析对象键回目标与日期戳;不属备份对象(前缀不符/未知目标)返回 null */
 export function parseBackupObjectKey(
   key: string,
+  objectPrefix: string = DEFAULT_BACKUP_OBJECT_PREFIX,
 ): { target: BackupTarget; stamp: string } | null {
-  const m = new RegExp(`^${BACKUP_COS_PREFIX}portal-(.+)-(\\d{8})\\.sql\\.gz$`).exec(key);
+  const prefix = `${BACKUP_COS_PREFIX}${objectPrefix}-`;
+  if (!key.startsWith(prefix)) return null;
+  const m = /^(.+)-(\d{8})\.sql\.gz$/.exec(key.slice(prefix.length));
   if (!m || !m[1] || !m[2]) return null;
   const target = m[1] as BackupTarget;
   if (!(target in BACKUP_TARGET_META)) return null;
@@ -85,10 +96,11 @@ export function expiredBackupKeys(
   retentionDays: number,
   now: Date = new Date(),
   target?: BackupTarget,
+  objectPrefix: string = DEFAULT_BACKUP_OBJECT_PREFIX,
 ): string[] {
   const cutoff = stampToInstant(backupStamp(now)) - retentionDays * 86400_000;
   return keys.filter((key) => {
-    const parsed = parseBackupObjectKey(key);
+    const parsed = parseBackupObjectKey(key, objectPrefix);
     if (!parsed) return false;
     if (target && parsed.target !== target) return false;
     return stampToInstant(parsed.stamp) < cutoff;

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { THEME_IDS, perAssetKey } from "@/constants/theme";
+import { isHostListText } from "@/constants/legacy-routes";
+import { BACKUP_OBJECT_PREFIX_PATTERN } from "@/constants/backup";
 
 /**
  * 设置分组 schema 与行键映射(T030):
@@ -26,6 +28,13 @@ export const groupSchemas = {
   // 站点对外地址(生产与测试环境不同;换环境只改后台,不重构建镜像)
   app: z.object({
     url: z.string().trim().url("站点地址须为合法 URL"),
+    // 旧站域名(换行/逗号分隔):正文旧链接改写与引荐归因的「同站」判定;缺省=保持现值
+    legacyHosts: z
+      .string()
+      .trim()
+      .max(500, "旧站域名过长")
+      .refine(isHostListText, "旧站域名须每行一个合法域名")
+      .optional(),
   }),
   // SOAP 通道(世界服命令层):改完即时生效,无需重启
   soap: z.object({
@@ -84,6 +93,8 @@ export const groupSchemas = {
     artviewArticleMax: z.coerce.number().int().positive().optional(),
     artviewArticleWindowSec: z.coerce.number().int().positive().optional(),
     trackUnknownIpMaxPerMin: z.coerce.number().int().positive().optional(),
+    // 站点弱口令词(逗号/换行分隔),与内置通用拒绝表叠加;缺省=保持现值,空串=清空
+    passwordDenyTerms: z.string().trim().max(500, "弱口令词过长").optional(),
   }),
   notify: z.object({
     pointEmailThreshold: z.coerce.number().int().min(0),
@@ -123,7 +134,7 @@ export const groupSchemas = {
     pageBackgroundUrl: dlUrlSchema,
   }),
   // 站点主题:当前主题 id + 每套主题的 logo/favicon/页头/页面/面板素材(留空=回落 appearance 通用项);
-  // 槽键与下方 groupKeys.theme 同源派生自 THEME_ASSET_KEYS——save.ts 按 groupKeys 过滤字段,两处漏一键即静默丢弃
+  // 槽键由 THEME_ASSET_KEYS 派生;行键映射 groupKeys 再由本 schema 的字段名派生,三处同源
   theme: z.object({
     active: z.enum(THEME_IDS).optional(),
     ...perAssetKey(() => dlUrlSchema.optional()),
@@ -189,127 +200,24 @@ export const groupSchemas = {
       .min(0, "保留天数须为非负整数")
       .max(365, "保留天数最多 365 天(与 COS 生命周期兜底线一致)")
       .optional(),
+    // 备份对象名的站点前缀(见 constants/backup 的取值形状);缺省=保持现值
+    objectPrefix: z.string().trim().regex(BACKUP_OBJECT_PREFIX_PATTERN, "前缀须为小写字母/数字/连字符").optional(),
   }),
 } as const;
 
-/** 字段 → system_config 键;sensitive 键空输入=保持原值 */
-export const groupKeys: Record<keyof typeof groupSchemas, Record<string, string>> = {
-  app: {
-    url: "app.url",
-  },
-  soap: {
-    url: "soap.url",
-    user: "soap.user",
-    password: "soap.password",
-    realm: "soap.realm",
-  },
-  gamedb: {
-    auth: "gamedb.auth",
-    characters: "gamedb.characters",
-    world: "gamedb.world",
-    eluna: "gamedb.eluna",
-  },
-  smtp: {
-    host: "smtp.host",
-    port: "smtp.port",
-    user: "smtp.user",
-    password: "smtp.password",
-    from: "smtp.from",
-  },
-  captcha: {
-    enabled: "captcha.enabled",
-    appId: "captcha.appId",
-    appSecret: "captcha.appSecret",
-    secretId: "captcha.secretId",
-    secretKey: "captcha.secretKey",
-  },
-  security: {
-    registerEnabled: "security.registerEnabled",
-    siteGateEnabled: "security.siteGateEnabled",
-    loginMaxFails: "security.loginMaxFails",
-    loginWindowSec: "security.loginWindowSec",
-    loginLockSec: "security.loginLockSec",
-    trustedProxyHops: "security.trustedProxyHops",
-    loginIpSoftFails: "security.loginIpSoftFails",
-    loginIpMaxFails: "security.loginIpMaxFails",
-    loginIpLockSec: "security.loginIpLockSec",
-    loginSoftLockSec: "security.loginSoftLockSec",
-    loginGlobalMaxPerMin: "security.loginGlobalMaxPerMin",
-    loginMaxConcurrent: "security.loginMaxConcurrent",
-    loginQueueWaitMs: "security.loginQueueWaitMs",
-    loginUnknownIpMaxPerMin: "security.loginUnknownIpMaxPerMin",
-    registerIpMaxPerHour: "security.registerIpMaxPerHour",
-    pwresetIpMaxPerHour: "security.pwresetIpMaxPerHour",
-    emailChangeIpMaxPerHour: "security.emailChangeIpMaxPerHour",
-    unknownIpMaxPerHour: "security.unknownIpMaxPerHour",
-    statusIpMaxPerMin: "security.statusIpMaxPerMin",
-    statusGlobalMaxPerMin: "security.statusGlobalMaxPerMin",
-    statusUnknownIpMaxPerMin: "security.statusUnknownIpMaxPerMin",
-    artviewIpMaxPerMin: "security.artviewIpMaxPerMin",
-    artviewArticleMax: "security.artviewArticleMax",
-    artviewArticleWindowSec: "security.artviewArticleWindowSec",
-    trackUnknownIpMaxPerMin: "security.trackUnknownIpMaxPerMin",
-  },
-  notify: {
-    pointEmailThreshold: "notify.pointEmailThreshold",
-    feishuAlertEnabled: "notify.feishuAlertEnabled",
-    feishuWebhookUrl: "notify.feishuWebhookUrl",
-    feishuWebhookSecret: "notify.feishuWebhookSecret",
-  },
-  content: { tocEnabled: "content.tocEnabled" },
-  site: {
-    name: "site.name",
-    tagline: "site.tagline",
-    icp: "site.icp",
-    copyrightEn: "site.copyrightEn",
-    qqGroup: "site.qqGroup",
-    qqGroupQr: "site.qqGroupQr",
-    qqGroupJoinUrl: "site.qqGroupJoinUrl",
-  },
-  appearance: {
-    logoUrl: "appearance.logoUrl",
-    faviconUrl: "appearance.faviconUrl",
-    headerBackgroundUrl: "appearance.headerBackgroundUrl",
-    pageBackgroundUrl: "appearance.pageBackgroundUrl",
-  },
-  theme: {
-    active: "theme.active",
-    ...perAssetKey((key) => `theme.${key}`),
-  },
-  home: {
-    achievementUrl: "home.achievementUrl",
-    achievementScrolling: "home.achievementScrolling",
-    carouselIntervalSec: "home.carouselIntervalSec",
-    redirectUrl: "home.redirectUrl",
-    siteRedirect: "home.siteRedirect",
-    siteRedirectAllow: "home.siteRedirectAllow",
-  },
-  tools: {
-    rankBase: "tools.rankBase",
-    dkpUrl: "tools.dkpUrl",
-  },
-  cos: {
-    bucket: "cos.bucket",
-    region: "cos.region",
-    secretId: "cos.secretId",
-    secretKey: "cos.secretKey",
-    cdnBase: "cos.cdnBase",
-  },
-  s3: {
-    endpoint: "s3.endpoint",
-    region: "s3.region",
-    bucket: "s3.bucket",
-    accessKeyId: "s3.accessKeyId",
-    secretAccessKey: "s3.secretAccessKey",
-    publicBase: "s3.publicBase",
-  },
-  media: {
-    storage: "media.storage",
-  },
-  backup: {
-    retentionDays: "backup.retentionDays",
-  },
-};
+type GroupName = keyof typeof groupSchemas;
+
+/**
+ * 字段 → system_config 键,由 groupSchemas 的字段名派生(`组名.字段名`;theme 的素材槽
+ * 字段名自带二级点号,同一规则覆盖)。不手写第二份:save.ts 按它过滤字段,手写漏一键即静默丢弃。
+ * sensitive 键空输入=保持原值。
+ */
+export const groupKeys: Record<GroupName, Record<string, string>> = Object.fromEntries(
+  (Object.keys(groupSchemas) as GroupName[]).map((group) => [
+    group,
+    Object.fromEntries(Object.keys(groupSchemas[group].shape).map((field) => [field, `${group}.${field}`])),
+  ]),
+) as Record<GroupName, Record<string, string>>;
 /**
  * 敏感字段处理口径(按「组+字段」登记,不再按字段名全局匹配——
  * 全局集合会把新组里同名的 password/secretKey 误判成另一组的字段):
