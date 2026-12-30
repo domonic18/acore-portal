@@ -99,7 +99,10 @@ export async function putS3Object(
   bytes: Uint8Array,
   contentType: string,
 ): Promise<void> {
-  const res = await client.fetch(s3ObjectUrl(config, key), {
+  // duplex 显式 half(与备份脚本 putFile 同因):Next 对全局 fetch 的补丁会把签名后的
+  // Request 重新包装(body 变 ReadableStream),缺 duplex 时 undici 直接 TypeError——
+  // 症状是 PUT 全挂而 GET/HEAD 正常(2026-12-30 生产实测);aws4fetch 的 init 类型缺此键
+  const init: RequestInit & { duplex: "half" } = {
     method: "PUT",
     // 复制为独立 ArrayBuffer 视图(dom BodyInit 类型口径;单文件 ≤50MB 级)
     body: new Uint8Array(bytes),
@@ -108,7 +111,9 @@ export async function putS3Object(
       "cache-control": "public, max-age=31536000, immutable",
     },
     signal: AbortSignal.timeout(30_000),
-  });
+    duplex: "half",
+  };
+  const res = await client.fetch(s3ObjectUrl(config, key), init);
   if (!res.ok) await throwS3Error(res, `上传对象 ${key}`);
 }
 
