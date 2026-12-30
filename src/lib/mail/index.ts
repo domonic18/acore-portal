@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { getConfig } from "@/lib/config";
+import { isSmtpImplicitTlsPort } from "@/constants/mail";
 import { MAIL_TEMPLATE } from "@/constants/mail";
 import type { MailTemplateValue } from "@/constants/mail";
 import { DEFAULT_THEME } from "@/constants/theme";
@@ -20,7 +21,7 @@ export async function getTransporter(): Promise<nodemailer.Transporter> {
     transporter = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
-      secure: smtp.port === 465,
+      secure: isSmtpImplicitTlsPort(smtp.port),
       auth: smtp.user
         ? { user: smtp.user, pass: smtp.password }
         : undefined,
