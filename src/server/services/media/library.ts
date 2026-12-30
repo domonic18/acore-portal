@@ -13,6 +13,7 @@ import {
   deleteLocalMedia,
   isLocalMediaUrl,
   isValidLocalMediaKey,
+  localMediaUrl,
   readLocalMedia,
   writeLocalMedia,
 } from "@/lib/media/local-store";
@@ -236,6 +237,15 @@ export async function listMediaAssets(opts: {
     counts,
     items: rows.map((r) => ({ ...toDto(r), createdAt: r.createdAt.toISOString() })),
   };
+}
+
+/**
+ * 论坛插入用 URL:直出模式给桶域绝对链(与媒体库同口径,免一次 308 跳转);
+ * 其余模式保持站内相对路径 /uploads/{key}——不暴露对象存储直链,
+ * 由 /uploads 路由本地优先/对象存储回源供给。
+ */
+export async function forumMediaUrl(cosKey: string): Promise<string> {
+  return directMediaTarget(await getConfig(), cosKey) ?? localMediaUrl(cosKey);
 }
 
 /**
