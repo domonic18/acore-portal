@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import { AUDIT_ACTION } from "@/constants/audit";
-import { deleteMediaAsset, readMediaWithFallback, uploadMediaAssets } from "@/server/services/media/library";
+import {
+  deleteMediaAsset,
+  forumMediaUrl,
+  readMediaWithFallback,
+  uploadMediaAssets,
+} from "@/server/services/media/library";
 import { deleteLocalMedia, readLocalMedia } from "@/lib/media/local-store";
 import { reloadSystemConfig } from "@/lib/config";
 import { resetS3Client } from "@/lib/s3/client";
@@ -141,6 +146,8 @@ describe("媒体 S3 后端(fetch 桩)", () => {
     createdKeys.push(asset.cosKey);
 
     expect(asset.url).toBe(`/uploads/${asset.cosKey}`);
+    // 论坛插入用 URL:非直出模式不暴露对象存储直链,保持站内相对路径
+    expect(await forumMediaUrl(asset.cosKey)).toBe(`/uploads/${asset.cosKey}`);
     expect(fake.calls).toEqual([{ method: "PUT", key: asset.cosKey }]);
     expect(Buffer.from(fake.objects.get(asset.cosKey)!).toString()).toBe(content);
     await expect(readLocalMedia(asset.cosKey)).resolves.toBeNull();
@@ -181,6 +188,8 @@ describe("媒体 S3 后端(fetch 桩)", () => {
     expect(asset.url).toBe(`https://media.example.test/${asset.cosKey}`);
     const row = await prisma.mediaAsset.findUnique({ where: { cosKey: asset.cosKey } });
     expect(row?.url).toBe(asset.url);
+    // 论坛插入用 URL 同口径:直出模式给桶域绝对链(不落 /uploads 相对链再吃 308)
+    expect(await forumMediaUrl(asset.cosKey)).toBe(asset.url);
 
     // 直出模式下桶是唯一真相源:应用侧回源函数不读盘、不出站、也不写穿缓存
     const before = fake.calls.length;
