@@ -78,6 +78,8 @@ describe("S3 客户端", () => {
     expect(call.headers.get("x-amz-content-sha256")).toBe("UNSIGNED-PAYLOAD");
     expect(call.headers.get("content-type")).toBe("image/png");
     expect(call.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    // duplex=half 必带:Next 补丁版 fetch 会把 Request 重新包装(body 变流),缺它直接 TypeError
+    expect((call.req as Request & { duplex?: string }).duplex).toBe("half");
     expect(Buffer.from(await call.req.clone().arrayBuffer()).toString()).toBe("png-bytes");
   });
 
