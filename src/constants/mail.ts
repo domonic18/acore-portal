@@ -22,3 +22,11 @@ export type MailStatusValue = (typeof MAIL_STATUS)[keyof typeof MAIL_STATUS];
 /** 重发限速(FR-010):≥60s 间隔、≤5 次/天 */
 export const MAIL_RESEND_MIN_INTERVAL_SEC = 60;
 export const MAIL_RESEND_DAILY_MAX = 5;
+
+/** SMTP 隐式 TLS 端口(submissions):连接即握手;其余端口明文连接,服务器声明 STARTTLS 才升级 */
+const SMTP_IMPLICIT_TLS_PORTS: ReadonlySet<number> = new Set([465, 994]);
+
+/** 部分主机出网策略只封 465,同一服务商的 994 通常仍可出 ⇒ 换端口即可,不改代码 */
+export function isSmtpImplicitTlsPort(port: number): boolean {
+  return SMTP_IMPLICIT_TLS_PORTS.has(port);
+}

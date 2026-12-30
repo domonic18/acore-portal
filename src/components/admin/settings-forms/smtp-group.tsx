@@ -19,7 +19,7 @@ export function SmtpGroup({ view }: { view: SettingsView["smtp"] }) {
       description="注册激活/密码重置/积分通知的发信通道;改密码留空=保持原密码"
     >
       <TextRow label="SMTP 主机" testid="settings-field-smtp-host" value={host} onChange={setHost} />
-      <TextRow label="SMTP 端口(465=SSL)" testid="settings-field-smtp-port" value={port} onChange={setPort} />
+      <TextRow label="SMTP 端口(465/994=SSL)" testid="settings-field-smtp-port" value={port} onChange={setPort} />
       <TextRow label="用户名" testid="settings-field-smtp-user" value={user} onChange={setUser} />
       <label className="flex flex-col gap-1 text-sm md:flex-row md:items-center md:gap-3">
         <span className="w-56 shrink-0 text-muted-foreground">密码</span>
