@@ -6,6 +6,8 @@ import { MEDIA_CATEGORY_VIDEO, MEDIA_DEFAULT_CATEGORY } from "@/constants/media"
 import { MEDIA_PAGE_SIZE } from "@/constants/pagination";
 import { pageSlice, totalPageCount } from "@/lib/pagination";
 import { beijingDayKeyCompact } from "@/lib/format";
+import { getConfig } from "@/lib/config";
+import { directMediaTarget } from "@/lib/media/direct-serve";
 import {
   MIME_BY_EXT,
   deleteLocalMedia,
@@ -244,6 +246,9 @@ export async function listMediaAssets(opts: {
 export async function readMediaWithFallback(
   cosKey: string,
 ): Promise<{ bytes: Buffer; mimeType: string } | null> {
+  // s3 直出模式(publicBase 非空):桶是唯一真相源,不读也不写本地副本
+  // (旧相对链由 /uploads 路由 308 到桶域,不经本函数)
+  if (directMediaTarget(await getConfig(), cosKey)) return null;
   const local = await readLocalMedia(cosKey);
   if (local) return local;
   if (!isValidLocalMediaKey(cosKey)) return null;
