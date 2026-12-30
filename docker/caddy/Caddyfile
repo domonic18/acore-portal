@@ -60,11 +60,11 @@ www.{$SITE_DOMAIN} {
 	reverse_proxy ranking:9000
 }
 
-# api.lokta.cn:老站的排行榜 wrapper 栈(wow_web)已停用(2026-11-14 决定),
+# 已停用的旧原子站:域名经 RETIRED_API_DOMAIN 注入(compose 缺省给不可解析占位);
 # 明确回 410 Gone —— 不定义该站点的话,请求会落到默认站点被当门户首页处理。
 # 显式 http://:关闭该站点的自动 HTTPS/ACME——该域只解析到主部署机,独立部署机复用
 # 同一份 Caddyfile,不带 http:// 会在独立部署机上持续 ACME 挑战失败重试。
-http://api.lokta.cn {
+{$RETIRED_API_DOMAIN:http://retired-api.invalid} {
 	respond "该子站已停用" 410
 }
 

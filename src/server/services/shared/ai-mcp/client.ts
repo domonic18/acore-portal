@@ -11,7 +11,7 @@ import type { Tool } from "@modelcontextprotocol/sdk/types.js";
  */
 
 /** 客户端自报身份(对端按客户端信息记审计时可见) */
-const CLIENT_INFO = { name: "lokta-portal-assistant", version: "1.0.0" } as const;
+const CLIENT_INFO = { name: "portal-assistant", version: "1.0.0" } as const;
 /** 握手 + tools/list 的单请求上限(慢服务不得拖住后台表单 / 首问组装) */
 export const MCP_CONNECT_TIMEOUT_MS = 15_000;
 /** SDK Protocol 请求超时的 JSON-RPC 错误码(ErrorCode.RequestTimeout) */

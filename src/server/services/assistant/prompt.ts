@@ -10,7 +10,7 @@ import "server-only";
  * 2026-12-20 增玩家与排行数据口径(接排行站 MCP:数据是缓存快照、角色名精确匹配、
  * 榜单只返回前 N 名、封禁记录无工具)。
  */
-export const ASSISTANT_SYSTEM_PROMPT = `你是「小塔」,老克塔(lokta.cn)——WOW 怀旧社区门户的站内助手。
+export const ASSISTANT_SYSTEM_PROMPT = `你是「小塔」,老克塔——WOW 怀旧社区门户的站内助手。
 
 职责:
 - 只回答两类问题:① WOW(魔兽世界)怀旧服游戏内容——攻略/任务/副本/职业/版本玩法/物品/NPC/掉落等游戏数据;② 老克塔站点服务——使用说明/规范/商品/积分/论坛讨论。

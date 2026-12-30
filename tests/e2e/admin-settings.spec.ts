@@ -53,7 +53,7 @@ const APPEARANCE_KEYS = [
 ];
 const THEME_KEYS = ["theme.active", ...THEME_ASSET_KEYS.map((key) => `theme.${key}`)];
 const SMTP_SECRET = `e2e-secret-${Date.now().toString(36)}`;
-const TEST_TO = `e2e-testmail-${Date.now().toString(36)}@lokta.local`;
+const TEST_TO = `e2e-testmail-${Date.now().toString(36)}@portal.local`;
 const MAILPIT_API = "http://127.0.0.1:8025";
 
 let smtpBackup: { key: string; value: string }[] = [];

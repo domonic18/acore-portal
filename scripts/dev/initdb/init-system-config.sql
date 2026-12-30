@@ -23,7 +23,7 @@ INSERT INTO acore_portal.system_config (`key`, `value`, `updated_at`) VALUES
   ('smtp.port',         '1025', NOW()),
   ('smtp.user',         '', NOW()),
   ('smtp.password',     '', NOW()),
-  ('smtp.from',         'dev@lokta.local', NOW()),
+  ('smtp.from',         'dev@portal.local', NOW()),
   ('gamedb.auth',       'mysql://acore_auth_writer:auth_writer_pass@localhost:3307/acore_auth', NOW()),
   ('gamedb.characters', 'mysql://acore_reader:reader_pass@localhost:3307/acore_characters', NOW()),
   ('gamedb.world',      'mysql://acore_reader:reader_pass@localhost:3307/acore_world', NOW()),

@@ -19,7 +19,7 @@ const PROTECTED = [
 ];
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".ico", ".pdf", ".css"]);
 const EXCLUDE_DIRS = new Set(["db-backup"]);
-const DEFAULT_UPLOADS_DIR = path.join(homedir(), "Code/lokta/files/wordpress/wp-content/uploads");
+const DEFAULT_UPLOADS_DIR = path.join(homedir(), "Code/legacy-site/files/wordpress/wp-content/uploads");
 
 /** 与 cos-upload.walkFiles 同口径(扩展名白名单 + 排除目录),只收键不读内容 */
 async function collectUploadKeys(dir) {

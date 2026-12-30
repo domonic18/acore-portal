@@ -150,7 +150,7 @@ describe("getSettingsView(T029)", () => {
       "smtp.port": "465",
       "smtp.user": "u1",
       "smtp.password": "plain-secret-pw",
-      "smtp.from": "noreply@lokta.local",
+      "smtp.from": "noreply@portal.local",
       "captcha.enabled": "true",
       "captcha.appId": "1234567",
       "captcha.appSecret": "captcha-plain-secret",
@@ -204,7 +204,7 @@ describe("saveSettingsGroup(T029)", () => {
         port: 587,
         user: "u2",
         password: "brand-new-pw",
-        from: "ops@lokta.local",
+        from: "ops@portal.local",
       },
       { id: ADMIN_ID },
     );
@@ -235,7 +235,7 @@ describe("saveSettingsGroup(T029)", () => {
   it("敏感字段空输入=保持原值且不进 diff;未变字段不进 diff", async () => {
     await saveGroup(
       "smtp",
-      { host: "smtp3.test.local", port: 25, user: "u3", password: "", from: "ops2@lokta.local" },
+      { host: "smtp3.test.local", port: 25, user: "u3", password: "", from: "ops2@portal.local" },
       { id: ADMIN_ID },
     );
     const row = await prisma.systemConfig.findUnique({
@@ -568,7 +568,7 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
     await saveGroup(
       "home",
       {
-        achievementUrl: "https://rank.lokta.local/achievement",
+        achievementUrl: "https://rank.portal.local/achievement",
         achievementScrolling: true,
         carouselIntervalSec: 5,
       },
@@ -577,7 +577,7 @@ describe("home 组(轮播间隔+成就嵌入+跳转)", () => {
     const result = await saveGroup("home", { carouselIntervalSec: 2 }, { id: ADMIN_ID });
     expect(result).toEqual({ ok: true });
     expect((await getConfig()).home).toEqual({
-      achievementUrl: "https://rank.lokta.local/achievement",
+      achievementUrl: "https://rank.portal.local/achievement",
       achievementScrolling: true,
       carouselIntervalSec: 2,
       redirectUrl: "",
@@ -786,13 +786,13 @@ describe("sendTestMail(T029)", () => {
   it("成功:直发不入 outbox,审计 SETTINGS_TEST_MAIL 记 to+ok", async () => {
     sendMailMock.mockResolvedValueOnce({ messageId: "m-1" });
     const outboxBefore = await prisma.mailOutbox.count();
-    const result = await sendTestMail("who@lokta.local", { id: ADMIN_ID });
+    const result = await sendTestMail("who@portal.local", { id: ADMIN_ID });
     expect(result).toEqual({ ok: true });
     expect(sendMailMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "who@lokta.local", from: "ops2@lokta.local" }),
+      expect.objectContaining({ to: "who@portal.local", from: "ops2@portal.local" }),
     );
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_TEST_MAIL);
-    expect(audit?.payloadJson).toMatchObject({ to: "who@lokta.local", ok: true });
+    expect(audit?.payloadJson).toMatchObject({ to: "who@portal.local", ok: true });
     expect(await prisma.mailOutbox.count()).toBe(outboxBefore);
   });
 
@@ -801,12 +801,12 @@ describe("sendTestMail(T029)", () => {
     sendMailMock.mockRejectedValueOnce(
       new Error("connect ECONNREFUSED 127.0.0.1:1 (login:brand-new-pw)"),
     );
-    const result = await sendTestMail("who@lokta.local", { id: ADMIN_ID });
+    const result = await sendTestMail("who@portal.local", { id: ADMIN_ID });
     expect(result.ok).toBe(false);
     expect((result as { error: string }).error).toContain("ECONNREFUSED");
     expect((result as { error: string }).error).not.toContain("brand-new-pw");
     const audit = await latestAudit(AUDIT_ACTION.SETTINGS_TEST_MAIL);
-    expect(audit?.payloadJson).toMatchObject({ to: "who@lokta.local", ok: false });
+    expect(audit?.payloadJson).toMatchObject({ to: "who@portal.local", ok: false });
     expect(JSON.stringify(audit?.payloadJson)).not.toContain("brand-new-pw");
   });
 });

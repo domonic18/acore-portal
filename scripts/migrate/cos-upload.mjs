@@ -1,7 +1,7 @@
 // 旧站 uploads → COS/CDN 迁移(US6 T060;FR-132;quickstart S6.5)
 // 用法:
 //   node scripts/migrate/cos-upload.mjs [--uploads-dir <dir>] [--scan-only]
-// 默认 uploads 目录:~/Code/lokta/files/wordpress/wp-content/uploads
+// 默认 uploads 目录:~/Code/legacy-site/files/wordpress/wp-content/uploads(可用 --uploads-dir 覆盖)
 // --scan-only:演练/无凭据模式——只扫描建映射(newUrl=cdnBase+key)+死链报告,零上传
 // 幂等:image_asset_map.oldUrl unique;fileHash 相同跳过上传(重复跑零上传,验收红线)
 // 配置:cos.* 五键走业务库 system_config(宪法 VI;凭据不入 env/文档/日志)
@@ -171,7 +171,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const uploadsDir =
     dirIdx >= 0
       ? args[dirIdx + 1]
-      : path.join(homedir(), "Code/lokta/files/wordpress/wp-content/uploads");
+      : path.join(homedir(), "Code/legacy-site/files/wordpress/wp-content/uploads");
   const s = await stat(uploadsDir).catch(() => null);
   if (!s?.isDirectory()) {
     console.error(`uploads 目录不存在: ${uploadsDir}(--uploads-dir 指定)`);

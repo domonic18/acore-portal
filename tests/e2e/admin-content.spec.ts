@@ -51,7 +51,7 @@ const PUB_MD = [
   "| 第一阶段 | 已开放 |",
   "",
   "```ts",
-  "console.log('hello lokta');",
+  "console.log('hello portal');",
   "```",
   "",
   "![测试图片](/images/legacy-missing.svg)",
@@ -102,7 +102,7 @@ test.describe("发文闭环(T034 SC-206)", () => {
     await page.goto(`/post/${ART_SLUG}`);
     await expect(page.getByRole("heading", { name: ART_TITLE })).toBeVisible();
     await expect(page.getByRole("cell", { name: "第一阶段" })).toBeVisible();
-    await expect(page.locator("article pre")).toContainText("console.log('hello lokta')");
+    await expect(page.locator("article pre")).toContainText("console.log('hello portal')");
     await expect(page.locator("article img")).toHaveAttribute(
       "src",
       "/images/legacy-missing.svg",

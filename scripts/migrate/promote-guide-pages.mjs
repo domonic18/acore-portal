@@ -62,7 +62,7 @@ export const GUIDE_PAGES = [
  * 101 帖恢复文章脚本(restore-mount-inventory-article.mjs)共用同一口径。
  */
 export function stripUnmappedImages(bodyMd) {
-  return bodyMd.replace(/!\[[^\]]*\]\((?:https?:\/\/(?:lokta\.cn|www\.lokta\.cn))?\/wp-content\/uploads\/[^)]*\)\n?/g, "");
+  return bodyMd.replace(/!\[[^\]]*\]\((?:https?:\/\/[^)\s/]+)?\/wp-content\/uploads\/[^)]*\)\n?/g, "");
 }
 
 export async function promoteGuidePages(pool) {

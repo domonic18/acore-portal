@@ -19,7 +19,7 @@ import { MCP_TOOLS, toMcpFailure, type McpToolContext } from "./tools";
  * **不记令牌明文、不记请求体全文、不记错误消息正文**。
  */
 
-export const MCP_SERVER_NAME = "lokta-shop-admin";
+export const MCP_SERVER_NAME = "portal-shop-admin";
 export const MCP_SERVER_VERSION = "1.0.0";
 
 function textResult(payload: unknown, isError = false) {

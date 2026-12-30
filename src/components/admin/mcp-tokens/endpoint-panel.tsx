@@ -15,7 +15,7 @@ import { MCP_TOOL } from "@/constants/mcp";
  */
 export function EndpointPanel({ endpoint, maskedToken }: { endpoint: string; maskedToken: string }) {
   const [copied, setCopied] = useState(false);
-  const tokenPlaceholder = maskedToken || "lokta_mcp_••••••••••••";
+  const tokenPlaceholder = maskedToken || "portal_mcp_••••••••••••";
 
   async function copyEndpoint() {
     try {
@@ -26,12 +26,12 @@ export function EndpointPanel({ endpoint, maskedToken }: { endpoint: string; mas
     }
   }
 
-  const claudeCli = `claude mcp add lokta-shop --transport http ${endpoint} \\
+  const claudeCli = `claude mcp add portal-shop --transport http ${endpoint} \\
   --header "Authorization: Bearer ${tokenPlaceholder}"`;
 
   const mcpJson = `{
   "mcpServers": {
-    "lokta-shop": {
+    "portal-shop": {
       "type": "http",
       "url": "${endpoint}",
       "headers": { "Authorization": "Bearer ${tokenPlaceholder}" }

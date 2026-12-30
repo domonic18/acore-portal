@@ -162,7 +162,7 @@ describe("MCP 令牌默认补发与校验", () => {
 
   it("错误令牌一律 invalid(不区分不存在/不匹配)", async () => {
     await ensureMcpToken();
-    const check = await verifyMcpToken("lokta_mcp_definitely_wrong");
+    const check = await verifyMcpToken("portal_mcp_definitely_wrong");
     expect(check.ok).toBe(false);
     if (!check.ok) expect(check.reason).toBe("invalid");
   });

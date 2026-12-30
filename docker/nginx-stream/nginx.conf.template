@@ -8,7 +8,7 @@ events {
 
 # 游戏通道 TCP 代理(stream 层,不是 HTTP)。
 #
-# 玩家客户端直连本机 3724(登录认证)与 8086(角色数据),由这里转发到游戏机。
+# 玩家客户端直连本机 3724(登录认证)与 8086(角色数据),由这里转发到上游游戏服务。
 # 这段能力原在老 WordPress 栈的 nginx 里(其 conf/dist/nginx-conf/nginx.conf 的
 # stream 块),2026-11-14 切换到门户栈时随老栈一起下线 → 玩家登录全部失败。
 # 门户栈的 Caddy 只管 HTTP(S)(80/443),TCP 通道需要独立的 nginx stream 容器。

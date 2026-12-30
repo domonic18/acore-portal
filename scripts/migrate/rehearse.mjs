@@ -374,7 +374,7 @@ async function main() {
       if (!opts.uploadsDir) {
         console.error(
           "[rehearse] ✗ 媒体组需要 uploads 目录:用 --uploads-dir <dir> 显式指定" +
-            "(cos-upload.mjs 的默认值是开发机路径 ~/Code/lokta/files/wordpress/wp-content/uploads,生产不存在)",
+            "(cos-upload.mjs 的默认值是开发机路径 ~/Code/legacy-site/files/wordpress/wp-content/uploads,生产不存在)",
         );
         return 2;
       }
@@ -414,7 +414,7 @@ async function main() {
         if (step.id === "media-cos") {
           if (opts.scanOnly) extraArgs.push("--scan-only");
           // uploads 目录必须显式给:cos-upload.mjs 的默认值是开发机路径
-          // (~/Code/lokta/files/wordpress/wp-content/uploads),生产环境不存在 →
+          // (~/Code/legacy-site/files/wordpress/wp-content/uploads),生产环境不存在 →
           // 步骤直接退出,链断在这里(2026-11-14 切换前发现)。
           if (opts.uploadsDir) extraArgs.push("--uploads-dir", opts.uploadsDir);
         }

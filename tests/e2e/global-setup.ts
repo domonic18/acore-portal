@@ -23,7 +23,7 @@ const DEV_CONFIG: Record<string, string> = {
   "smtp.port": "1025",
   "smtp.user": "",
   "smtp.password": "",
-  "smtp.from": "dev@lokta.local",
+  "smtp.from": "dev@portal.local",
   "gamedb.auth": "mysql://acore_auth_writer:auth_writer_pass@localhost:3307/acore_auth",
   "gamedb.characters": "mysql://acore_reader:reader_pass@localhost:3307/acore_characters",
   "gamedb.world": "mysql://acore_reader:reader_pass@localhost:3307/acore_world",

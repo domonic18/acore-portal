@@ -80,7 +80,7 @@ export const MCP_CONFIG_KEYS = {
 } as const;
 
 /** 令牌明文前缀:便于人工识别 */
-export const MCP_TOKEN_PLAIN_PREFIX = "lokta_mcp_";
+export const MCP_TOKEN_PLAIN_PREFIX = "portal_mcp_";
 
 /** 掩码展示:前 12 位 + 掩码 + 后 4 位(中段不外泄) */
 export function maskMcpToken(plain: string): string {

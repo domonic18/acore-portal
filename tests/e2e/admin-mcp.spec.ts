@@ -153,7 +153,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
   }) => {
     await login(page, "m1admin", "adminpass123");
     const token = await issueToken(page, "write");
-    expect(token.startsWith("lokta_mcp_")).toBe(true);
+    expect(token.startsWith("portal_mcp_")).toBe(true);
 
     const init = await mcpPost(
       request,
@@ -170,7 +170,7 @@ test.describe.serial("商品运营 MCP 端点", () => {
       token,
     );
     expect(init.status).toBe(200);
-    expect(init.json?.result?.serverInfo?.name).toBe("lokta-shop-admin");
+    expect(init.json?.result?.serverInfo?.name).toBe("portal-shop-admin");
 
     const list = await mcpPost(request, { jsonrpc: "2.0", id: 2, method: "tools/list" }, token);
     expect(list.status).toBe(200);
