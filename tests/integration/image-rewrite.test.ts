@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 import { prisma } from "@/lib/db";
 import {
   rewriteLegacyImageUrls,
@@ -15,6 +14,8 @@ import {
 const RUN = Date.now().toString(36);
 const HIT = `/wp-content/uploads/2024/03/t61-hit-${RUN}.jpg`;
 const HIT_MULTI = `/wp-content/uploads/2024/04/t61-multi-${RUN}.webp`;
+/** 带 host 的旧图片地址用中性域名(重写按路径归一,不看 host) */
+const LEGACY_HOST = "legacy.example";
 
 afterAll(async () => {
   await prisma.imageAssetMap.deleteMany({ where: { oldUrl: { in: [HIT, HIT_MULTI] } } });
@@ -27,7 +28,7 @@ describe("US6 富文本图片 URL 重写(T061)", () => {
     });
 
     const html = [
-      `<img src="https://${LEGACY_SITE_HOSTS[0]}${HIT}">`,
+      `<img src="https://${LEGACY_HOST}${HIT}">`,
       `<img src="${HIT}">`,
       `<img src="https://other-host.com${HIT}">`,
       `<img src="/wp-content/uploads/2024/03/t61-missing-${RUN}.png">`,
@@ -36,7 +37,9 @@ describe("US6 富文本图片 URL 重写(T061)", () => {
     const out = await rewriteLegacyImageUrls(html);
 
     expect(out).not.toContain(LEGACY_UPLOADS_PREFIX);
-    expect((out.match(new RegExp("https://cdn.example.com/uploads/hit.jpg", "g")) ?? []).length).toBe(3);
+    expect(
+      (out.match(new RegExp("https://cdn.example.com/uploads/hit.jpg", "g")) ?? []).length,
+    ).toBe(3);
     expect(out).toContain(PLACEHOLDER_IMAGE);
   });
 
@@ -49,7 +52,7 @@ describe("US6 富文本图片 URL 重写(T061)", () => {
       },
     });
 
-    const html = `<img src="${HIT_MULTI}"><img src="https://${LEGACY_SITE_HOSTS[0]}${HIT_MULTI}">`;
+    const html = `<img src="${HIT_MULTI}"><img src="https://${LEGACY_HOST}${HIT_MULTI}">`;
     const once = await rewriteLegacyImageUrls(html);
     expect(once).not.toContain(LEGACY_UPLOADS_PREFIX);
     // 改写目标是映射表里的 newUrl(数据驱动,不在代码里写死域)

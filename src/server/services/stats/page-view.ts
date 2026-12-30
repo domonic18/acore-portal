@@ -15,6 +15,7 @@ import {
 import { resolveIpRegions } from "@/lib/ip-geo";
 import { parseUaDimensions } from "@/lib/user-agent";
 import { parseReferrerSignal } from "@/lib/stats-dimension";
+import { getConfig, sameSiteHostsFrom } from "@/lib/config";
 
 /**
  * 页面访问埋点(自建流量统计,2026-11-06 起替代 umami):
@@ -40,10 +41,10 @@ export type PageViewContext = {
 
 const REFERRER_HOST_MAX = 128;
 
-/** 入库分类:UA 三维度 canonical key + 引荐域名/搜索词(自家跳转归 direct=双 NULL) */
-export function dimensionColumns(ctx: PageViewContext | undefined) {
+/** 入库分类:UA 三维度 canonical key + 引荐域名/搜索词(自家跳转归 direct=双 NULL);ownHosts=同站域名 */
+export function dimensionColumns(ctx: PageViewContext | undefined, ownHosts: readonly string[]) {
   const dims = parseUaDimensions(ctx?.ua ?? null);
-  const signal = parseReferrerSignal(ctx?.referrer ?? null);
+  const signal = parseReferrerSignal(ctx?.referrer ?? null, ownHosts);
   const external = !signal.isSelf;
   return {
     uaDevice: dims.device,
@@ -120,8 +121,9 @@ export async function recordPageView(
   if (!path) return false;
 
   try {
+    const ownHosts = sameSiteHostsFrom(await getConfig());
     await prisma.pageViewEvent.create({
-      data: { path, visitorId: visitorIdFromIp(ip), ip, userId, ...dimensionColumns(ctx) },
+      data: { path, visitorId: visitorIdFromIp(ip), ip, userId, ...dimensionColumns(ctx, ownHosts) },
     });
   } catch {
     return false;

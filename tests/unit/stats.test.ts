@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
+import { sameSiteHostsFor } from "@/constants/legacy-routes";
 import {
   ARCHIVE_BROWSER_LABEL,
   ARCHIVE_DEVICE_LABEL,
@@ -22,10 +22,7 @@ import {
   parseSearchTerm,
 } from "@/lib/stats-dimension";
 import { bucketTimeline, pickBucketDays } from "@/server/services/stats/overview";
-import {
-  archiveWindowHits,
-  utcDateKey,
-} from "@/server/services/stats/archive-cache";
+import { archiveWindowHits, utcDateKey } from "@/server/services/stats/archive-cache";
 
 /**
  * 数据看板纯函数单测(2026-11-07 看板重构):
@@ -91,9 +88,7 @@ describe("archiveCountryLabel / archiveDimensionLabel", () => {
     expect(archiveDimensionLabel("desktop", ARCHIVE_DEVICE_LABEL)).toBe("桌面端");
     expect(archiveDimensionLabel("OS X", ARCHIVE_PLATFORM_LABEL)).toBe("macOS");
     expect(archiveDimensionLabel("Chrome", ARCHIVE_BROWSER_LABEL)).toBe("Chrome");
-    expect(archiveDimensionLabel("SomeNewBrowser", ARCHIVE_BROWSER_LABEL)).toBe(
-      "SomeNewBrowser",
-    );
+    expect(archiveDimensionLabel("SomeNewBrowser", ARCHIVE_BROWSER_LABEL)).toBe("SomeNewBrowser");
   });
 });
 
@@ -120,9 +115,7 @@ describe("normalizeSearchTerm", () => {
 describe("parseSearchTerm", () => {
   it("从百度 wd / 多数引擎 q 解析搜索词", () => {
     expect(parseSearchTerm("https://www.baidu.com/s?wd=怀旧服开服")).toBe("怀旧服开服");
-    expect(parseSearchTerm("https://www.google.com/search?q=azerothcore")).toBe(
-      "azerothcore",
-    );
+    expect(parseSearchTerm("https://www.google.com/search?q=azerothcore")).toBe("azerothcore");
   });
 
   it("缺协议头时补全后解析", () => {
@@ -172,6 +165,12 @@ describe("bucketTimeline", () => {
   });
 });
 
+/** 同站域名夹具(站点自身主机 + 登记的旧站域名;中性域名) */
+const OWN_HOSTS = sameSiteHostsFor({
+  url: "https://portal.example",
+  legacyHosts: ["legacy.example"],
+});
+
 /** 引荐信号分类(2026-12-03 去存档化):埋点入库落 referrer_host/search_term 的判定 */
 describe("parseReferrerSignal", () => {
   it("空/缺失 referrer → direct(host/term 双 null,非 self)", () => {
@@ -200,14 +199,28 @@ describe("parseReferrerSignal", () => {
     });
   });
 
-  it("自家站点跳转(旧站域名及子域)→ isSelf,term 丢弃", () => {
-    expect(parseReferrerSignal(`https://${LEGACY_SITE_HOSTS[0]}/forum/`)).toEqual({
-      host: LEGACY_SITE_HOSTS[0],
+  it("自家站点跳转(同站域名及子域)→ isSelf,term 丢弃", () => {
+    expect(parseReferrerSignal("https://legacy.example/forum/", OWN_HOSTS)).toEqual({
+      host: "legacy.example",
       term: null,
       isSelf: true,
     });
-    expect(parseReferrerSignal(`https://www.${LEGACY_SITE_HOSTS[0]}/post/x`)).toMatchObject({
+    expect(parseReferrerSignal("https://www.legacy.example/post/x", OWN_HOSTS)).toMatchObject({
       isSelf: true,
+    });
+    expect(parseReferrerSignal("https://rank.portal.example/ranking", OWN_HOSTS)).toMatchObject({
+      isSelf: true,
+    });
+    // 后缀相同但不是子域的主机不算自家
+    expect(parseReferrerSignal("https://notlegacy.example/x", OWN_HOSTS)).toMatchObject({
+      isSelf: false,
+    });
+  });
+
+  it("未传同站域名 ⇒ 一律按外部引荐入库", () => {
+    expect(parseReferrerSignal("https://legacy.example/forum/")).toMatchObject({
+      host: "legacy.example",
+      isSelf: false,
     });
   });
 

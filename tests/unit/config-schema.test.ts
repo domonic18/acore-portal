@@ -239,7 +239,7 @@ describe("buildConfigFromRows M4 五组(T003)", () => {
     expect(buildConfigFromRows(rows()).backup).toBeUndefined();
 
     const zero = buildConfigFromRows(rows(["backup.retentionDays", "0"]));
-    expect(zero.backup).toEqual({ retentionDays: 0 });
+    expect(zero.backup).toEqual({ retentionDays: 0, objectPrefix: "portal" });
   });
 });
 
@@ -474,5 +474,45 @@ describe("游戏数据库站接入配置 wowdb 组(缺省=未接入)", () => {
     expect(() => buildConfigFromRows(rows(["wowdb.baseUrl", "not-a-url"]))).toThrow(
       /system_config 配置校验失败/,
     );
+  });
+});
+
+/**
+ * 站点相关标识改配置驱动(公开仓脱敏):旧站域名 / 站点弱口令词 / 备份对象名前缀
+ * 三键缺省均有安全默认(空 / 空 / portal),换站点只改 system_config。
+ */
+describe("站点标识三键:app.legacyHosts / security.passwordDenyTerms / backup.objectPrefix", () => {
+  it("legacyHosts 缺省为空数组;多行/逗号分隔解析为去重主机列表", () => {
+    expect(buildConfigFromRows(rows()).app.legacyHosts).toEqual([]);
+    const c = buildConfigFromRows(
+      rows(["app.legacyHosts", "legacy.example\nhttps://WWW.Old.example/path\nlegacy.example"]),
+    );
+    expect(c.app.legacyHosts).toEqual(["legacy.example", "www.old.example"]);
+  });
+
+  it("passwordDenyTerms 缺省为空串,原样保留(解析在口令策略层)", () => {
+    expect(buildConfigFromRows(rows()).security.passwordDenyTerms).toBe("");
+    expect(
+      buildConfigFromRows(rows(["security.passwordDenyTerms", "brandmark, brandmark2"])).security
+        .passwordDenyTerms,
+    ).toBe("brandmark, brandmark2");
+  });
+
+  it("objectPrefix:仅配前缀也生效(retentionDays 回落 30);非法前缀校验失败", () => {
+    const onlyPrefix = buildConfigFromRows(rows(["backup.objectPrefix", "portal-b"]));
+    expect(onlyPrefix.backup).toEqual({ retentionDays: 30, objectPrefix: "portal-b" });
+    expect(() => buildConfigFromRows(rows(["backup.objectPrefix", "Bad Prefix"]))).toThrow(
+      /system_config 配置校验失败/,
+    );
+  });
+
+  it("设置组 schema:旧站域名须为合法主机列表,前缀形状与配置层同正则", () => {
+    const ok = groupSchemas.app.safeParse({ url: "https://portal.example", legacyHosts: "legacy.example" });
+    expect(ok.success).toBe(true);
+    const badHost = groupSchemas.app.safeParse({ url: "https://portal.example", legacyHosts: "not a host" });
+    expect(badHost.success).toBe(false);
+    expect(groupSchemas.backup.safeParse({ objectPrefix: "portal-b" }).success).toBe(true);
+    expect(groupSchemas.backup.safeParse({ objectPrefix: "-bad-" }).success).toBe(false);
+    expect(groupSchemas.security.safeParse({ passwordDenyTerms: "a, b" }).success).toBe(true);
   });
 });

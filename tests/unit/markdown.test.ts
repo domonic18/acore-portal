@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderLegacyHtml, renderMarkdown } from "@/lib/markdown";
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
+import { sameSiteHostsFor } from "@/constants/legacy-routes";
 import {
   FORUM_POST_BODY_CLS,
   MARKDOWN_BODY_CLS,
@@ -16,8 +16,14 @@ import { FORUM_TEXT_PALETTE } from "@/constants/forum-palette";
 /** 游戏数据库站接入信息(地址来自配置;未接入 ⇒ 正文旧链接不改写) */
 const WOWDB = { baseUrl: "https://db.example.com" };
 
-async function render(md: string, cdnHosts?: readonly string[]) {
-  return renderMarkdown(md, { cdnHosts, wowdb: WOWDB });
+/** 同站域名(站点自身主机 + 登记的旧站域名,含 www. 变体;夹具为中性域名) */
+const SAME_SITE = sameSiteHostsFor({
+  url: "https://portal.example",
+  legacyHosts: ["legacy.example"],
+});
+
+async function render(md: string, cdnHosts?: readonly string[], sameSiteHosts = SAME_SITE) {
+  return renderMarkdown(md, { cdnHosts, sameSiteHosts, wowdb: WOWDB });
 }
 
 describe("markdown 渲染管线(T008)", () => {
@@ -216,22 +222,26 @@ describe("markdown 渲染管线(T008)", () => {
   });
 
   it("未接入该站(配置缺 wowdb)⇒ 正文旧链接保持原样,不标 data-wowdb", async () => {
-    const { html } = await renderMarkdown(
-      "[雷霆之锤](https://www.wowhead.com/item=19019)",
-      {},
-    );
+    const { html } = await renderMarkdown("[雷霆之锤](https://www.wowhead.com/item=19019)", {});
     expect(html).toContain('href="https://www.wowhead.com/item=19019"');
     expect(html).not.toContain("data-wowdb");
   });
 
-  it("旧站绝对链接改写为站内相对地址,外链保持原样(issue #24)", async () => {
-    // 旧站绝对地址按自有域名判定改写(自有域名取常量,不入测试断言)
+  it("同站绝对链接改写为站内相对地址,外链与子域保持原样(issue #24)", async () => {
+    // 站点自身与登记的旧站域名(含 www. 变体)都改写;子域不在此列(实体链接另有改写器)
     const { html } = await render(
-      `[积分](http://${LEGACY_SITE_HOSTS[0]}/?p=98) [公约](https://${LEGACY_SITE_HOSTS[1]}/wp-login.php?action=register) [站外](https://other.example.org/x)`,
+      `[积分](http://legacy.example/?p=98) [公约](https://www.legacy.example/wp-login.php?action=register) [自身](https://portal.example/post/a) [子域](https://db.legacy.example/?item=1) [站外](https://other.example.org/x)`,
     );
     expect(html).toContain('href="/?p=98"');
     expect(html).toContain('href="/wp-login.php?action=register"');
+    expect(html).toContain('href="/post/a"');
+    expect(html).toContain('href="https://db.legacy.example/?item=1"');
     expect(html).toContain('href="https://other.example.org/x"');
+  });
+
+  it("未传同站域名 ⇒ 绝对链接不改写(渲染层不读配置,域名由调用方给)", async () => {
+    const { html } = await render("[积分](http://legacy.example/?p=98)", undefined, []);
+    expect(html).toContain('href="http://legacy.example/?p=98"');
   });
 
   it("空输入与纯文本不产生额外标签", async () => {
@@ -265,7 +275,9 @@ describe("markdown 渲染管线(T008)", () => {
     const md = await render("战士点出天赋 ''强化法术反射'' 生效");
     expect(md.html).toContain("<em>强化法术反射</em>");
     expect(md.html).not.toContain("''");
-    const legacy = await renderLegacyHtml("<p>战士点出天赋 ''强化法术反射'' 生效</p>", { wowdb: WOWDB });
+    const legacy = await renderLegacyHtml("<p>战士点出天赋 ''强化法术反射'' 生效</p>", {
+      wowdb: WOWDB,
+    });
     expect(legacy).toContain("<em>强化法术反射</em>");
   });
 
@@ -346,7 +358,9 @@ describe("存量 WP 正文换行还原(renderLegacyHtml,wpautop 换行子集)", 
   });
 
   it("<pre> 代码块内换行保持原样,不注入 <br>", async () => {
-    const legacy = await renderLegacyHtml("<p>代码：</p>\n<pre>SELECT 1;\nSELECT 2;</pre>", { wowdb: WOWDB });
+    const legacy = await renderLegacyHtml("<p>代码：</p>\n<pre>SELECT 1;\nSELECT 2;</pre>", {
+      wowdb: WOWDB,
+    });
     expect(legacy).toContain("<pre>SELECT 1;\nSELECT 2;</pre>");
     expect(legacy).not.toContain("SELECT 1;<br");
     // pre 前的换行是块级邻接,不产生 <br>

@@ -3,7 +3,7 @@ import { ContentPanel } from "@/components/site/content-panel";
 import { NavIcon } from "@/components/admin/nav-icons";
 import { FeaturedBadge, PinnedBadge, ThreadStatusBadge } from "@/components/forum/thread-badge";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
-import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
+import { getCdnHosts, getSameSiteHosts, getWowdbRenderOptions } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
 import {
   listForumBoards,
@@ -22,11 +22,12 @@ export default async function ForumPage() {
   ]);
   // #59:板块描述走与版块页头一致的 Markdown 白名单管线(#58:不再 line-clamp 截断)
   const cdnHosts = await getCdnHosts();
+  const sameSiteHosts = await getSameSiteHosts();
   const boards = await Promise.all(
     rawBoards.map(async (b) => ({
       ...b,
       descHtml: b.description
-        ? (await renderMarkdown(b.description, { cdnHosts, wowdb: await getWowdbRenderOptions() })).html
+        ? (await renderMarkdown(b.description, { cdnHosts, sameSiteHosts, wowdb: await getWowdbRenderOptions() })).html
         : null,
     })),
   );

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 
 import { prisma } from "@/lib/db";
 import { dimensionColumns } from "@/server/services/stats/page-view";
@@ -22,6 +21,8 @@ const RUN = Date.now().toString(36).slice(-6);
 const PATH_A = `/nt-live-${RUN}-a`;
 const PATH_B = `/nt-live-${RUN}-b`;
 const SINCE = new Date("2099-01-01T00:00:00Z");
+/** 同站域名夹具(中性域名):自家跳转的判定由调用方传入,不依赖库内配置 */
+const OWN_HOSTS = ["legacy.example"];
 
 const UA_WIN_CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -43,7 +44,7 @@ async function seedPv(opts: {
       visitorId: `vd-${RUN}-${opts.path.slice(-1)}-${opts.ip ?? "0.0.0.0"}`,
       ip: opts.ip ?? null,
       createdAt: opts.createdAt,
-      ...dimensionColumns({ ua: opts.ua ?? null, referrer: opts.referrer ?? null }),
+      ...dimensionColumns({ ua: opts.ua ?? null, referrer: opts.referrer ?? null }, OWN_HOSTS),
     },
   });
 }
@@ -61,11 +62,35 @@ beforeAll(async () => {
   const T3 = new Date("2099-06-01T12:45:00Z"); // 北京 20:45
 
   // 画像:2 Windows/Chrome 桌面 + 1 Android/Edge 手机 + 1 iPad/Safari 平板 + 1 无 UA(未知)
-  await seedPv({ path: PATH_A, createdAt: T1, ua: UA_WIN_CHROME, referrer: "https://www.baidu.com/s?wd=怀旧服开服", ip: "10.1.0.1" });
-  await seedPv({ path: PATH_A, createdAt: T2, ua: UA_WIN_CHROME, referrer: "https://www.baidu.com/s?wd=怀旧服开服", ip: "10.1.0.2" });
-  await seedPv({ path: PATH_B, createdAt: T3, ua: UA_ANDROID_EDGE, referrer: "https://news.example.com/article", ip: "10.1.0.3" });
+  await seedPv({
+    path: PATH_A,
+    createdAt: T1,
+    ua: UA_WIN_CHROME,
+    referrer: "https://www.baidu.com/s?wd=怀旧服开服",
+    ip: "10.1.0.1",
+  });
+  await seedPv({
+    path: PATH_A,
+    createdAt: T2,
+    ua: UA_WIN_CHROME,
+    referrer: "https://www.baidu.com/s?wd=怀旧服开服",
+    ip: "10.1.0.2",
+  });
+  await seedPv({
+    path: PATH_B,
+    createdAt: T3,
+    ua: UA_ANDROID_EDGE,
+    referrer: "https://news.example.com/article",
+    ip: "10.1.0.3",
+  });
   await seedPv({ path: PATH_B, createdAt: T1, ua: UA_IPAD_SAFARI, referrer: null, ip: "10.1.0.4" });
-  await seedPv({ path: PATH_A, createdAt: T3, ua: null, referrer: `https://${LEGACY_SITE_HOSTS[0]}/`, ip: "10.1.0.5" });
+  await seedPv({
+    path: PATH_A,
+    createdAt: T3,
+    ua: null,
+    referrer: `https://${OWN_HOSTS[0]}/`,
+    ip: "10.1.0.5",
+  });
 });
 
 afterAll(async () => {
@@ -75,27 +100,44 @@ afterAll(async () => {
 
 describe("dimensionColumns(入库分类)", () => {
   it("UA → canonical key;百度引荐 → host+搜索词;自家跳转归 direct(双 null)", () => {
-    expect(dimensionColumns({ ua: UA_ANDROID_EDGE, referrer: "https://cn.bing.com/search?q=wow" })).toEqual({
+    expect(
+      dimensionColumns(
+        { ua: UA_ANDROID_EDGE, referrer: "https://cn.bing.com/search?q=wow" },
+        OWN_HOSTS,
+      ),
+    ).toEqual({
       uaDevice: "mobile",
       uaPlatform: "android",
       uaBrowser: "edge",
       referrerHost: "cn.bing.com",
       searchTerm: "wow",
     });
-    expect(dimensionColumns({ ua: UA_WIN_CHROME, referrer: `https://www.${LEGACY_SITE_HOSTS[0]}/post/x` })).toEqual({
+    expect(
+      dimensionColumns(
+        { ua: UA_WIN_CHROME, referrer: `https://www.${OWN_HOSTS[0]}/post/x` },
+        OWN_HOSTS,
+      ),
+    ).toEqual({
       uaDevice: "desktop",
       uaPlatform: "windows",
       uaBrowser: "chrome",
       referrerHost: null,
       searchTerm: null,
     });
-    expect(dimensionColumns(undefined)).toEqual({
+    expect(dimensionColumns(undefined, OWN_HOSTS)).toEqual({
       uaDevice: null,
       uaPlatform: null,
       uaBrowser: null,
       referrerHost: null,
       searchTerm: null,
     });
+    // 同形主机不在同站域名内 ⇒ 按外部引荐入库
+    expect(
+      dimensionColumns(
+        { ua: UA_WIN_CHROME, referrer: "https://notlegacy.example/post/x" },
+        OWN_HOSTS,
+      ),
+    ).toMatchObject({ referrerHost: "notlegacy.example", searchTerm: null });
   });
 });
 

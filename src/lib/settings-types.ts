@@ -12,6 +12,8 @@ export type SettingsView = {
   app: {
     /** 站点对外地址(生产/测试各自不同,后台可改) */
     url: string;
+    /** 登记的旧站域名(换行分隔;空 = 只认站点自身主机) */
+    legacyHosts: string;
   };
   soap: {
     url: string;
@@ -75,6 +77,8 @@ export type SettingsView = {
     artviewArticleMax: number;
     artviewArticleWindowSec: number;
     trackUnknownIpMaxPerMin: number;
+    /** 站点弱口令词(原始文本,逗号/换行分隔;与内置通用拒绝表叠加) */
+    passwordDenyTerms: string;
   };
   notify: {
     pointEmailThreshold: number;
@@ -147,5 +151,7 @@ export type SettingsView = {
   backup: {
     /** 备份保留天数(0=只留当日) */
     retentionDays: number;
+    /** 备份对象名的站点前缀(改它=换一套新对象名,旧备份不再被保留期清理识别) */
+    objectPrefix: string;
   };
 };

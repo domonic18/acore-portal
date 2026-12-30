@@ -226,6 +226,8 @@ services:
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?生产必填,主域名如 example.com}
       ACME_EMAIL: ${ACME_EMAIL:-admin@portal.example} # Let's Encrypt 到期提醒邮箱
+      # 已停用的旧原子站主机(可选,带 http:// 前缀的完整站点地址;缺省=不可解析占位,不占任何真实域名)
+      RETIRED_API_DOMAIN: ${RETIRED_API_DOMAIN:-http://retired-api.invalid}
       # 排行榜子站域名(缺省=不可解析的 http 地址:不触发 ACME、不签无用证书);
       # 部署了排行榜子站才设为真实域名(如 https://rank.example.com)
       RANK_DOMAIN: ${RANK_DOMAIN:-http://ranking-not-deployed.invalid}

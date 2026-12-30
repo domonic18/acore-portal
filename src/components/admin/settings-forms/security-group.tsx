@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SettingsView } from "@/lib/settings-types";
-import { CheckRow, GroupSection, SaveBar, TextRow, useGroupSave } from "./common";
+import { CheckRow, GroupSection, SaveBar, TextAreaRow, TextRow, useGroupSave } from "./common";
 
 /**
  * 安全与防滥用阈值(2026-11-06 撞库加固):
@@ -12,6 +12,7 @@ import { CheckRow, GroupSection, SaveBar, TextRow, useGroupSave } from "./common
  * 「未知 IP 兜底桶」在 IP 不可判定(代理未配置/直连)时生效——
  * 此时所有请求并成一个共享桶,阈值必须留足余量,否则会误伤全站。
  * 「开放注册」总闸(2026-12-23 低调模式):布尔与阈值同组保存,缺省=关。
+ * 「站点弱口令词」是站点相关口令词(品牌/站名变体等),与内置通用拒绝表叠加。
  */
 const FIELDS = [
   ["loginMaxFails", "连续失败锁定阈值(次)"],
@@ -42,6 +43,7 @@ const FIELDS = [
 export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
   const [registerEnabled, setRegisterEnabled] = useState(view.registerEnabled);
   const [siteGateEnabled, setSiteGateEnabled] = useState(view.siteGateEnabled);
+  const [denyTerms, setDenyTerms] = useState(view.passwordDenyTerms);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(FIELDS.map(([key]) => [key, String(view[key])])),
   );
@@ -77,12 +79,20 @@ export function SecurityGroup({ view }: { view: SettingsView["security"] }) {
           onChange={set(key)}
         />
       ))}
+      <TextAreaRow
+        label="站点弱口令词(逗号或换行分隔)"
+        testid="settings-field-security-passwordDenyTerms"
+        value={denyTerms}
+        onChange={setDenyTerms}
+        rows={2}
+        placeholder="站名, 站名缩写, 运营者相关词"
+      />
       <SaveBar
         group="security"
         busy={busy}
         saved={saved}
         error={error}
-        onSave={() => save("security", { ...values, registerEnabled, siteGateEnabled })}
+        onSave={() => save("security", { ...values, registerEnabled, siteGateEnabled, passwordDenyTerms: denyTerms })}
       />
     </GroupSection>
   );

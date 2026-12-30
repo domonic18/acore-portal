@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiError, apiOk, parseBody } from "@/server/http";
 import { requireApiAdmin } from "@/server/session-guard";
 import { renderMarkdown } from "@/lib/markdown";
-import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
+import { getCdnHosts, getSameSiteHosts, getWowdbRenderOptions } from "@/lib/config";
 
 const schema = z.object({ bodyMd: z.string().max(200_000) });
 
@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return parsed.response;
   const { html, toc } = await renderMarkdown(parsed.data.bodyMd, {
     cdnHosts: await getCdnHosts(),
+    sameSiteHosts: await getSameSiteHosts(),
     wowdb: await getWowdbRenderOptions(),
   });
   return apiOk({ html, toc });
