@@ -12,6 +12,12 @@ export const BACKUP_COS_PREFIX = "backups/db/";
 /** 备份清单对象键(COS 内单文件,记录每次备份的元信息与校验结果) */
 export const BACKUP_MANIFEST_KEY = "backups/manifest.json";
 
+/** 站点前缀的取值形状(配置 backup.objectPrefix):小写字母/数字/连字符,首尾不含连字符 */
+export const BACKUP_OBJECT_PREFIX_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+
+/** 站点前缀缺省值;存量对象命名在 system_config 显式配置以延续(改前缀=换一套新对象名) */
+export const DEFAULT_BACKUP_OBJECT_PREFIX = "portal";
+
 export const BACKUP_TARGET = {
   /** 门户业务库(schema 取 DATABASE_URL 指向的库) */
   business: "business",

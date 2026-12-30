@@ -11,6 +11,9 @@
  *
  * 纯数字口令不在表里(归一后是空串):由 policy 的「纯数字」独立规则拒绝,
  * 否则任何长度的数字串都得逐个列举。
+ *
+ * 本表只收与具体站点无关的通用弱口令。站点相关词(品牌名、站名变体等)
+ * 不入库,由后台「安全」页的 security.passwordDenyTerms 配置,判定时与本表叠加。
  */
 export const PASSWORD_DENY_LIST = [
   // 键盘序 / 常见键位
@@ -50,10 +53,4 @@ export const PASSWORD_DENY_LIST = [
   "woaini", "woaini1", "woaini123", "waaini", "nihao", "nihao123", "haoha", "haoha1",
   "xihuan", "chifan", "mima", "mimi", "mima123", "wangwang", "xiaoming", "xiaohong",
   "xiaogang", "zhangsan", "lisi", "wangwu", "admin888", "admin666", "admin000",
-  // 站点 / 游戏相关(撞库字典对特定站点的定制项)
-  "lokta", "lokta1", "lokta12", "lokta123", "lokta1234", "loktaadmin", "loktacn",
-  "laoketa", "acore", "acore1", "acore12", "acore123", "acoreportal", "acoreadmin",
-  "deadwalk", "deadwalk1", "deadwalk123", "portal", "portal1", "portal123", "wow",
-  "wow1", "wow123", "warcraft", "worldofwarcraft", "azeroth", "azeroth123", "wowclassic",
-  "gm", "gm1", "gm12", "gm123", "gm123456", "gmadmin",
 ] as const;

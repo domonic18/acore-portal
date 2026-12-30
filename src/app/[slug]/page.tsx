@@ -7,7 +7,7 @@ import { resolveProgressionPosition } from "@/server/services/progression/progre
 import { getSiteMapPageView } from "@/server/services/seo/sitemap";
 import { renderMarkdown } from "@/lib/markdown";
 import { formatDate } from "@/lib/format";
-import { getCdnHosts, getConfig, getWowdbRenderOptions } from "@/lib/config";
+import { getCdnHosts, getConfig, getSameSiteHosts, getWowdbRenderOptions } from "@/lib/config";
 import { SiteSidebar } from "@/components/site/sidebar/site-sidebar";
 import { getSidebarView } from "@/server/services/sidebar/view";
 import { ContentPanel } from "@/components/site/content-panel";
@@ -60,11 +60,13 @@ export default async function ContentStaticPage({
   const page = await getPublishedPage(params.slug);
   if (!page) notFound();
   const cdnHosts = await getCdnHosts();
+  const sameSiteHosts = await getSameSiteHosts();
   // 页面级侧栏开关(null=显示,false=按页隐藏,如 mount-guide 只留目录);
   // 关闭时不取数(sidebar=null 兼作渲染守卫)
   const [{ html, toc }, position, siteMapGroups, sidebar, config] = await Promise.all([
     renderMarkdown(page.bodyMd, {
       cdnHosts,
+      sameSiteHosts,
       wowdb: await getWowdbRenderOptions(),
       sections: true,
       sectionAnchors:

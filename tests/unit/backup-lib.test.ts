@@ -14,7 +14,13 @@ import {
   parseBackupObjectKey,
   type BackupManifestEntry,
 } from "../../scripts/cron/backup-lib";
-import { BACKUP_COS_PREFIX, BACKUP_EXCLUDE_TABLES, BACKUP_TARGET, BACKUP_TARGET_META } from "@/constants/backup";
+import {
+  BACKUP_COS_PREFIX,
+  BACKUP_EXCLUDE_TABLES,
+  BACKUP_TARGET,
+  BACKUP_TARGET_META,
+  DEFAULT_BACKUP_OBJECT_PREFIX,
+} from "@/constants/backup";
 
 /**
  * 备份机制纯函数单测:对象命名 / 保留期筛选 / 清单合并 / 校验判据 / 告警卡片。
@@ -49,7 +55,7 @@ function entry(over: Partial<BackupManifestEntry> = {}): BackupManifestEntry {
 describe("备份对象键", () => {
   test("键含前缀/目标/日期戳,可解析回目标与日期", () => {
     const key = backupObjectKey(BACKUP_TARGET.business, "20261115");
-    expect(key).toBe(`${BACKUP_COS_PREFIX}lokta-business-20261115.sql.gz`);
+    expect(key).toBe(`${BACKUP_COS_PREFIX}${DEFAULT_BACKUP_OBJECT_PREFIX}-business-20261115.sql.gz`);
     expect(parseBackupObjectKey(key)).toEqual({
       target: BACKUP_TARGET.business,
       stamp: "20261115",
@@ -58,8 +64,33 @@ describe("备份对象键", () => {
 
   test("非备份对象键/未知目标返回 null(保留期清理不得误删)", () => {
     expect(parseBackupObjectKey("backups/manifest.json")).toBeNull();
-    expect(parseBackupObjectKey(`${BACKUP_COS_PREFIX}lokta-unknown-20261115.sql.gz`)).toBeNull();
-    expect(parseBackupObjectKey(`${BACKUP_COS_PREFIX}lokta-business-2026111.sql.gz`)).toBeNull();
+    expect(
+      parseBackupObjectKey(`${BACKUP_COS_PREFIX}${DEFAULT_BACKUP_OBJECT_PREFIX}-unknown-20261115.sql.gz`),
+    ).toBeNull();
+    expect(
+      parseBackupObjectKey(`${BACKUP_COS_PREFIX}${DEFAULT_BACKUP_OBJECT_PREFIX}-business-2026111.sql.gz`),
+    ).toBeNull();
+  });
+
+  test("站点前缀取自配置 backup.objectPrefix:造名/解析/保留期筛选同一口径,别的前缀不识别", () => {
+    const custom = "portal-b";
+    const key = backupObjectKey(BACKUP_TARGET.business, "20261115", custom);
+    expect(key).toBe(`${BACKUP_COS_PREFIX}${custom}-business-20261115.sql.gz`);
+    expect(parseBackupObjectKey(key, custom)).toEqual({
+      target: BACKUP_TARGET.business,
+      stamp: "20261115",
+    });
+    // 默认前缀下不识别自定义前缀对象(换前缀后旧对象不再被保留期清理)
+    expect(parseBackupObjectKey(key)).toBeNull();
+    const now = new Date("2026-11-15T00:00:00.000Z");
+    const keys = [
+      backupObjectKey(BACKUP_TARGET.business, "20261115", custom),
+      backupObjectKey(BACKUP_TARGET.business, "20261114", custom),
+      backupObjectKey(BACKUP_TARGET.business, "20261114"),
+    ];
+    expect(expiredBackupKeys(keys, 0, now, undefined, custom)).toEqual([
+      backupObjectKey(BACKUP_TARGET.business, "20261114", custom),
+    ]);
   });
 
   test("日期戳取北京自然日(不随运行时区漂移)", () => {
@@ -251,12 +282,12 @@ describe("告警卡片", () => {
   test("成功卡带对象键与体积(兼作每日心跳)", () => {
     const card = buildBackupSuccessCard({
       target: BACKUP_TARGET.wpLegacy,
-      key: "backups/db/lokta-wp-legacy-20261115.sql.gz",
+      key: "backups/db/portal-wp-legacy-20261115.sql.gz",
       bytes: 1024,
       rawBytes: 2048,
       tables: 112,
     });
     expect(card.template).toBe("green");
-    expect(card.body).toContain("lokta-wp-legacy-20261115");
+    expect(card.body).toContain("portal-wp-legacy-20261115");
   });
 });

@@ -1,4 +1,5 @@
 import "server-only";
+import { getConfig } from "@/lib/config";
 import { verifyWpBcrypt } from "@/lib/auth/wp-bcrypt";
 import { verifyPhpass } from "@/lib/auth/phpass";
 import { PASSWORD_DENY_LIST } from "@/constants/password-deny-list";
@@ -12,10 +13,11 @@ import { PASSWORD_MIN_LENGTH, PHPASS_PREFIX, WP_BCRYPT_PREFIX } from "@/constant
  * 规则:
  * 1. 长度与字符集(沿用 FR-006:≥8 位且同时含字母与数字)
  * 2. 用户名相似:不得等于或包含用户名
- * 3. 弱口令:命中本地拒绝表 / 纯数字 → 拒绝
+ * 3. 弱口令:命中本地拒绝表或后台配置的站点弱口令词 / 纯数字 → 拒绝
  * 4. 不得复用当前密码(改密/重置路径传入旧哈希)
  *
- * 弱口令表的口径与理由见 `constants/password-deny-list.ts`。
+ * 通用拒绝表的口径与理由见 `constants/password-deny-list.ts`;
+ * 站点相关词不入库,取 system_config 的 security.passwordDenyTerms(后台可改)。
  */
 
 /** 常见符号还原:撞库字典大量用 @ / ! / $ 顶替字母 */
@@ -47,10 +49,23 @@ const DENY_SET = new Set<string>(
 /** 用户名短于此长度时不做「包含」判定:2 位用户名的包含面太大,会误伤正常口令 */
 const MIN_USERNAME_SIMILARITY_LEN = 3;
 
-/** 弱口令判定:命中拒绝表,或整串是数字 */
-export function isDenyListedPassword(password: string): boolean {
+/**
+ * 站点弱口令词(后台 security.passwordDenyTerms 的原始文本):
+ * 换行/逗号/分号/顿号/空白分隔,与拒绝表走同一归一口径(大小写不敏感、去数字、符号还原)
+ */
+export function parseDenyTerms(raw: string | undefined | null): string[] {
+  return (raw ?? "")
+    .split(/[\s,，、;；]+/)
+    .map((term) => normalizeForDeny(term.trim()))
+    .filter((term) => term.length > 0);
+}
+
+/** 弱口令判定:命中拒绝表或站点弱口令词,或整串是数字 */
+export function isDenyListedPassword(password: string, siteTerms: readonly string[] = []): boolean {
   if (/^\d+$/.test(password)) return true;
-  return DENY_SET.has(normalizeForDeny(password));
+  const normalized = normalizeForDeny(password);
+  if (DENY_SET.has(normalized)) return true;
+  return siteTerms.some((term) => normalizeForDeny(term) === normalized);
 }
 
 /**
@@ -99,7 +114,8 @@ export async function validateNewPassword(
   if (isUsernameDerivedPassword(password, username)) {
     return { ok: false, message: "密码不能与用户名相同,也不能包含用户名。" };
   }
-  if (isDenyListedPassword(password)) {
+  const { security } = await getConfig();
+  if (isDenyListedPassword(password, parseDenyTerms(security.passwordDenyTerms))) {
     return { ok: false, message: "密码过于常见,请更换一个更独特的密码。" };
   }
   if (opts.previousHash && (await verifySitePassword(opts.previousHash, password))) {

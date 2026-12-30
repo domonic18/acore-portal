@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { LEGACY_SITE_HOSTS } from "@/constants/legacy-routes";
 import { prisma } from "@/lib/db";
+import { reloadSystemConfig } from "@/lib/config";
 import {
   getArchiveAcquisition,
   getArchiveAudience,
@@ -25,6 +25,10 @@ const D1 = "2099-06-01";
 const D2 = "2099-06-02";
 const D_OLD = "2000-01-01";
 const SINCE = new Date("2099-01-01T00:00:00Z");
+/** 登记为旧站域名的夹具主机(中性域名):存档里的自家引荐按配置排除 */
+const LEGACY_HOST = `legacy-${RUN}.example`;
+const LEGACY_HOSTS_KEY = "app.legacyHosts";
+let legacyHostsBefore: string | null = null;
 
 /** 存档访客 fixture(带画像/引荐/时段维度) */
 type VisitorFixture = {
@@ -69,6 +73,14 @@ async function cleanup() {
 beforeAll(async () => {
   await prisma.$queryRaw`SELECT 1`;
   await cleanup(); // 清理上次异常中断残留
+  legacyHostsBefore =
+    (await prisma.systemConfig.findUnique({ where: { key: LEGACY_HOSTS_KEY } }))?.value ?? null;
+  await prisma.systemConfig.upsert({
+    where: { key: LEGACY_HOSTS_KEY },
+    create: { key: LEGACY_HOSTS_KEY, value: LEGACY_HOST },
+    update: { value: LEGACY_HOST },
+  });
+  await reloadSystemConfig();
 
   // 趋势:2099 两日 + 2000 一日(用于 days 窗口排除断言)
   await prisma.$executeRaw`
@@ -131,7 +143,7 @@ beforeAll(async () => {
   });
   await seedVisitor({
     source: "Direct",
-    referred: `https://${LEGACY_SITE_HOSTS[0]}/forum/`,
+    referred: `https://${LEGACY_HOST}/forum/`,
     agent: "Chrome",
     platform: "Android",
     device: "mobile:smart",
@@ -169,6 +181,16 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanup();
+  // 还原配置并重载(配置缓存是进程内的,同进程后续用例不受夹具影响)
+  if (legacyHostsBefore === null) {
+    await prisma.systemConfig.deleteMany({ where: { key: LEGACY_HOSTS_KEY } });
+  } else {
+    await prisma.systemConfig.update({
+      where: { key: LEGACY_HOSTS_KEY },
+      data: { value: legacyHostsBefore },
+    });
+  }
+  await reloadSystemConfig();
   await prisma.$disconnect();
 });
 

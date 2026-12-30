@@ -11,6 +11,8 @@ import {
   type ThemeAssetKey,
 } from "@/constants/theme";
 import { DEFAULT_SITE_REDIRECT_ALLOW } from "@/lib/top-level-redirect";
+import { parseHostList, sameSiteHostsFor } from "@/constants/legacy-routes";
+import { BACKUP_OBJECT_PREFIX_PATTERN, DEFAULT_BACKUP_OBJECT_PREFIX } from "@/constants/backup";
 import {
   SERVICE_TRAFFIC_SOURCES_KEY,
   SERVICE_TRAFFIC_SOURCE_ID_PATTERN,
@@ -94,6 +96,9 @@ function parseServiceTrafficSources(raw: string | undefined): unknown {
 const configSchema = z.object({
   app: z.object({
     url: z.string().url(),
+    // 旧站域名:正文里的旧站绝对链接渲染时改回站内相对地址、引荐归因算站内跳转
+    // (与站点自身主机合并为「同站域名」);缺省空 = 只认站点自身主机
+    legacyHosts: z.array(z.string().min(1)).default([]),
   }),
   soap: z.object({
     url: z.string().url(),
@@ -213,6 +218,9 @@ const configSchema = z.object({
     artviewIpMaxPerMin: z.coerce.number().int().positive().default(60),
     artviewArticleMax: z.coerce.number().int().positive().default(1),
     artviewArticleWindowSec: z.coerce.number().int().positive().default(600),
+    // 站点弱口令词:撞库字典对站点的定制项(逗号/换行分隔),与内置通用拒绝表叠加,
+    // 匹配口径同 policy 的归一;站点相关词只存配置,缺省空 = 只用通用表
+    passwordDenyTerms: z.string().default(""),
     // 埋点上报限速(页面访问/商品浏览/404 采集,窗口 1 分钟):
     // IP 不可判定时并进共享兜底桶,阈值远宽于按 IP 阈值——不放弃限速,
     // 也不因一次代理配置错误把全站用户并成一个桶而误伤
@@ -295,7 +303,7 @@ const configSchema = z.object({
   }),
   // 游戏数据库站(wowdb)接入配置:**baseUrl 非空 = 接入**(导航入口/首页快捷入口/搜索联想/
   // 正文 Tooltip SDK/商城门出站/MCP 预设 全部按此开合);缺省或留空 = **未接入**
-  // (相关入口不出现、不出站)——与该站彻底摘离的部署(如境外接入机)只清配置,不改代码。
+  // (相关入口不出现、不出站)——与该站彻底摘离的部署(如独立部署机)只清配置,不改代码。
   wowdb: z
     .object({
       baseUrl: z.string().url(),
@@ -316,6 +324,9 @@ const configSchema = z.object({
       // 上限 365:与 COS 桶生命周期兜底线一致——设置永不超过兜底,
       // 否则后台改大保留期,桶规则却先把旧备份删了,设置会说谎
       retentionDays: z.coerce.number().int().min(0).max(365).default(30),
+      // 备份对象名的站点前缀:存量对象沿用既有命名(改它=换一套新对象名,
+      // 旧备份不再被保留期清理识别),故按部署在 system_config 显式配置
+      objectPrefix: z.string().regex(BACKUP_OBJECT_PREFIX_PATTERN).default(DEFAULT_BACKUP_OBJECT_PREFIX),
     })
     .optional(),
   // 媒体存储方式(2026-12-28 后台可切换+可验证):cos=腾讯 COS、s3=S3 兼容对象存储
@@ -340,7 +351,7 @@ let cache: SystemConfig | null = null;
 function flattenToSchema(rows: { key: string; value: string }[]) {
   const flat = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return {
-    app: { url: flat["app.url"] },
+    app: { url: flat["app.url"], legacyHosts: parseHostList(flat["app.legacyHosts"]) },
     soap: {
       url: flat["soap.url"],
       user: flat["soap.user"],
@@ -437,6 +448,7 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       artviewIpMaxPerMin: flat["security.artviewIpMaxPerMin"] ?? "60",
       artviewArticleMax: flat["security.artviewArticleMax"] ?? "1",
       artviewArticleWindowSec: flat["security.artviewArticleWindowSec"] ?? "600",
+      passwordDenyTerms: flat["security.passwordDenyTerms"] ?? "",
       trackUnknownIpMaxPerMin: flat["security.trackUnknownIpMaxPerMin"] ?? "600",
     },
     notify: {
@@ -504,8 +516,11 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       dkpUrl: flat["tools.dkpUrl"] ?? "https://webdkp.nfuwow.com",
     },
     backup:
-      flat["backup.retentionDays"] !== undefined
-        ? { retentionDays: flat["backup.retentionDays"] ?? "30" }
+      flat["backup.retentionDays"] !== undefined || flat["backup.objectPrefix"] !== undefined
+        ? {
+            retentionDays: flat["backup.retentionDays"] ?? "30",
+            objectPrefix: flat["backup.objectPrefix"] ?? DEFAULT_BACKUP_OBJECT_PREFIX,
+          }
         : undefined,
     media: {
       // 非法/缺省一律回落 cos(与 theme.active 宽容口径一致;后台保存经 groupSchema 校验)
@@ -611,4 +626,13 @@ export function cdnHostsFor(config: Pick<SystemConfig, "media" | "cos" | "s3">):
 
 export async function getCdnHosts(): Promise<string[]> {
   return cdnHostsFor(await getConfig());
+}
+
+/** 同站域名(站点自身主机 + 登记的旧站域名,含 www. 变体):正文旧链接改写与引荐归因共用 */
+export function sameSiteHostsFrom(config: Pick<SystemConfig, "app">): string[] {
+  return sameSiteHostsFor(config.app);
+}
+
+export async function getSameSiteHosts(): Promise<string[]> {
+  return sameSiteHostsFrom(await getConfig());
 }
