@@ -11,20 +11,18 @@ import {
   deleteLocalMedia,
   isLocalMediaUrl,
   isValidLocalMediaKey,
-  localMediaUrl,
   readLocalMedia,
   writeLocalMedia,
 } from "@/lib/media/local-store";
 import { writeAudit } from "@/server/services/shared/audit";
-import { getConfig, resolveMediaStorage } from "@/lib/config";
-import { CosNotConfiguredError, getCosClient } from "@/lib/cos/client";
+import { resolveMediaBackend, type MediaBackend } from "./backend";
 
 /**
  * 媒体库最小集(R13/FR-217,api-admin-m3 媒体节):
  * 白名单 image/*+pdf+video/mp4|webm,图片/PDF 单文件 ≤10MB、视频 ≤50MB;
  * cosKey=media/{yyyyMMdd}/{sha256}{ext} 按 hash 幂等(同内容复用资产行,零重复上传);
- * COS 已配置→cdnBase+cosKey,未配置→本地 workspace/uploads 回退(开发/测试无对象存储仍可上传);
- * 删除按 url 分流。
+ * 存储后端经 ./backend 抽象(cos / s3 / local,后台可切),未配置或不可用回落本地;
+ * 删除按生效后端分流。
  */
 
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024;
@@ -43,6 +41,7 @@ export class MediaError extends Error {
       | "TYPE_REJECTED"
       | "TOO_LARGE"
       | "NOT_FOUND"
+      /** 对象存储(COS/S3)不可用沿用同一码:对调用方都是 503 重试语义 */
       | "COS_UNAVAILABLE"
       | "STORAGE_UNAVAILABLE",
     message?: string,
@@ -128,7 +127,7 @@ export async function uploadMediaAssets(
       throw new MediaError("TOO_LARGE", `单文件不得超过 ${limitMb}MB:${f.name}`);
     }
   }
-  const storage = await resolveStorage();
+  const backend = await resolveMediaBackend();
   const out: MediaAssetDto[] = [];
   for (const f of files) {
     const sha256 = createHash("sha256").update(f.bytes).digest("hex");
@@ -138,39 +137,11 @@ export async function uploadMediaAssets(
       out.push(toDto(existing));
       continue;
     }
-    let url: string;
-    if (storage) {
-      try {
-        await storage.client.putObject({
-          Bucket: storage.config.bucket,
-          Region: storage.config.region,
-          Key: cosKey,
-          Body: Buffer.from(f.bytes),
-          ContentType: f.mimeType,
-          // 媒体是要在前台直接展示的公开内容,而对象默认私有 → 匿名 GET 403,
-          // 正文里的图全挂(2026-11-14 生产切换实测)。
-          // 只给**媒体对象**设公有读,桶本身保持私有:桶内 backups/db 等目录不在这条路径上。
-          ACL: "public-read",
-        });
-      } catch {
-        throw new MediaError("COS_UNAVAILABLE", "对象存储暂不可用,请稍后重试。");
-      }
-      url = `${storage.config.cdnBase.replace(/\/?$/, "")}/${cosKey}`;
-    } else {
-      try {
-        await writeLocalMedia(cosKey, f.bytes);
-      } catch {
-        throw new MediaError(
-          "STORAGE_UNAVAILABLE",
-          "本地存储不可用,请检查 workspace 目录写入权限。",
-        );
-      }
-      url = localMediaUrl(cosKey);
-    }
+    await putWithBackend(backend, cosKey, f.bytes, f.mimeType);
     const row = await prisma.mediaAsset.create({
       data: {
         cosKey,
-        url,
+        url: backend.publicUrl(cosKey),
         originalName: f.name,
         category: resolveCategory(f.category, f.mimeType),
         sizeBytes: f.bytes.byteLength,
@@ -181,6 +152,23 @@ export async function uploadMediaAssets(
     out.push(toDto(row));
   }
   return out;
+}
+
+/** 写入失败按后端归类:本地 = 目录权限/磁盘,对象存储 = 通道不可用(可重试) */
+async function putWithBackend(
+  backend: MediaBackend,
+  key: string,
+  bytes: Uint8Array,
+  mime: string,
+): Promise<void> {
+  try {
+    await backend.put(key, bytes, mime);
+  } catch {
+    if (backend.kind === "local") {
+      throw new MediaError("STORAGE_UNAVAILABLE", "本地存储不可用,请检查 workspace 目录写入权限。");
+    }
+    throw new MediaError("COS_UNAVAILABLE", "对象存储暂不可用,请稍后重试。");
+  }
 }
 
 function toDto(row: {
@@ -250,8 +238,8 @@ export async function listMediaAssets(opts: {
 
 /**
  * 论坛图片站内代理(#34):按 cosKey 读内容——本地优先,
- * 缺失且配置 COS 时从 COS 回源并写穿本地缓存(下次命中本地)。
- * 返回 null=key 非法/本地与 COS 均无。
+ * 缺失且生效后端为对象存储时回源并写穿本地缓存(下次命中本地)。
+ * 返回 null=key 非法/本地与对象存储均无。
  */
 export async function readMediaWithFallback(
   cosKey: string,
@@ -259,68 +247,43 @@ export async function readMediaWithFallback(
   const local = await readLocalMedia(cosKey);
   if (local) return local;
   if (!isValidLocalMediaKey(cosKey)) return null;
-  const storage = await resolveStorage();
-  if (!storage) return null;
+  const backend = await resolveMediaBackend();
+  if (backend.kind === "local") return null;
   try {
-    const buf = await new Promise<Buffer>((resolve, reject) => {
-      storage.client.getObject(
-        {
-          Bucket: storage.config.bucket,
-          Region: storage.config.region,
-          Key: cosKey,
-        },
-        (err, data) => {
-          if (err) reject(err);
-          else resolve(Buffer.from(data.Body as Buffer));
-        },
-      );
-    });
-    if (buf.byteLength === 0) return null;
-    await writeLocalMedia(cosKey, new Uint8Array(buf)).catch(() => {});
+    const bytes = await backend.get(cosKey);
+    if (!bytes || bytes.byteLength === 0) return null;
+    await writeLocalMedia(cosKey, bytes).catch(() => {});
     const ext = cosKey.slice(cosKey.lastIndexOf(".")).toLowerCase();
-    return { bytes: buf, mimeType: MIME_BY_EXT[ext] ?? "application/octet-stream" };
+    return { bytes: Buffer.from(bytes), mimeType: MIME_BY_EXT[ext] ?? "application/octet-stream" };
   } catch {
     return null;
   }
 }
 
-/** COS 未配置返回 null(走本地回退);其他初始化错误仍上抛 */
-async function resolveStorage(): Promise<Awaited<ReturnType<typeof getCosClient>> | null> {
-  // 媒体存储方式后台可切(media.storage):local 或 env 强制 → 本地 workspace/uploads;
-  // 选 cos 但 cos.* 未配置 → 回落本地(既有语义)
-  if (resolveMediaStorage(await getConfig()) === "local") return null;
-  try {
-    return await getCosClient();
-  } catch (err) {
-    if (err instanceof CosNotConfiguredError) return null;
-    throw err;
-  }
-}
-
-/** 删除:先删存储对象(失败则保留行可重试),再删行+审计(只记 key 不记内容) */
+/**
+ * 删除:先删存储对象(失败则保留行可重试),再删行+审计(只记 key 不记内容)。
+ * 对象后端删除后顺带清掉回源写穿的本地缓存(键唯一对应资产行,不会误删)。
+ */
 export async function deleteMediaAsset(id: bigint, actorUserId: bigint): Promise<void> {
   const row = await prisma.mediaAsset.findUnique({ where: { id } });
   if (!row) throw new MediaError("NOT_FOUND", "媒体资产不存在。");
-  if (isLocalMediaUrl(row.url)) {
+  const backend = await resolveMediaBackend();
+  if (backend.kind === "local") {
+    if (!isLocalMediaUrl(row.url)) {
+      throw new MediaError("COS_UNAVAILABLE", "对象存储未配置,无法删除该资产。");
+    }
     try {
-      await deleteLocalMedia(row.cosKey);
+      await backend.remove(row.cosKey);
     } catch {
       throw new MediaError("STORAGE_UNAVAILABLE", "本地存储不可用,请稍后重试。");
     }
   } else {
-    const storage = await resolveStorage();
-    if (!storage) {
-      throw new MediaError("COS_UNAVAILABLE", "对象存储未配置,无法删除该资产。");
-    }
     try {
-      await storage.client.deleteObject({
-        Bucket: storage.config.bucket,
-        Region: storage.config.region,
-        Key: row.cosKey,
-      });
+      await backend.remove(row.cosKey);
     } catch {
       throw new MediaError("COS_UNAVAILABLE", "对象存储暂不可用,请稍后重试。");
     }
+    await deleteLocalMedia(row.cosKey).catch(() => {});
   }
   await prisma.mediaAsset.delete({ where: { id } });
   await writeAudit({
