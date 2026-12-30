@@ -44,7 +44,7 @@ pnpm test:e2e:captcha  # E2E 开态档(人机校验已启用;腾讯云无测试�
 | [docs/ops/](docs/ops/) | 生产发布手册 · 备份恢复口径 |
 | [docs/plan/](docs/plan/) | 迭代状态真相源（里程碑） |
 
-需求条目状态流转在飞书多维表格「Portal 重构项目需求池」（91 条已确认，状态真相源之一：条目状态看这里）。
+需求条目状态流转在飞书多维表格（需求池；91 条已确认，状态真相源之一：条目状态看这里）。
 
 > 里程碑 SDD 过程产物（spec/plan/tasks/contracts/migration-report 等）位于本地 `specs/`，**不在 git 管控内**；
 > 交付形态与验收锚点以 `docs/plan/development-plan.md` 为准。
