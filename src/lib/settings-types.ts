@@ -109,10 +109,10 @@ export type SettingsView = {
     dkpUrl: string;
   };
   media: {
-    /** 后台配置值:cos=对象存储,local=本地 workspace/uploads */
-    storage: "cos" | "local";
-    /** 生效值:env MEDIA_LOCAL_ONLY=1 强制本地 > 配置值;选 cos 且未配置 cos.* 时运行时回落本地 */
-    effective: "cos" | "local";
+    /** 后台配置值:cos=腾讯 COS,s3=S3 兼容存储(R2/MinIO),local=本地 workspace/uploads */
+    storage: "cos" | "s3" | "local";
+    /** 生效值:env MEDIA_LOCAL_ONLY=1 强制本地 > 配置值;选 cos/s3 且对应组未配置时运行时回落本地 */
+    effective: "cos" | "s3" | "local";
     /** 部署环境变量 MEDIA_LOCAL_ONLY=1 是否强制本地(强制时后台切换不生效) */
     envForced: boolean;
     /** 本地媒体存储目录(服务端绝对路径,便于运维核对) */
@@ -129,6 +129,20 @@ export type SettingsView = {
     cdnBase: string;
     /** SecretKey 只写不读:只回是否已配置 */
     secretKeyConfigured: boolean;
+  };
+  s3: {
+    /** 已配置(整组生效):bucket 非空 */
+    configured: boolean;
+    endpoint: string;
+    /** S3 区域(R2 为 auto) */
+    region: string;
+    bucket: string;
+    /** AccessKeyId(密钥对标识,可回显) */
+    accessKeyId: string;
+    /** 公开访问域名(R2 自定义域);空=媒体 URL 走站内 /uploads 代理 */
+    publicBase: string;
+    /** SecretAccessKey 只写不读:只回是否已配置 */
+    secretAccessKeyConfigured: boolean;
   };
   backup: {
     /** 备份保留天数(0=只留当日) */

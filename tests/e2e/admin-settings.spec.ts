@@ -36,6 +36,14 @@ const SITE_KEYS = [
 const CONTENT_KEYS = ["content.tocEnabled"];
 const TOOLS_KEYS = ["tools.rankBase", "tools.dkpUrl"];
 const COS_KEYS = ["cos.bucket", "cos.region", "cos.secretId", "cos.secretKey", "cos.cdnBase"];
+const S3_KEYS = [
+  "s3.endpoint",
+  "s3.region",
+  "s3.bucket",
+  "s3.accessKeyId",
+  "s3.secretAccessKey",
+  "s3.publicBase",
+];
 const BACKUP_KEYS = ["backup.retentionDays"];
 const APPEARANCE_KEYS = [
   "appearance.logoUrl",
@@ -57,6 +65,7 @@ let appearanceBackup: { key: string; value: string }[] = [];
 let themeBackup: { key: string; value: string }[] = [];
 let toolsBackup: { key: string; value: string }[] = [];
 let cosBackup: { key: string; value: string }[] = [];
+let s3Backup: { key: string; value: string }[] = [];
 let backupBackup: { key: string; value: string }[] = [];
 // admin 会话 access token:还原库后用于触发服务端 config 快照重载
 let adminToken = "";
@@ -110,6 +119,10 @@ test.beforeAll(async () => {
     where: { key: { in: COS_KEYS } },
     select: { key: true, value: true },
   });
+  s3Backup = await prisma.systemConfig.findMany({
+    where: { key: { in: S3_KEYS } },
+    select: { key: true, value: true },
+  });
   backupBackup = await prisma.systemConfig.findMany({
     where: { key: { in: BACKUP_KEYS } },
     select: { key: true, value: true },
@@ -130,6 +143,7 @@ test.afterAll(async () => {
           ...THEME_KEYS,
           ...TOOLS_KEYS,
           ...COS_KEYS,
+          ...S3_KEYS,
           ...BACKUP_KEYS,
         ],
       },
@@ -145,6 +159,7 @@ test.afterAll(async () => {
     ...themeBackup,
     ...toolsBackup,
     ...cosBackup,
+    ...s3Backup,
     ...backupBackup,
   ];
   if (restore.length > 0) {
@@ -191,7 +206,7 @@ test.describe.serial("admin 设置页", () => {
       ["/admin/settings/game", ["soap", "gamedb"]],
       ["/admin/settings/mail", ["smtp", "notify"]],
       ["/admin/settings/security", ["captcha", "security"]],
-      ["/admin/settings/storage", ["cos", "backup"]],
+      ["/admin/settings/storage", ["media", "cos", "s3", "backup"]],
       ["/admin/settings/service-traffic", ["serviceTraffic"]],
     ];
     for (const [path, groups] of tabs) {
@@ -463,6 +478,27 @@ test.describe.serial("admin 设置页", () => {
       select: { value: true },
     });
     expect(backupRow?.value).toBe("9");
+  });
+
+  test("s3 组:三选一含 S3 选项;桶名为开关,缺必填项报错且不落库", async ({ page }) => {
+    await login(page, "m1admin", "adminpass123");
+    await page.goto("/admin/settings/storage");
+    await expect(page.getByTestId("settings-media-storage-s3")).toBeVisible();
+
+    // 只填桶名 → endpoint/密钥缺失报错且不落库(不切存储方式,只验卡片口径)
+    const before = await prisma.systemConfig.findFirst({
+      where: { key: "s3.bucket" },
+      select: { value: true },
+    });
+    await page.getByTestId("settings-field-s3-bucket").fill("media-e2e-bucket");
+    await page.getByTestId("settings-save-s3").click();
+    await expect(page.getByTestId("settings-result-s3")).toContainText("启用 S3 时");
+    const after = await prisma.systemConfig.findFirst({
+      where: { key: "s3.bucket" },
+      select: { value: true },
+    });
+    expect(after?.value).toBe(before?.value);
+    await page.getByTestId("settings-field-s3-bucket").fill("");
   });
 
   test("飞书告警通道:坏地址回显失败且不落库(候选值只测不存)", async ({ page }) => {

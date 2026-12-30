@@ -6,21 +6,31 @@ import { Button } from "@/components/ui/button";
 import type { SettingsView } from "@/lib/settings-types";
 import { GroupSection, SaveBar, useGroupSave } from "./common";
 
+type StorageChoice = "cos" | "s3" | "local";
+
+const STORAGE_LABEL: Record<StorageChoice, string> = {
+  local: "本地存储",
+  cos: "COS 对象存储",
+  s3: "S3 兼容存储",
+};
+
 /**
- * 媒体存储方式(本地 / 对象存储 COS):
- * - 顶部明确显示「当前生效」形态;可在本地与 COS 间切换并保存;
+ * 媒体存储方式(本地 / COS / S3 兼容):
+ * - 顶部明确显示「当前生效」形态;可三选一切换并保存;
  * - 部署级 env MEDIA_LOCAL_ONLY=1 强制本地时只读提示(后台切换不生效);
- * - 选 COS 但 cos.* 未配置时,运行时自动回落本地(提示引导去配 COS 组);
+ * - 选 COS/S3 但对应组未配置时,运行时自动回落本地(提示引导去配对应组);
  * - 本地存储给出服务端路径并可「验证本地存储」(探针写读删)。
  */
 export function MediaStorageGroup({
   view,
   cosConfigured,
+  s3Configured,
 }: {
   view: SettingsView["media"];
   cosConfigured: boolean;
+  s3Configured: boolean;
 }) {
-  const [storage, setStorage] = useState<"cos" | "local">(view.storage);
+  const [storage, setStorage] = useState<StorageChoice>(view.storage);
   const { busy, saved, error, save } = useGroupSave();
 
   const [probeBusy, setProbeBusy] = useState(false);
@@ -43,18 +53,17 @@ export function MediaStorageGroup({
   }
 
   const cosFallback = view.effective === "cos" && !cosConfigured;
+  const s3Fallback = view.effective === "s3" && !s3Configured;
 
   return (
     <GroupSection
       name="media"
       title="媒体存储方式"
-      description="图片/视频等媒体上传落在哪里:本地磁盘 workspace/uploads 或 COS 对象存储"
+      description="图片/视频等媒体上传落在哪里:本地磁盘 workspace/uploads、COS 或 S3 兼容对象存储"
     >
       <div data-testid="settings-media-effective" className="text-sm text-foreground">
         当前生效:
-        <span className="mx-1 font-semibold">
-          {view.effective === "local" ? "本地存储" : "COS 对象存储"}
-        </span>
+        <span className="mx-1 font-semibold">{STORAGE_LABEL[view.effective]}</span>
         {view.effective === "local" ? (
           <code data-testid="settings-media-effective-path" className="text-xs text-muted-foreground">
             {view.localPath}
@@ -69,6 +78,11 @@ export function MediaStorageGroup({
       {cosFallback ? (
         <p data-testid="settings-media-cos-fallback" className="text-xs text-warning">
           已选 COS 但尚未配置桶名(见下方「对象存储 COS」)——媒体读写将自动回落本地存储。
+        </p>
+      ) : null}
+      {s3Fallback ? (
+        <p data-testid="settings-media-s3-fallback" className="text-xs text-warning">
+          已选 S3 但尚未配置桶名(见下方「S3 兼容存储」)——媒体读写将自动回落本地存储。
         </p>
       ) : null}
 
@@ -92,6 +106,16 @@ export function MediaStorageGroup({
           onClick={() => setStorage("cos")}
         >
           COS 对象存储
+        </Button>
+        <Button
+          data-testid="settings-media-storage-s3"
+          type="button"
+          variant={storage === "s3" ? "primary" : "secondary"}
+          aria-pressed={storage === "s3"}
+          disabled={view.envForced}
+          onClick={() => setStorage("s3")}
+        >
+          S3 兼容存储
         </Button>
       </div>
 
