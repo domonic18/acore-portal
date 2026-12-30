@@ -10,7 +10,7 @@ import { resetS3Client } from "@/lib/s3/client";
  * 媒体 S3 后端集成(fetch 桩模拟 S3 桶,不连真桶;真库真配置):
  * 锁四条口径——① 相对 URL 模式(publicBase 空):上传 PUT 到桶、落库 URL 仍是 /uploads/{key},
  * /uploads 路由回源 GET 并写穿本地缓存;② 删除走桶并顺带清本地缓存;
- * ③ publicBase 非空:新上传直出绝对链;④ 选 s3 但桶未配置 ⇒ 回落本地、零出站请求。
+ * ③ publicBase 非空(直出模式):新上传直出绝对链,回源读取返回 null 不落本地;④ 选 s3 但桶未配置 ⇒ 回落本地、零出站请求。
  * system_config 共享键(media.storage / s3.*):用前快照、用后还原。
  */
 
@@ -171,7 +171,7 @@ describe("媒体 S3 后端(fetch 桩)", () => {
     await expect(prisma.mediaAsset.findUnique({ where: { cosKey: asset.cosKey } })).resolves.toBeNull();
   });
 
-  it("publicBase 非空:新上传直出绝对链", async () => {
+  it("publicBase 非空(直出模式):新上传直出绝对链;回源读取直接返回 null,不读不写本地副本", async () => {
     await seedS3("https://media.example.test/");
     installFakeS3();
     const [asset] = await uploadMediaAssets([pngFile(`cdn-${RUN}.png`, `cdn-${RUN}`)], UPLOADER);
@@ -181,6 +181,12 @@ describe("媒体 S3 后端(fetch 桩)", () => {
     expect(asset.url).toBe(`https://media.example.test/${asset.cosKey}`);
     const row = await prisma.mediaAsset.findUnique({ where: { cosKey: asset.cosKey } });
     expect(row?.url).toBe(asset.url);
+
+    // 直出模式下桶是唯一真相源:应用侧回源函数不读盘、不出站、也不写穿缓存
+    const before = fake.calls.length;
+    expect(await readMediaWithFallback(asset.cosKey)).toBeNull();
+    expect(fake.calls.length).toBe(before);
+    await expect(readLocalMedia(asset.cosKey)).resolves.toBeNull();
   });
 
   it("选 s3 但桶未配置 ⇒ 回落本地,零出站请求", async () => {
