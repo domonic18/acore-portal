@@ -1,6 +1,7 @@
 import "server-only";
 import { buildConfigFromRows, getConfig, reloadSystemConfig, ConfigValidationError } from "@/lib/config";
 import { resetCosClient } from "@/lib/cos/client";
+import { resetS3Client } from "@/lib/s3/client";
 import { prisma } from "@/lib/db/business";
 import { resetGameDbClients } from "@/lib/db/reset-gamedb";
 import { getTransporter } from "@/lib/mail";
@@ -98,6 +99,18 @@ export async function saveSettingsGroup(
     }
   }
 
+  // S3 同以 bucket 为开关:region 缺省 auto、publicBase 可空(空=站内代理),其余必填
+  if (group === "s3" && next["s3.bucket"]) {
+    const required = ["s3.endpoint", "s3.accessKeyId", "s3.secretAccessKey"];
+    if (required.some((key) => !next[key])) {
+      return {
+        ok: false,
+        code: "VALIDATION_FAILED",
+        message: "启用 S3 时 endpoint/accessKeyId/secretAccessKey 须全部填写",
+      };
+    }
+  }
+
   // 候选行整表校验:失败零写入(configSchema 兜底,如未来新增跨组约束)
   const allRows = await prisma.systemConfig.findMany({
     select: { key: true, value: true },
@@ -149,6 +162,9 @@ export async function saveSettingsGroup(
     // COS SDK 实例内含旧凭据:丢弃后下次调用按新配置重建,免重启换密钥
     if (changedKeys.some((key) => key.startsWith("cos."))) {
       resetCosClient();
+    }
+    if (changedKeys.some((key) => key.startsWith("s3."))) {
+      resetS3Client();
     }
   }
 

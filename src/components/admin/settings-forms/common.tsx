@@ -22,6 +22,7 @@ export type GroupName =
   | "tools"
   | "media"
   | "cos"
+  | "s3"
   | "backup";
 
 export function SecretInput({
