@@ -125,6 +125,15 @@ export async function getSettingsView(): Promise<SettingsView> {
       cdnBase: config.cos?.cdnBase ?? "",
       secretKeyConfigured: (config.cos?.secretKey ?? "") !== "",
     },
+    s3: {
+      configured: config.s3 !== undefined,
+      endpoint: config.s3?.endpoint ?? "",
+      region: config.s3?.region ?? "",
+      bucket: config.s3?.bucket ?? "",
+      accessKeyId: config.s3?.accessKeyId ?? "",
+      publicBase: config.s3?.publicBase ?? "",
+      secretAccessKeyConfigured: (config.s3?.secretAccessKey ?? "") !== "",
+    },
     backup: {
       retentionDays: config.backup?.retentionDays ?? 30,
     },

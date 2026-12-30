@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { probeCos } from "@/lib/cos/probe";
+import { probeS3 } from "@/lib/s3/probe";
 import { localMediaRoot } from "@/lib/media/local-store";
 import { probeGameDb } from "@/lib/db/connection-probe";
 import { formatDateTime } from "@/lib/format";
@@ -58,6 +59,30 @@ export async function testGameDbConnection(url: string): Promise<ConnectionTestR
 }
 
 /** COS 探测(候选桶名与凭据):headBucket 只读桶元信息 */
+export async function testCosConnection(params: {
+  bucket: string;
+  region: string;
+  secretId: string;
+  secretKey: string;
+}): Promise<ConnectionTestResult> {
+  const startedAt = Date.now();
+  const result = await probeCos(params);
+  return { ...result, latencyMs: Date.now() - startedAt };
+}
+
+/** S3 探测(候选端点与凭据):HEAD 桶只读元信息,零重试即时反馈 */
+export async function testS3Connection(params: {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}): Promise<ConnectionTestResult> {
+  const startedAt = Date.now();
+  const result = await probeS3(params);
+  return { ...result, latencyMs: Date.now() - startedAt };
+}
+
 /**
  * 本地媒体存储探测:验证 workspace/uploads 可写可读(写探针→读回→删除),
  * 回带服务端目录路径与现有文件数,供后台「存储与备份」核对本地落点。
@@ -97,17 +122,6 @@ export async function testLocalMediaStorage(): Promise<
       path: root,
     };
   }
-}
-
-export async function testCosConnection(params: {
-  bucket: string;
-  region: string;
-  secretId: string;
-  secretKey: string;
-}): Promise<ConnectionTestResult> {
-  const startedAt = Date.now();
-  const result = await probeCos(params);
-  return { ...result, latencyMs: Date.now() - startedAt };
 }
 
 /**
