@@ -65,6 +65,7 @@ function Row({
 export function GeneralSettingsCard({ view }: { view: GeneralView }) {
   const router = useRouter();
   const [url, setUrl] = useState(view.app.url);
+  const [legacyHosts, setLegacyHosts] = useState(view.app.legacyHosts);
   const [name, setName] = useState(view.site.name);
   const [tagline, setTagline] = useState(view.site.tagline);
   const [icp, setIcp] = useState(view.site.icp);
@@ -87,6 +88,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
   const dirty = useMemo(
     () =>
       url !== view.app.url ||
+      legacyHosts !== view.app.legacyHosts ||
       name !== view.site.name ||
       tagline !== view.site.tagline ||
       icp !== view.site.icp ||
@@ -101,7 +103,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
       pageBackgroundUrl !== view.appearance.pageBackgroundUrl ||
       rankBase !== view.tools.rankBase ||
       dkpUrl !== view.tools.dkpUrl,
-    [view, url, name, tagline, icp, copyrightEn, qqGroup, qqGroupQr, qqGroupJoinUrl, tocEnabled, logoUrl, faviconUrl, headerBackgroundUrl, pageBackgroundUrl, rankBase, dkpUrl],
+    [view, url, legacyHosts, name, tagline, icp, copyrightEn, qqGroup, qqGroupQr, qqGroupJoinUrl, tocEnabled, logoUrl, faviconUrl, headerBackgroundUrl, pageBackgroundUrl, rankBase, dkpUrl],
   );
 
   async function save() {
@@ -110,7 +112,7 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
     setSaved(false);
     setError(null);
     const groups: { group: string; values: Record<string, unknown> }[] = [
-      { group: "app", values: { url } },
+      { group: "app", values: { url, legacyHosts } },
       {
         group: "site",
         values: { name, tagline, icp, copyrightEn, qqGroup, qqGroupQr, qqGroupJoinUrl },
@@ -157,6 +159,18 @@ export function GeneralSettingsCard({ view }: { view: GeneralView }) {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://portal.example"
+          />
+        </Row>
+        <Row
+          label="旧站域名"
+          hint="换域名后登记旧站主机:正文里的旧站链接改写为站内、引荐不记作外站;每行一个,留空 = 只认站点自身主机"
+        >
+          <Textarea
+            data-testid="settings-field-app-legacyHosts"
+            value={legacyHosts}
+            onChange={(e) => setLegacyHosts(e.target.value)}
+            rows={2}
+            placeholder="legacy.example"
           />
         </Row>
       </Section>

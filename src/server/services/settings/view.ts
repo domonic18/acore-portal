@@ -5,6 +5,7 @@ import { localMediaRoot } from "@/lib/media/local-store";
 import { maskConnectionUrl } from "@/lib/format";
 import type { SettingsView } from "@/lib/settings-types";
 import { THEME_ASSET_SLOTS, THEME_IDS, isThemeId, DEFAULT_THEME } from "@/constants/theme";
+import { DEFAULT_BACKUP_OBJECT_PREFIX } from "@/constants/backup";
 
 /**
  * 设置视图(T030;api-admin-m4 契约):按组返回,敏感字段只回掩码态
@@ -17,6 +18,7 @@ export async function getSettingsView(): Promise<SettingsView> {
   return {
     app: {
       url: config.app.url,
+      legacyHosts: config.app.legacyHosts.join("\n"),
     },
     soap: {
       url: config.soap.url,
@@ -73,6 +75,7 @@ export async function getSettingsView(): Promise<SettingsView> {
       artviewArticleMax: config.security.artviewArticleMax,
       artviewArticleWindowSec: config.security.artviewArticleWindowSec,
       trackUnknownIpMaxPerMin: config.security.trackUnknownIpMaxPerMin,
+      passwordDenyTerms: config.security.passwordDenyTerms,
     },
     notify: {
       pointEmailThreshold: config.notify.pointEmailThreshold,
@@ -136,6 +139,7 @@ export async function getSettingsView(): Promise<SettingsView> {
     },
     backup: {
       retentionDays: config.backup?.retentionDays ?? 30,
+      objectPrefix: config.backup?.objectPrefix ?? DEFAULT_BACKUP_OBJECT_PREFIX,
     },
   };
 }

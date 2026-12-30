@@ -25,6 +25,7 @@ import {
   BACKUP_MANIFEST_KEY,
   BACKUP_TARGET,
   BACKUP_TARGET_META,
+  DEFAULT_BACKUP_OBJECT_PREFIX,
   type BackupTarget,
 } from "../../src/constants/backup";
 import { getConfig, type SystemConfig } from "../../src/lib/config";
@@ -172,6 +173,7 @@ async function main() {
 
   const cfg = await getConfig();
   const storage = requireBackupStorage(cfg, "备份");
+  const objectPrefix = cfg.backup?.objectPrefix ?? DEFAULT_BACKUP_OBJECT_PREFIX;
   const pool = createPool({ uri: process.env.DATABASE_URL ?? "", connectionLimit: 1 });
   const meta = BACKUP_TARGET_META[target];
   let uploadedKey: string | null = null;
@@ -203,7 +205,7 @@ async function main() {
       throw new Error(`校验不通过:${judgement.reasons.join(";")}`);
     }
 
-    const key = backupObjectKey(target, backupStamp());
+    const key = backupObjectKey(target, backupStamp(), objectPrefix);
     await storage.putFile(key, file, bytes);
     uploadedKey = key;
 
@@ -252,6 +254,7 @@ async function main() {
             retentionDays,
             new Date(),
             target,
+            objectPrefix,
           );
     const removed = await storage.deleteKeys(expired);
 

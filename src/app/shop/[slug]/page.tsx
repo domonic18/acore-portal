@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPanel } from "@/components/site/content-panel";
-import { getCdnHosts, getWowdbRenderOptions } from "@/lib/config";
+import { getCdnHosts, getSameSiteHosts, getWowdbRenderOptions } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
 import { MARKDOWN_BODY_CLS } from "@/constants/content";
 import { getProductDetail, listProductFaqs, listRelatedProducts } from "@/server/services/catalog/products";
@@ -67,6 +67,7 @@ export default async function ProductDetailPage({
   const detailHtml = detailSource
     ? (await renderMarkdown(detailSource, {
         cdnHosts: await getCdnHosts(),
+        sameSiteHosts: await getSameSiteHosts(),
         wowdb: await getWowdbRenderOptions(),
       })).html
     : null;

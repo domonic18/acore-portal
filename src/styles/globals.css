@@ -252,7 +252,7 @@ mark {
   background-repeat: no-repeat;
 }
 
-/* 全站容器:对齐 portal.example 固定版心(内容 1140px 居中,两侧露页面背景);
+/* 全站容器:固定版心(内容 1140px 居中,两侧露页面背景);
  * max-width 含 2×40px 内边距,故 1220 = 1140 内容宽 */
 .container-site {
   margin-inline: auto;

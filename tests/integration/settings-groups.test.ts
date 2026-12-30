@@ -219,7 +219,7 @@ describe("backup 组(备份策略)", () => {
   it("保存 → 落库热生效;负数 422 零写入", async () => {
     const result = await saveGroup("backup", { retentionDays: 7 }, { id: ADMIN_ID });
     expect(result).toEqual({ ok: true });
-    expect((await getConfig()).backup).toEqual({ retentionDays: 7 });
+    expect((await getConfig()).backup).toEqual({ retentionDays: 7, objectPrefix: "portal" });
 
     const bad = await saveGroup("backup", { retentionDays: -1 }, { id: ADMIN_ID });
     expect(bad).toMatchObject({ ok: false, code: "VALIDATION_FAILED" });

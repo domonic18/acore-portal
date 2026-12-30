@@ -115,14 +115,16 @@ function rehypeWowdbLinks(baseUrl: string | undefined) {
  * 旧站绝对链接改为站内相对地址(issue #24):迁移正文硬编码了
  * http://{主域}/?p=… 等地址,dev/test 环境点开会被带到线上站点。
  * 改写成 /?p=… 后由 middleware 按 route_map 解析到当前环境的对应页面。
+ * 同站域名由调用方传入(配置 app.url / app.legacyHosts 派生),未传 = 不改写。
  */
-function rehypeLegacyLinks() {
+function rehypeLegacyLinks(sameSiteHosts: readonly string[]) {
   return (tree: Root) => {
+    if (sameSiteHosts.length === 0) return;
     visit(tree, "element", (node: Element) => {
       if (node.tagName !== "a") return;
       const href = node.properties?.href;
       if (typeof href !== "string") return;
-      const sameSite = toSameSiteHref(href);
+      const sameSite = toSameSiteHref(href, sameSiteHosts);
       if (sameSite) node.properties.href = sameSite;
     });
   };
@@ -269,6 +271,8 @@ export async function renderMarkdown(
     sectionAnchors?: readonly { id: string; match: RegExp }[];
     /** 游戏数据库站接入信息(来自配置);缺省 = 未接入 ⇒ 旧链接不改写、不标 data-wowdb */
     wowdb?: { baseUrl: string };
+    /** 同站域名(配置派生,见 lib/config getSameSiteHosts);缺省 = 旧站绝对链接不改写 */
+    sameSiteHosts?: readonly string[];
   } = {},
 ): Promise<{ html: string; toc: TocItem[] }> {
   const toc: TocItem[] = [];
@@ -291,7 +295,7 @@ export async function renderMarkdown(
   if (opts.sections) pipeline = pipeline.use(rehypePageSections);
   pipeline = pipeline.use(rehypeWpItalic).use(rehypeHighlight).use(rehypeSlug);
   let tail = pipeline
-    .use(rehypeLegacyLinks)
+    .use(rehypeLegacyLinks, opts.sameSiteHosts ?? [])
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
     .use(rehypeWowdbLinks, opts.wowdb?.baseUrl)
     .use(rehypeSanitize, buildSanitizeSchema(Boolean(opts.wowdb)) as never);
@@ -356,11 +360,15 @@ function wpautopLineBreaks(html: string): string {
  */
 export async function renderLegacyHtml(
   html: string,
-  opts: { cdnHosts?: readonly string[]; wowdb?: { baseUrl: string } } = {},
+  opts: {
+    cdnHosts?: readonly string[];
+    wowdb?: { baseUrl: string };
+    sameSiteHosts?: readonly string[];
+  } = {},
 ): Promise<string> {
   const file = await unified()
     .use(rehypeParse, { fragment: true })
-    .use(rehypeLegacyLinks)
+    .use(rehypeLegacyLinks, opts.sameSiteHosts ?? [])
     .use(rehypeImageAllowlist, opts.cdnHosts ?? [])
     .use(rehypeWpItalic)
     .use(rehypeWowdbLinks, opts.wowdb?.baseUrl)
