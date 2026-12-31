@@ -60,6 +60,15 @@ www.{$SITE_DOMAIN} {
 	reverse_proxy ranking:9000
 }
 
+# 数据库子站(独立仓库;应用容器在独立 compose 项目里,经 edge 网络以别名 wowdb-app 接入):
+# 域名经 WOWDB_DOMAIN 注入——缺省是不可解析的 http 地址(不触发 ACME、不签无用证书);
+# 部署了才设为真实域名,证书由 Caddy 自动签发(与主站同一机制),回源令牌与缓存规则在 CDN 侧配置。
+{$WOWDB_DOMAIN:http://wowdb-not-deployed.invalid} {
+	encode zstd gzip
+
+	reverse_proxy wowdb-app:9000
+}
+
 # 已停用的旧原子站:域名经 RETIRED_API_DOMAIN 注入(compose 缺省给不可解析占位);
 # 明确回 410 Gone —— 不定义该站点的话,请求会落到默认站点被当门户首页处理。
 # 显式 http://:关闭该站点的自动 HTTPS/ACME——该域只解析到主部署机,独立部署机复用
