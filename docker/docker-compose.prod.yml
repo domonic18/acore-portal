@@ -265,6 +265,9 @@ services:
       # 排行榜子站域名(缺省=不可解析的 http 地址:不触发 ACME、不签无用证书);
       # 部署了排行榜子站才设为真实域名(如 https://rank.example.com)
       RANK_DOMAIN: ${RANK_DOMAIN:-http://ranking-not-deployed.invalid}
+      # 数据库子站域名(应用容器在独立 compose 项目里,经 edge 网络以别名 wowdb-app 接入);
+      # 缺省=不可解析的 http 地址(不触发 ACME、不签无用证书);部署了才设为真实域名
+      WOWDB_DOMAIN: ${WOWDB_DOMAIN:-http://wowdb-not-deployed.invalid}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../workspace/caddy-data:/data # 证书与 ACME 账号,必须持久化(否则每次重建重签)
@@ -274,9 +277,20 @@ services:
       - ../workspace/caddy-logs:/logs
     depends_on:
       - web
+    # default 走门户自身服务;edge 供独立 compose 项目的子站应用接入(见文件末 networks)
+    networks:
+      - default
+      - edge
     deploy:
       resources:
         limits:
           memory: 128M
     restart: unless-stopped
     logging: *logging
+
+networks:
+  # 数据库子站(独立 compose 项目)的应用容器经此网络接入 caddy,网络名 <项目名>_edge;
+  # 只让 caddy 加入——子站的数据库与 Redis 留在它自己的内部网络里,不与此网络相通。
+  # 做成项目级网络而非 external:独立部署机复用本文件时不会因缺外部网络而起不来。
+  edge:
+    driver: bridge
