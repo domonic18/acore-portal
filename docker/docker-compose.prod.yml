@@ -112,13 +112,47 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # 启动前置:等业务库真正可查询(可认证执行 SELECT 1)再起 Next,最多等 120 秒。
+    # 原因:depends_on 只在 `compose up` 时排序;宿主重启 / Docker 守护进程重启时各容器同时拉起,
+    # web 早于 MySQL 就绪 ⇒ 启动自检 fail-fast 后一直 500,须人工重启(2026-12-31 事故)。
+    # 超时则退出非零,由 restart 策略退避重试(MySQL 恢复后自动起来),不必人工介入。
+    # 只等业务库:游戏库与隧道在 MySQL 就绪之前已可用,启动自检另有断言,此处不重复实现。
+    # 注意:末尾的启动命令与 docker/web/Dockerfile 的 CMD 同源,改 Dockerfile 的 CMD 须同步这里;
+    # 日志只落错误码,不落连接串。
+    command:
+      - sh
+      - -c
+      - |
+        node -e '
+        const mysql = require("mysql2/promise");
+        const deadline = Date.now() + 120000;
+        (async () => {
+          for (;;) {
+            try {
+              const c = await mysql.createConnection({ uri: process.env.DATABASE_URL, connectTimeout: 5000 });
+              await c.query("SELECT 1");
+              await c.end();
+              process.exit(0);
+            } catch (e) {
+              const code = String(e.code || "未知错误");
+              if (Date.now() >= deadline) {
+                console.error("[wait-for-db] 业务库 120 秒内未就绪: " + code);
+                process.exit(1);
+              }
+              console.log("[wait-for-db] 业务库未就绪,3 秒后重试: " + code);
+              await new Promise((r) => setTimeout(r, 3000));
+            }
+          }
+        })();
+        ' && exec node node_modules/next/dist/bin/next start
     healthcheck:
       # node:22-slim 无 curl,用内置 fetch;/api/status 探针降级语义恒 200,liveness 口径
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/status').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s
+      # 覆盖启动前置等待的最长 120 秒:等待期内的探测失败不计入 unhealthy
+      start_period: 150s
     deploy:
       resources:
         limits:
