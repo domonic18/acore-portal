@@ -43,7 +43,32 @@ export function AssistantDrawer(): React.ReactElement {
   const [hidden, setHidden] = useState(false);
   const [showActions, setShowActions] = useState(false);
   const [autoSend, setAutoSend] = useState<AssistantAutoSendPrompt | null>(null);
+  const [supportUnread, setSupportUnread] = useState(0);
   const autoSendSeqRef = useRef(0);
+
+  // 后台未读角标轮询(每 30s 一次轻量计数;401 未登录即停到下次展开抽屉,不触发续期风暴)
+  const unreadStopRef = useRef(false);
+  useEffect(() => {
+    unreadStopRef.current = false;
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || unreadStopRef.current) return;
+      try {
+        const res = await fetch("/api/support/unread", { credentials: "same-origin" });
+        if (res.status === 401) {
+          unreadStopRef.current = true;
+          return;
+        }
+        if (!res.ok) return;
+        const body = (await res.json()) as { unreadCount?: number };
+        setSupportUnread(body.unreadCount ?? 0);
+      } catch {
+        /* 网络瞬断忽略,下轮再试 */
+      }
+    };
+    void tick();
+    const timer = setInterval(() => void tick(), 30_000);
+    return () => clearInterval(timer);
+  }, [open]);
 
   const longPressRef = useRef(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -159,6 +184,13 @@ export function AssistantDrawer(): React.ReactElement {
               className="size-full select-none rounded-full object-cover"
             />
           </button>
+          {supportUnread > 0 && (
+            <span
+              aria-hidden="true"
+              data-testid="assistant-unread-dot"
+              className="pointer-events-none absolute right-0 top-0 size-3 rounded-full bg-danger"
+            />
+          )}
           <button
             type="button"
             onClick={hideFab}
@@ -202,6 +234,8 @@ export function AssistantDrawer(): React.ReactElement {
               onClose={() => setOpen(false)}
               autoSend={autoSend}
               onAutoSendConsumed={() => setAutoSend(null)}
+              supportUnread={supportUnread}
+              onSupportUnreadChange={setSupportUnread}
             />
           </DrawerContent>
         </Drawer>

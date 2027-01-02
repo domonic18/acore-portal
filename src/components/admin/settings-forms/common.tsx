@@ -15,6 +15,7 @@ export type GroupName =
   | "captcha"
   | "security"
   | "notify"
+  | "support"
   | "content"
   | "site"
   | "appearance"

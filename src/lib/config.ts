@@ -234,6 +234,17 @@ const configSchema = z.object({
     feishuWebhookUrl: z.string().default(""),
     feishuWebhookSecret: z.string().default(""),
   }),
+  // 人工客服飞书自建应用通道(与上面自定义机器人告警 webhook 完全独立):
+  // 双向收发消息走 Open API + 事件回调;开关 enabled 与凭据配置在 save.ts 做完整校验,
+  // 此处纯字段兜底,避免半改状态下污染整表 getConfig。
+  support: z.object({
+    enabled: z.boolean().default(false),
+    appId: z.string().default(""),
+    appSecret: z.string().default(""),
+    verificationToken: z.string().default(""),
+    encryptKey: z.string().default(""),
+    chatId: z.string().default(""),
+  }),
   // 商品运营 MCP(二期 M6):MiniMax 式长期令牌——明文落库(与 SMTP/COS 密钥同库同权限,
   // 仅管理员会话可读)、掩码显示、随时复制、随时轮换、**无有效期**;
   // 轮换即覆盖旧令牌 ⇒ 同时只有一枚活跃令牌(规格 §17.3)
@@ -456,6 +467,14 @@ function flattenToSchema(rows: { key: string; value: string }[]) {
       feishuAlertEnabled: flat["notify.feishuAlertEnabled"] === "true",
       feishuWebhookUrl: flat["notify.feishuWebhookUrl"] ?? "",
       feishuWebhookSecret: flat["notify.feishuWebhookSecret"] ?? "",
+    },
+    support: {
+      enabled: flat["support.enabled"] === "true",
+      appId: flat["support.appId"] ?? "",
+      appSecret: flat["support.appSecret"] ?? "",
+      verificationToken: flat["support.verificationToken"] ?? "",
+      encryptKey: flat["support.encryptKey"] ?? "",
+      chatId: flat["support.chatId"] ?? "",
     },
     mcp: {
       token: flat["mcp.token"] ?? "",

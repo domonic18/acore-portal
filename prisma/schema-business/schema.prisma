@@ -198,6 +198,7 @@ model User {
   forumPostsAuthored   ForumPost[]   @relation("ForumPostAuthor")
   notifications      Notification[]
   groupMemberships   UserGroupMember[]
+  supportSession     SupportSession?
 
   @@index([createdAt])
   @@map("user")
@@ -1261,4 +1262,40 @@ model AiMcpServer {
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@map("ai_mcp_server")
+}
+
+/// 人工客服会话(一个用户一条持续会话;status: open | closed,重新留言自动重开)
+model SupportSession {
+  id                  BigInt          @id @default(autoincrement())
+  userId              BigInt          @map("user_id")
+  status              String          @default("open") @db.VarChar(16)
+  feishuRootId        String?         @unique @map("feishu_root_id") @db.VarChar(64)
+  lastMessageId       BigInt          @default(0) @map("last_message_id")
+  userLastReadMessageId BigInt        @default(0) @map("user_last_read_message_id")
+  lastMessageAt       DateTime        @default(now()) @map("last_message_at") @db.DateTime(3)
+  createdAt           DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages            SupportMessage[]
+
+  @@unique([userId])
+  @@index([lastMessageAt])
+  @@map("support_session")
+}
+
+/// 人工客服消息(正文在库内;图片以 storage key 存 attachments JSON,不对外暴露公开直链)
+model SupportMessage {
+  id              BigInt         @id @default(autoincrement())
+  sessionId       BigInt         @map("session_id")
+  direction       String         @db.VarChar(16) // user | agent | system
+  senderName      String         @default("") @map("sender_name") @db.VarChar(64)
+  content         String         @default("") @db.VarChar(2000)
+  attachments     Json           @default("[]")
+  feishuMessageId String?        @unique @map("feishu_message_id") @db.VarChar(64)
+  feishuPushedAt  DateTime?      @map("feishu_pushed_at") @db.DateTime(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  session         SupportSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, id])
+  @@map("support_message")
 }

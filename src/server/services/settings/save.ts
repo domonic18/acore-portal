@@ -2,6 +2,7 @@ import "server-only";
 import { buildConfigFromRows, getConfig, reloadSystemConfig, ConfigValidationError } from "@/lib/config";
 import { resetCosClient } from "@/lib/cos/client";
 import { resetS3Client } from "@/lib/s3/client";
+import { resetSupportFeishuClient } from "@/server/services/support/feishu-client";
 import { prisma } from "@/lib/db/business";
 import { resetGameDbClients } from "@/lib/db/reset-gamedb";
 import { getTransporter } from "@/lib/mail";
@@ -111,6 +112,23 @@ export async function saveSettingsGroup(
     }
   }
 
+  // 人工客服飞书通道:启用开关打开时四项基础配置须齐全(secret 位已回填现值);关开关时容许留空留存
+  if (group === "support" && next["support.enabled"] === "true") {
+    const required = [
+      "support.appId",
+      "support.appSecret",
+      "support.verificationToken",
+      "support.chatId",
+    ];
+    if (required.some((key) => !next[key])) {
+      return {
+        ok: false,
+        code: "VALIDATION_FAILED",
+        message: "启用人工客服飞书通道时 appId / appSecret / verificationToken / chatId 须全部填写",
+      };
+    }
+  }
+
   // 候选行整表校验:失败零写入(configSchema 兜底,如未来新增跨组约束)
   const allRows = await prisma.systemConfig.findMany({
     select: { key: true, value: true },
@@ -165,6 +183,9 @@ export async function saveSettingsGroup(
     }
     if (changedKeys.some((key) => key.startsWith("s3."))) {
       resetS3Client();
+    }
+    if (changedKeys.some((key) => key.startsWith("support."))) {
+      resetSupportFeishuClient();
     }
   }
 
