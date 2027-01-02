@@ -83,6 +83,14 @@ export async function getSettingsView(): Promise<SettingsView> {
       feishuWebhookConfigured: config.notify.feishuWebhookUrl !== "",
       feishuWebhookSecretConfigured: config.notify.feishuWebhookSecret !== "",
     },
+    support: {
+      enabled: config.support.enabled,
+      appId: config.support.appId,
+      appSecretConfigured: config.support.appSecret !== "",
+      verificationTokenConfigured: config.support.verificationToken !== "",
+      encryptKeyConfigured: config.support.encryptKey !== "",
+      chatId: config.support.chatId,
+    },
     content: { tocEnabled: config.content.tocEnabled },
     site: {
       name: config.site.name,

@@ -281,6 +281,7 @@ describe("middleware 站点总闸(security.siteGateEnabled=false ⇒ 整站停�
       "/api/forum/thread/1",
       "/api/account/profile",
       "/api/auth/register",
+      "/api/support/messages",
     ]) {
       const res = await middleware(new NextRequest(`http://localhost${pathname}`));
       expect(res.status, pathname).toBe(503);
@@ -299,6 +300,7 @@ describe("middleware 站点总闸(security.siteGateEnabled=false ⇒ 整站停�
       "/api/auth/refresh",
       "/api/status",
       "/api/internal/site-redirect-config",
+      "/api/support/feishu/events",
     ]) {
       // 豁免路径继续走后续闸门(顶层跳转在 GATE_OFF 下 redirectUrl 空 ⇒ 放行;
       // /admin* 的会话门对无会话返回登录跳转,均为「未被总闸拦截」的形态)

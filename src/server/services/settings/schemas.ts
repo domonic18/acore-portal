@@ -103,6 +103,15 @@ export const groupSchemas = {
     feishuWebhookUrl: z.string().trim().optional(),
     feishuWebhookSecret: z.string().trim().optional(),
   }),
+  // 人工客服飞书自建应用通道:enabled 为开关;appSecret/verificationToken/encryptKey 只写不读
+  support: z.object({
+    enabled: z.boolean().optional(),
+    appId: z.string().trim().max(100, "appId 过长").optional(),
+    appSecret: z.string().trim().optional(),
+    verificationToken: z.string().trim().optional(),
+    encryptKey: z.string().trim().optional(),
+    chatId: z.string().trim().max(64, "chatId 格式不正确").optional(),
+  }),
   // 内容域:目录开关;optional=缺省保持现值(组级全量提交口径)
   content: z.object({
     tocEnabled: z.boolean().optional(),
@@ -245,6 +254,7 @@ export const sensitiveFields: Partial<
   s3: { secretAccessKey: "secret" },
   // 飞书 webhook 地址本身含 bot key,密钥同理 → 两者都只写不读
   notify: { feishuWebhookUrl: "secret", feishuWebhookSecret: "secret" },
+  support: { appSecret: "secret", verificationToken: "secret", encryptKey: "secret" },
 };
 
 /** 取字段的敏感处理口径;非敏感字段返回 undefined */

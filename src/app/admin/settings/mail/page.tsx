@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/server/session-guard";
 import { getSettingsView } from "@/server/services/settings/view";
 import { NotifyGroup } from "@/components/admin/settings-forms/notify-group";
+import { SupportGroup } from "@/components/admin/settings-forms/support-group";
 import { SmtpGroup } from "@/components/admin/settings-forms/smtp-group";
 import { TestMailCard } from "@/components/admin/settings-forms/test-mail-card";
 
@@ -17,6 +18,7 @@ export default async function AdminSettingsMailPage() {
       <SmtpGroup view={view.smtp} />
       <TestMailCard />
       <NotifyGroup view={view.notify} />
+      <SupportGroup view={view.support} appUrl={view.app.url} />
     </div>
   );
 }

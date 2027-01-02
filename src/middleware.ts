@@ -37,6 +37,8 @@ const GATE_API_EXEMPT = [
   "/api/auth/refresh",
   "/api/internal/",
   "/api/status",
+  // 飞书事件回调(自带签名校验,站点总闸维护期也须能收客服回复)
+  "/api/support/feishu/events",
 ];
 
 function isGateApiExempt(pathname: string): boolean {

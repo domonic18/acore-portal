@@ -167,7 +167,7 @@ function TypingIndicator(): React.ReactElement | null {
   );
 }
 
-function EmptyState(): React.ReactElement {
+function EmptyState({ onRequestHuman }: { onRequestHuman?: () => void }): React.ReactElement {
   return (
     <div className="py-12 text-center">
       <div className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-line bg-panel-inset">
@@ -179,6 +179,16 @@ function EmptyState(): React.ReactElement {
         <br />
         回答会附上站内来源链接
       </p>
+      {onRequestHuman && (
+        <button
+          type="button"
+          data-testid="assistant-to-human"
+          onClick={onRequestHuman}
+          className="mt-5 inline-flex cursor-pointer items-center rounded-xl border border-highlight/40 bg-panel-inset px-3.5 py-2 text-xs font-semibold text-highlight hover:border-highlight"
+        >
+          转人工客服 →
+        </button>
+      )}
     </div>
   );
 }
@@ -222,6 +232,7 @@ export interface AssistantChatProps {
   /** 挂载即自动发送的提问;消费后由 onAutoSendConsumed 清空 */
   autoSend?: AssistantAutoSendPrompt | null;
   onAutoSendConsumed?: () => void;
+  onRequestHuman?: () => void;
   className?: string;
 }
 
@@ -230,6 +241,7 @@ export function AssistantChat({
   onDismissBanner,
   autoSend = null,
   onAutoSendConsumed,
+  onRequestHuman,
   className = "",
 }: AssistantChatProps): React.ReactElement {
   const showBanner = typeof banner === "string" && banner !== "";
@@ -238,7 +250,7 @@ export function AssistantChat({
       <AssistantAutoSend prompt={autoSend} onConsumed={onAutoSendConsumed} />
       <ThreadPrimitive.Viewport className="flex-1 overflow-y-auto px-4 py-4">
         <ThreadPrimitive.Empty>
-          <EmptyState />
+          <EmptyState onRequestHuman={onRequestHuman} />
         </ThreadPrimitive.Empty>
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
         <TypingIndicator />

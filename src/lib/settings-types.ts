@@ -86,6 +86,14 @@ export type SettingsView = {
     feishuWebhookConfigured: boolean;
     feishuWebhookSecretConfigured: boolean;
   };
+  support: {
+    enabled: boolean;
+    appId: string;
+    appSecretConfigured: boolean;
+    verificationTokenConfigured: boolean;
+    encryptKeyConfigured: boolean;
+    chatId: string;
+  };
   content: { tocEnabled: boolean };
   site: {
     name: string;
